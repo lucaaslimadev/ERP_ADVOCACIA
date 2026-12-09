@@ -1,0 +1,65 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      ERP_DB_PASSWORD: ${ERP_DB_PASSWORD:?}
+      SITE_DB_PASSWORD: ${SITE_DB_PASSWORD:?}
+      DEMO_PORTAL_PASSWORD: ${DEMO_PORTAL_PASSWORD:?}
+    command: ["postgres","-c","shared_buffers=24MB","-c","max_connections=24","-c","work_mem=1MB","-c","maintenance_work_mem=12MB","-c","timezone=America/Sao_Paulo"]
+    volumes:
+      - data:/var/lib/postgresql/data
+      - ./init-databases.sh:/docker-entrypoint-initdb.d/init-databases.sh:ro
+      - ./site-schema.sql:/seed/site-schema.sql:ro
+      - ./site-fixtures.sql:/seed/site-fixtures.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    mem_limit: 192m
+    restart: unless-stopped
+  app:
+    image: rp-juridico/erp:homolog-20261209-r2
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: jdbc:postgresql://db:5432/carreira
+      DATABASE_USER: carreira
+      DATABASE_PASSWORD: ${ERP_DB_PASSWORD:?}
+      ADMIN_LOGIN_ALIAS: ${ADMIN_LOGIN_ALIAS:-}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?}
+      COOKIE_SECURE: "true"
+      SITE_TOKEN: ${SITE_TOKEN:?}
+      SERVER_SERVLET_CONTEXT_PATH: /rp-juridico
+      PUBLIC_BASE_URL: https://www.rpcaconde.com.br/rp-juridico
+      SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: 5
+      SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE: 1
+      JAVA_TOOL_OPTIONS: "-Xms32m -Xmx112m -XX:+UseSerialGC -XX:ActiveProcessorCount=2 -XX:ReservedCodeCacheSize=32m"
+    ports: ["127.0.0.1:4185:8080"]
+    mem_limit: 256m
+    restart: unless-stopped
+  site:
+    image: rp-juridico/site:homolog-20261209-r3
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://danilo:${SITE_DB_PASSWORD:?}@db:5432/danilo_carreira
+      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:?}
+      NEXTAUTH_URL: https://www.rpcaconde.com.br/danilo-carreira/api/auth
+      NEXTAUTH_URL_INTERNAL: http://localhost:3000/danilo-carreira/api/auth
+      ERP_API_URL: http://app:8080/rp-juridico/
+      ERP_PORTAL_URL: https://www.rpcaconde.com.br/rp-juridico/portal/
+      ERP_SITE_TOKEN: ${SITE_TOKEN:?}
+      DATAJUD_ENABLED: "false"
+      DEMO_SITE: "true"
+      NODE_OPTIONS: "--max-old-space-size=112"
+      UV_THREADPOOL_SIZE: "2"
+    ports: ["127.0.0.1:4186:3000"]
+    mem_limit: 272m
+    restart: unless-stopped
+volumes:
+  data:

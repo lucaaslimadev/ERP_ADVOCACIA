@@ -1,0 +1,197 @@
+package br.com.carreira.erp;
+
+import static br.com.carreira.erp.Store.*;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.security.Principal;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.core.io.ClassPathResource;
+import java.security.SecureRandom;
+import java.util.Base64;
+import java.util.List;
+import java.util.Map;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.stereotype.Controller;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.*;
+
+@Controller
+class Access {
+    private final Store store;
+    private final PasswordEncoder passwords;
+    private final String publicBase;
+    private final SecureRandom random = new SecureRandom();
+
+    Access(Store store, PasswordEncoder passwords,
+           @Value("${PUBLIC_BASE_URL:http://localhost:4201}") String publicBase) {
+        this.store = store;
+        this.passwords = passwords;
+        this.publicBase = publicBase.replaceFirst("/+$", "");
+    }
+
+    @GetMapping(value = {"/", "/index.html", "/portal/", "/editorial"}, produces = "text/html;charset=UTF-8")
+    @ResponseBody
+    String entry(HttpServletRequest request) throws IOException {
+        return replaceContext("index.html", request);
+    }
+
+    @GetMapping(value = {"/manifest.webmanifest", "/portal/manifest.webmanifest"}, produces = "application/manifest+json")
+    @ResponseBody
+    String manifest(HttpServletRequest request) throws IOException {
+        String resource = request.getServletPath().startsWith("/portal/")
+            ? "portal/manifest.webmanifest" : "manifest.webmanifest";
+        return replaceContext(resource, request);
+    }
+
+    private String replaceContext(String resource, HttpServletRequest request) throws IOException {
+        try (var stream = new ClassPathResource("static/" + resource).getInputStream()) {
+            return new String(stream.readAllBytes(), StandardCharsets.UTF_8)
+                .replace("__ERP_CONTEXT__", request.getContextPath());
+        }
+    }
+
+    @GetMapping("/api/session")
+    @ResponseBody
+    Map<String, Object> session(Principal principal, CsrfToken token) {
+        if (principal == null) return Map.of("csrf", token.getToken());
+        Account a = store.account(principal.getName());
+        return Map.of("csrf", token.getToken(), "name", a.name(), "role", a.role());
+    }
+
+    @GetMapping("/api/health")
+    @ResponseBody
+    Map<String, String> health() {
+        store.sql("select 1").query(Integer.class).single();
+        return Map.of("status", "ok");
+    }
+
+    record TeamInput(String name, String email, String role, String password) {}
+
+    @PostMapping("/api/team")
+    @ResponseBody
+    @Transactional
+    void createTeam(Principal principal, @RequestBody TeamInput input) {
+        Account a = store.account(principal.getName());
+        a.require("ADMIN");
+        long id = store.insert("insert into accounts(name,email,role,password_hash) values(?,?,?,?)",
+            required(input.name(), 150), email(input.email()), choice(input.role(), "ADMIN", "JURIDICO", "FINANCEIRO", "EDITOR"),
+            passwords.encode(password(input.password())));
+        store.audit(a, "Usuário interno cadastrado", "Equipe", id);
+    }
+
+    record Enabled(boolean enabled) {}
+
+    @PutMapping("/api/team/{id}/enabled")
+    @ResponseBody
+    @Transactional
+    void enabled(Principal principal, @PathVariable long id, @RequestBody Enabled input) {
+        Account a = store.account(principal.getName());
+        a.require("ADMIN");
+        if (id == a.id()) throw bad("Sua própria conta não pode ser desativada nesta tela.");
+        store.row("select id from accounts where id=? and role<>'CLIENTE'", id);
+        store.write("update accounts set enabled=?,session_version=session_version+1 where id=?", input.enabled(), id);
+        store.audit(a, input.enabled() ? "Usuário reativado" : "Usuário desativado", "Equipe", id);
+    }
+
+    @PostMapping("/api/clients/{id}/invite")
+    @ResponseBody
+    @Transactional
+    Map<String, String> invite(Principal principal, @PathVariable long id) {
+        Account a = store.account(principal.getName());
+        a.require("ADMIN");
+        Map<String, Object> client = store.row("select email from clients where id=? for update", id);
+        if (!store.rows("select id from accounts where client_id=? and enabled", id).isEmpty()) {
+            throw bad("O portal já está ativo. Revogue o acesso antes de gerar um novo convite.");
+        }
+        String email = (String) client.get("email");
+        store.write("update invites set used_at=now() where client_id=? and used_at is null", id);
+        byte[] secret = new byte[32];
+        random.nextBytes(secret);
+        String token = Base64.getUrlEncoder().withoutPadding().encodeToString(secret);
+        long invite = store.insert("""
+            insert into invites(client_id,email,token_hash,expires_at) values(?,?,?,now()+interval '48 hours')
+            """, id, email, hash(token));
+        store.audit(a, "Convite gerado", "Convite", invite);
+        return Map.of("url", publicBase + "/portal/#convite=" + token);
+    }
+
+    @PutMapping("/api/clients/{id}/revoke")
+    @ResponseBody
+    @Transactional
+    void revoke(Principal principal, @PathVariable long id) {
+        Account a = store.account(principal.getName());
+        a.require("ADMIN");
+        store.row("select id from clients where id=? for update", id);
+        store.write("update accounts set enabled=false,session_version=session_version+1 where client_id=?", id);
+        store.write("update invites set used_at=now() where client_id=? and used_at is null", id);
+        store.audit(a, "Acesso ao portal revogado", "Cliente", id);
+    }
+
+    record Activation(String token, String password) {}
+
+    @PostMapping("/api/activate")
+    @ResponseBody
+    @Transactional
+    Map<String, String> activate(@RequestBody Activation input) {
+        String token = required(input.token(), 100);
+        String digest = hash(token);
+        Map<String, Object> initial = store.row("select client_id from invites where token_hash=?", digest);
+        long client = ((Number) initial.get("client_id")).longValue();
+        Map<String, Object> person = store.row("select name,email from clients where id=? for update", client);
+        Map<String, Object> invite = store.row("""
+            select id,email from invites where token_hash=? and used_at is null and expires_at>now()
+            """, digest);
+        if (!person.get("email").equals(invite.get("email"))) throw bad("Solicite um novo convite.");
+        String encoded = passwords.encode(password(input.password()));
+        store.write("""
+            insert into accounts(name,email,role,password_hash,client_id) values(?,?,'CLIENTE',?,?)
+            on conflict(client_id) do update set name=excluded.name,email=excluded.email,
+                password_hash=excluded.password_hash,enabled=true,session_version=accounts.session_version+1
+            """, person.get("name"), person.get("email"), encoded, client);
+        store.write("update invites set used_at=now() where id=?", invite.get("id"));
+        store.audit(null, "Convite ativado", "Cliente", client);
+        return Map.of("email", (String) person.get("email"));
+    }
+
+    @GetMapping("/api/portal")
+    @ResponseBody
+    Map<String, List<Map<String, Object>>> portal(Principal principal) {
+        Account a = store.account(principal.getName());
+        a.require("CLIENTE");
+        return Map.of(
+            "contracts", store.rows("""
+                select id,description,total,signed_on,status from contracts where client_id=? and portal_visible and status='Ativo'
+                order by id desc
+                """,a.clientId()),
+            "profile", store.rows("select name,email,phone from clients where id=?", a.clientId()),
+            "requests", store.rows("""
+                select id,subject,message,case when status in ('Respondida','Encerrada') then reply else '' end as reply,
+                       status,created_at,updated_at from client_requests
+                where client_id=? order by id desc
+                """, a.clientId()),
+            "cases", store.rows("select id,title,cnj,area,status from cases where client_id=? and shared order by id desc", a.clientId()),
+            "updates", store.rows("""
+                select u.id,u.case_id,u.description,u.created_at from updates u join cases c on c.id=u.case_id
+                where c.client_id=? and c.shared and u.shared order by u.id desc
+                """, a.clientId()),
+            "documents", store.rows("""
+                select d.id,d.case_id,d.name,d.created_at from documents d join cases c on c.id=d.case_id
+                where c.client_id=? and c.shared and d.shared order by d.id desc
+                """, a.clientId()),
+            "invoices", store.rows("""
+                select b.id,b.description,b.installment,b.amount,b.due_on,b.paid,
+                       case when b.paid=0 then b.payment_url end as payment_url
+                from invoice_balances b join contracts c on c.id=b.contract_id
+                where b.client_id=? and c.portal_visible and c.status='Ativo' order by b.due_on,b.id
+                """, a.clientId()),
+            "receipts", store.rows("""
+                select r.id,r.invoice_id,r.amount,r.method,r.paid_on
+                from receipts r join invoice_balances b on b.id=r.invoice_id join contracts c on c.id=b.contract_id
+                where b.client_id=? and c.portal_visible and c.status='Ativo' and r.reversed_at is null
+                order by r.paid_on desc,r.id desc
+                """, a.clientId()));
+    }
+}
