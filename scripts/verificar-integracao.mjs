@@ -42,7 +42,6 @@ function session() {
   const stash = new Map();
   const call = async (path, options = {}) => {
     const headers = new Headers(options.headers);
-    if (authorization) headers.set("Authorization",authorization);
     headers.set("Cookie",[...stash].map(pair => pair.join("=")).join("; "));
     const response = await fetch(endpoint(path,erp), {...options,headers,redirect:"manual",signal:AbortSignal.timeout(6000)});
     for (const item of response.headers.getSetCookie()) {

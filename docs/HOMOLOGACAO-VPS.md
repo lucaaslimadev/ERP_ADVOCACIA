@@ -10,7 +10,7 @@ Publicação em 9 de dezembro de 2026.
 | Portal e PWA do cliente | https://www.rpcaconde.com.br/rp-juridico/portal/ |
 | Painel editorial | https://www.rpcaconde.com.br/rp-juridico/editorial |
 
-Os caminhos usam HTTPS, autenticação de homologação no Nginx e cabeçalho de não indexação. Depois da autenticação inicial, o ERP e os portais pedem as contas de seus módulos. As credenciais foram entregues em arquivo local excluído do Git. O domínio oficial do escritório segue fora deste ambiente.
+Os caminhos usam HTTPS e cabeçalho de não indexação. O ERP e o portal abrem diretamente na página de entrada de cada módulo. O site institucional de homologação pede autenticação no Nginx. As credenciais foram entregues em arquivo local excluído do Git. O domínio oficial do escritório segue fora deste ambiente.
 
 ## Dados carregados
 
