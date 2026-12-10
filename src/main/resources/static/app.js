@@ -8,6 +8,33 @@ const route = path => base + path;
 const portal = location.pathname.startsWith(route('/portal/'));
 const editorial = location.pathname === route('/editorial');
 const invite = new URLSearchParams(location.hash.slice(1)).get('convite');
+const resetToken = new URLSearchParams(location.hash.slice(1)).get('redefinir');
+// Ícones no mesmo padrão da imobiliária: traço fino (1,65), pontas arredondadas, grade 24×24.
+const iconPaths = {
+  home: '<path d="m3 10 9-7 9 7v9h-6v-6H9v6H3z"/>',
+  search: '<circle cx="10.6" cy="10.6" r="6.1"/><path d="m15.2 15.2 4.3 4.3"/>',
+  message: '<path d="M3 11.5a8.8 8.8 0 1 1 4.2 7.6L3 20l1-4.2a8.8 8.8 0 0 1-1-4.3Z"/><path d="M8 11h8m-8 3h5"/>',
+  team: '<circle cx="9" cy="7" r="3"/><path d="M3 20v-3a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v3zm13-16a3 3 0 0 1 0 6m1 3a4 4 0 0 1 4 4v3"/>',
+  lock: '<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 4v2"/>',
+  install: '<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M12 7v6m-3-3 3 3 3-3m-4 5h2"/>',
+  exit: '<path d="M10 4H4v16h6m-1-8h11m-4-4 4 4-4 4"/>',
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+  edit: '<path d="M4 20h4l12-12-4-4L4 16zm10-14 4 4"/>',
+  folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M3 10h18"/>',
+  calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4m8-4v4M3 10h18M8 14h2m4 0h2m-8 3h2"/>',
+  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  scale: '<path d="M12 4v16m-5 0h10M5 7h14M12 4l-1 3h2zM5 7l-3 6a3 3 0 0 0 6 0zm14 0-3 6a3 3 0 0 0 6 0z"/>',
+  document: '<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8Z"/><path d="M14 3v5h5M9 13h6m-6 4h4"/>',
+  user: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1"/>',
+  money: '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6.5 9.5v5m11-5v5"/>',
+  contract: '<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8Z"/><path d="M14 3v5h5M8.5 16.5c1-1.5 2-2.5 2.5-1s1 1.5 2 .5 1.5-.5 2.5 0"/>',
+  userPlus: '<circle cx="10" cy="8" r="3.5"/><path d="M3 20v-1a6 6 0 0 1 6-6h2c1.2 0 2.3.3 3.2.9M18 14v6m-3-3h6"/>',
+  external: '<path d="M14 4h6v6m0-6-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>'
+};
+const icon = (name, size = 20) =>
+  `<svg class="icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${iconPaths[name] || ''}</svg>`;
+const ibutton = (name, text, action, cls = '') =>
+  `<button type="button" class="${cls}" data-action="${action}" data-id="">${icon(name, 18)}<span>${e(text)}</span></button>`;
 const logo = `<img class="brand" src="${route('/logo.png')}" alt="Danilo Carreira Advogados">`;
 const areas = ['Criminal', 'Civil', 'Trabalhista', 'Previdenciário', 'Imobiliário', 'Outro'];
 const roles = {ADMIN:'Administração', JURIDICO:'Jurídico', FINANCEIRO:'Financeiro', EDITOR:'Editorial', CLIENTE:'Cliente'};
@@ -30,7 +57,7 @@ const panel = (title, html, action = '') => `<section class="panel"><div class="
   <h2>${e(title)}</h2>${action}</div>${html}</section>`;
 const table = (columns, rows, message = 'Nenhum registro encontrado.') => rows.length
   ? `<div class="table-wrap"><table><thead><tr>${columns.map(label => `<th scope="col">${e(label)}</th>`).join('')}</tr></thead>
-     <tbody>${rows.map(row => `<tr>${row.map(cell => `<td>${cell}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
+     <tbody>${rows.map(row => `<tr>${row.map((cell,i) => `<td data-label="${e(columns[i] || '')}">${cell}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
   : empty(message);
 const detail = (main, info) => `<strong>${e(main)}</strong><div class="meta">${e(info)}</div>`;
 const metric = (label, value) => `<div class="metric"><span class="meta">${e(label)}</span><strong>${e(value)}</strong></div>`;
@@ -46,6 +73,9 @@ async function api(path, options = {}) {
   if (options.method && options.method !== 'GET') headers.set('X-XSRF-TOKEN', state.session.csrf);
   if (options.body && typeof options.body === 'string') headers.set('Content-Type', 'application/json');
   const response = await fetch(route(path), {...options, headers, cache:'no-store'});
+  // Diferença entre o relógio do servidor e o do computador (o cronômetro usa a hora do servidor).
+  const serverDate = Date.parse(response.headers.get('Date') || '');
+  if (!Number.isNaN(serverDate)) state.clockSkew = serverDate + 500 - Date.now();
   if (!response.ok) {
     const error = await response.json().catch(() => ({}));
     throw new Error(error.message || (response.status === 401 ? 'Confira o e-mail e a senha.' :
@@ -57,6 +87,7 @@ async function api(path, options = {}) {
 const post = (path, data, method = 'POST') => api(path, {method, body:JSON.stringify(data)});
 let noticeTimer;
 function notify(message) {
+  state.notified = true;
   notice.textContent = message;
   clearTimeout(noticeTimer);
   noticeTimer = setTimeout(() => notice.textContent = '', 6500);
@@ -111,9 +142,10 @@ function formDialog(title, fields, callback, submit = 'Salvar') {
   modal(title, `<form class="form-grid">${fields}<p class="form-error" role="alert"></p>
     <div class="actions"><button type="submit">${e(submit)}</button></div></form>`);
   bindForm(content.querySelector('form'), async data => {
+    state.notified = false;
     await callback(data, Object.fromEntries(data));
     dialog.close();
-    notify('Alterações salvas.');
+    if (!state.notified) notify('Alterações salvas.');
     await refresh();
   });
 }
@@ -121,6 +153,7 @@ function formDialog(title, fields, callback, submit = 'Salvar') {
 async function init() {
   try {
     state.session = await api('/api/session');
+    if (resetToken) return resetPassword();
     if (!state.session.role || (invite && portal)) return login();
     if (!portal && role('CLIENTE')) return location.assign(route('/portal/'));
     if (!editorial && role('EDITOR')) return location.assign(route('/editorial'));
@@ -153,8 +186,67 @@ function login(prefill = '', activate = Boolean(invite)) {
     }
     const response = await fetch(route('/login'), {method:'POST',
       headers:{'X-XSRF-TOKEN':state.session.csrf}, body:new URLSearchParams(data)});
-    if (!response.ok) throw new Error('Confira o e-mail e a senha.');
+    if (!response.ok) {
+      const problem = await response.json().catch(() => ({}));
+      if (problem.twoFactor && !app.querySelector('[name=code]')) {
+        app.querySelector('[name=password]').closest('label').insertAdjacentHTML('afterend',
+          input('code','Código do aplicativo autenticador',{extra:'inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}"'}));
+        app.querySelector('[name=code]').focus();
+      }
+      throw new Error(problem.message || 'Confira o e-mail e a senha.');
+    }
     location.reload();
+  });
+  if (!activation) {
+    app.querySelector('.auth-form').insertAdjacentHTML('beforeend','<button type="button" class="link-button" data-action="forgot">Esqueci minha senha</button>');
+  }
+}
+
+function forgotPassword() {
+  modal('Recuperar senha',`<form class="form-grid"><p class="muted">Informe o e-mail da sua conta. Enviaremos um link para você criar uma nova senha.</p>
+    ${input('email','E-mail',{type:'email',extra:'autocomplete="email"'})}<p class="form-error" role="alert"></p>
+    <div class="actions"><button type="submit">Enviar link</button></div></form>`);
+  bindForm(content.querySelector('form'), async data => {
+    const result = await post('/api/public/senha/esqueci',{email:data.get('email')});
+    dialog.close();
+    notify(result.message);
+  });
+}
+
+function resetPassword() {
+  app.innerHTML = `<main class="auth"><section class="auth-brand">${logo}<div><h1>Nova senha</h1>
+    <p>Danilo Carreira Advogados · Botucatu, SP</p></div></section>
+    <section class="auth-main"><div class="auth-form"><h2>Crie sua nova senha</h2><form>
+    <p class="muted">Use pelo menos 12 caracteres. Uma frase fácil de lembrar funciona bem.</p>
+    ${input('password','Nova senha',{type:'password',extra:'minlength="12" autocomplete="new-password"'})}
+    ${input('confirm','Repita a nova senha',{type:'password',extra:'minlength="12" autocomplete="new-password"'})}
+    <p class="form-error" role="alert"></p><button class="gold" type="submit">Salvar nova senha</button></form></div></section></main>`;
+  bindForm(app.querySelector('form'), async data => {
+    if (data.get('password') !== data.get('confirm')) throw new Error('As senhas não são iguais.');
+    const result = await post('/api/public/senha/redefinir',{token:resetToken,password:data.get('password')});
+    const target = result.role === 'CLIENTE' ? '/portal/' : '/';
+    history.replaceState(null,'',route(target));
+    if (result.role === 'CLIENTE' && !portal) return location.assign(route('/portal/'));
+    login(result.email,false);
+    notify('Senha alterada. Entre com a nova senha.');
+  });
+}
+
+async function accountDialog() {
+  const me = await api('/api/conta');
+  const staff = me.role !== 'CLIENTE';
+  modal('Minha conta',`<div class="details"><dl class="facts"><dt>Nome</dt><dd>${e(me.name)}</dd><dt>E-mail</dt><dd>${e(me.email)}</dd>
+      <dt>Perfil</dt><dd>${e(roles[me.role])}</dd></dl>
+    ${staff ? `<label class="check"><input type="checkbox" data-notify ${me.notify_email ? 'checked' : ''}>
+      Receber por e-mail o resumo diário e os avisos de intimações</label>` : ''}
+    <h3>Verificação em duas etapas</h3>
+    <p class="muted">Além da senha, o acesso pede um código de 6 dígitos do celular (Google Authenticator, Microsoft Authenticator ou Authy).
+      Recomendado para toda a equipe.</p>
+    <div class="actions">${me.totp_enabled ? tag('Ativada','good') + button('Desativar','totp-off') : tag('Desativada') + button('Ativar','totp-on','','')}</div>
+    <h3>Senha</h3><div class="actions">${button('Trocar senha','password-change')}</div></div>`);
+  content.querySelector('[data-notify]')?.addEventListener('change', async event => {
+    await post('/api/conta/avisos',{notifyEmail:event.target.checked},'PUT');
+    notify(event.target.checked ? 'Avisos por e-mail ligados.' : 'Avisos por e-mail desligados.');
   });
 }
 
@@ -176,20 +268,91 @@ async function refresh() {
     return;
   }
   state.work = await api('/api/work');
-  if (state.view === 'case') state.currentCase = await api('/api/cases/' + state.currentCase.case.id);
+  state.integrations ??= await api('/api/integracoes').catch(() => ({}));
+  if (state.view === 'case') {
+    state.currentCase = await api('/api/cases/' + state.currentCase.case.id);
+    state.caseSignatures = await api('/api/assinaturas?caseId=' + state.currentCase.case.id).catch(() => []);
+  }
+  if (state.view === 'notices') state.notices = await api('/api/intimacoes');
+  if (state.view === 'templates') state.templates = await api('/api/modelos');
+  if (state.view === 'team' && role('ADMIN')) state.whatsappLog = await api('/api/whatsapp/mensagens').catch(() => null);
+  if (state.view === 'hours') state.hours = await api('/api/horas?' + new URLSearchParams(state.hoursPeriod || {}));
   renderWork();
+  if (!state.autoSynced && role('ADMIN','JURIDICO')) {
+    state.autoSynced = true;
+    syncNotices(true).catch(() => {});
+  }
+}
+
+// Robô de intimações: o navegador consulta o DJEN (API pública do CNJ, só atende IPs do Brasil)
+// e entrega as comunicações ao ERP, que grava sem duplicar e vincula aos processos pelo número CNJ.
+const DJEN = 'https://comunicaapi.pje.jus.br/api/v1/comunicacao';
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+async function djenFetch(monitor) {
+  const items = [];
+  for (let page = 1; page <= 30; page++) {
+    const query = new URLSearchParams({numeroOab:monitor.oab_number, ufOab:monitor.oab_uf,
+      dataDisponibilizacaoInicio:String(monitor.sync_from).slice(0,10), dataDisponibilizacaoFim:String(monitor.sync_until).slice(0,10),
+      itensPorPagina:100, pagina:page});
+    let response;
+    try {
+      response = await fetch(DJEN + '?' + query, {cache:'no-store', credentials:'omit', referrerPolicy:'no-referrer'});
+    } catch {
+      throw new Error('Não foi possível acessar o DJEN. Confira a internet.');
+    }
+    if (response.status === 429) throw new Error('Limite de consultas do DJEN atingido. Tente de novo em um minuto.');
+    if (!response.ok) throw new Error('O DJEN respondeu com erro ' + response.status + '.');
+    const body = await response.json();
+    items.push(...(body.items || []));
+    if (!body.items?.length || items.length >= Number(body.count || 0)) break;
+    await wait(1200);
+  }
+  return items;
+}
+async function syncNotices(silent = false) {
+  const data = await api('/api/intimacoes');
+  const stale = monitor => !silent || !monitor.last_sync_at || Date.now() - new Date(monitor.last_sync_at) > 3 * 3600e3;
+  const monitors = data.monitors.filter(monitor => monitor.active && stale(monitor));
+  if (!monitors.length) {
+    if (!silent) notify(data.monitors.length ? 'Nenhuma OAB ativa para buscar.' : 'Cadastre uma OAB para monitorar.');
+    return;
+  }
+  let imported = 0, linked = 0;
+  const errors = [];
+  for (const monitor of monitors) {
+    try {
+      const items = await djenFetch(monitor);
+      const result = await post(`/api/intimacoes/monitores/${monitor.id}/importacao`,
+        {items, until:String(monitor.sync_until).slice(0,10)});
+      imported += result.imported;
+      linked += result.linked;
+    } catch (error) {
+      errors.push(`OAB ${monitor.oab_number}/${monitor.oab_uf}: ${error.message}`);
+      post(`/api/intimacoes/monitores/${monitor.id}/falha`,{error:error.message},'PUT').catch(() => {});
+    }
+  }
+  if (imported || !silent) {
+    const text = imported
+      ? `${imported} nova${imported > 1 ? 's' : ''} intimaç${imported > 1 ? 'ões' : 'ão'} no DJEN` + (linked ? `, ${linked} vinculada${linked > 1 ? 's' : ''} a processos.` : '.')
+      : 'Nenhuma intimação nova no DJEN.';
+    if (!dialog.open) await refresh();
+    notify(errors.length ? text + ' ' + errors.join(' ') : text);
+  }
 }
 
 const navs = [
-  ['home','Visão geral','◫','ADMIN JURIDICO FINANCEIRO'],
-  ['cases','Processos','▤','ADMIN JURIDICO'],
-  ['agenda','Prazos e agenda','◷','ADMIN JURIDICO'],
-  ['clients','Clientes','♙','ADMIN JURIDICO FINANCEIRO'],
-  ['finance','Financeiro','◇','ADMIN FINANCEIRO'],
-  ['contracts','Contratos','▱','ADMIN FINANCEIRO'],
-  ['leads','Interessados','◎','ADMIN JURIDICO'],
-  ['support','Atendimentos do portal','◌','ADMIN JURIDICO'],
-  ['team','Equipe e acessos','⚿','ADMIN']
+  ['home','Visão geral','home','ADMIN JURIDICO FINANCEIRO','Início'],
+  ['cases','Processos','folder','ADMIN JURIDICO','Processos'],
+  ['agenda','Prazos e agenda','calendar','ADMIN JURIDICO','Agenda'],
+  ['hours','Controle de horas','clock','ADMIN JURIDICO FINANCEIRO','Horas'],
+  ['notices','Intimações','scale','ADMIN JURIDICO','Intimações'],
+  ['templates','Modelos','document','ADMIN JURIDICO','Modelos'],
+  ['clients','Clientes','user','ADMIN JURIDICO FINANCEIRO','Clientes'],
+  ['finance','Financeiro','money','ADMIN FINANCEIRO','Financeiro'],
+  ['contracts','Contratos','contract','ADMIN FINANCEIRO','Contratos'],
+  ['leads','Interessados','userPlus','ADMIN JURIDICO','Interessados'],
+  ['support','Atendimentos do portal','message','ADMIN JURIDICO','Atendimentos'],
+  ['team','Equipe e acessos','team','ADMIN','Equipe']
 ];
 
 function renderWork() {
@@ -199,23 +362,158 @@ function renderWork() {
   app.innerHTML = `<div class="layout"><aside class="sidebar">${logo}
     <nav aria-label="Módulos">${navs.filter(n => n[3].split(' ').includes(state.session.role)).map(([key,label,glyph]) =>
       `<button data-action="nav" data-id="${key}" ${active === key ? 'aria-current="page"' : ''}>
-      <span aria-hidden="true" class="side-icon">${glyph}</span>${label}</button>`).join('')}</nav>
-    <div class="sidebar-footer">${role('ADMIN') ? `<a class="button" href="${route('/editorial')}">Painel editorial ↗</a>` : ''}
-    ${button('Instalar ERP','install','','')}${button('Sair','logout','','')}</div></aside>
-    <main class="main"><div class="topbar"><div class="actions"><span>Danilo Carreira Advogados</span>
-      ${button('Buscar no ERP','search')}</div><div class="account">
+      <span class="side-icon">${icon(glyph)}</span>${label}</button>`).join('')}</nav>
+    <div class="sidebar-footer">${role('ADMIN') ? `<a class="button" href="${route('/editorial')}">${icon('edit',18)}<span>Painel editorial</span></a>` : ''}
+    ${ibutton('user','Minha conta','account')}${installed() ? '' : ibutton('install','Instalar ERP','install')}${ibutton('exit','Sair','logout')}</div></aside>
+    <main class="main"><div class="topbar"><span class="mobile-brand">${logo}</span><div class="actions"><span class="org-name">Danilo Carreira Advogados</span>
+      ${ibutton('search','Buscar no ERP','search','secondary')}${timerBadge()}</div><div class="account">
       <span class="avatar" aria-hidden="true">${e(initials)}</span><div><strong>${e(state.session.name)}</strong>
       <div class="meta">${roles[state.session.role]}</div></div></div></div>
-      <div class="content">${views[view]()}</div></main></div>`;
+      <div class="content">${views[view]()}</div></main>${island(active)}</div>`;
+}
+
+// Celular: menu em ilha fixo embaixo, com os quatro primeiros módulos e o botão Mais.
+const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const allowedNavs = () => navs.filter(n => n[3].split(' ').includes(state.session.role));
+function island(active) {
+  const all = allowedNavs();
+  const main = all.slice(0,4);
+  const more = !main.some(n => n[0] === active);
+  return `<nav class="island" aria-label="Menu principal">${main.map(([key,,glyph,,short]) =>
+    `<button type="button" data-action="nav" data-id="${key}" ${active === key ? 'aria-current="page"' : ''}>
+      <span class="island-icon">${icon(glyph, 22)}</span><span>${short}</span></button>`).join('')}
+    <button type="button" data-action="more" ${more ? 'aria-current="page"' : ''}>
+      <span class="island-icon">${icon('grid', 22)}</span><span>Mais</span></button></nav>`;
+}
+function moreMenu() {
+  const active = state.view === 'case' ? 'cases' : state.view;
+  modal('Menu', `<div class="menu-grid">${allowedNavs().map(([key,label,glyph]) =>
+    `<button type="button" class="secondary" data-action="nav" data-id="${key}" ${active === key ? 'aria-current="page"' : ''}>
+      <span class="side-icon">${icon(glyph)}</span>${e(label)}</button>`).join('')}</div>
+    <div class="menu-actions">${role('ADMIN') ? `<a class="button secondary" href="${route('/editorial')}">${icon('edit',18)}<span>Painel editorial</span></a>` : ''}
+    ${ibutton('user','Minha conta','account','secondary')}${installed() ? '' : ibutton('install','Instalar ERP','install','secondary')}
+    ${ibutton('exit','Sair','logout','secondary')}</div>`);
+}
+
+const elapsed = start => {
+  const seconds = Math.max(0, Math.floor((Date.now() + (state.clockSkew || 0) - new Date(start).getTime()) / 1000));
+  return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60].map(n => String(n).padStart(2,'0')).join(':');
+};
+const duration = minutes => `${Math.floor(minutes / 60)}h${minutes % 60 ? String(minutes % 60).padStart(2,'0') : ''}`;
+function timerBadge() {
+  const t = state.work.running_timer;
+  if (!t) return '';
+  return `<span class="timer-badge">${icon('clock',18)}<strong data-timer="${e(t.started_at)}">${elapsed(t.started_at)}</strong>
+    <span class="meta">${e(t.case_title || t.client)}</span>${button('Parar','timer-stop','','small-button')}</span>`;
+}
+setInterval(() => document.querySelectorAll('[data-timer]').forEach(el => el.textContent = elapsed(el.dataset.timer)), 1000);
+function optionalSelect(name, label, values, selected, prompt) {
+  return select(name, label, values, selected, prompt).replace(' required>', '>');
+}
+function hoursView() {
+  const h = state.hours;
+  const legal = role('ADMIN','JURIDICO');
+  const finance = role('ADMIN','FINANCEIRO');
+  const entries = h.entries;
+  const sum = (list, f) => list.reduce((total, item) => total + Number(f(item) || 0), 0);
+  const billable = entries.filter(t => t.billable);
+  const byLawyer = Object.values(entries.reduce((groups, t) => {
+    const g = groups[t.account_id] ??= {name:t.lawyer, minutes:0, billable:0, amount:0};
+    g.minutes += t.minutes; if (t.billable) { g.billable += t.minutes; g.amount += Number(t.amount || 0); }
+    return groups;
+  }, {}));
+  const running = h.running;
+  return titled('Controle de horas','Tempo trabalhado por processo e cliente, com faturamento das horas.',
+      (legal && !running ? button('Iniciar cronômetro','timer-start') : '') + (legal ? button('Lançar horas','hours-new','','') : '')) +
+    (running ? `<div class="panel alert-panel"><div class="section-head"><h2>Cronômetro rodando:
+      <span data-timer="${e(running.started_at)}">${elapsed(running.started_at)}</span></h2>
+      <div class="actions">${button('Descartar','timer-discard')}${button('Parar e lançar','timer-stop','','')}</div></div>
+      <p class="meta">${e(running.case_title || running.client)} · ${e(running.description)}</p></div>` : '') +
+    `<div class="panel period"><label>De<input type="date" id="hours-from" value="${e(String(h.from).slice(0,10))}"></label>
+      <label>Até<input type="date" id="hours-until" value="${e(String(h.until).slice(0,10))}"></label>${button('Filtrar período','hours-period')}
+      ${legal && !h.rate && !role('ADMIN') ? '<p class="meta">Seu valor da hora ainda não foi definido pela administração.</p>' : ''}</div>` +
+    `<div class="metric-strip">${metric('Horas no período',duration(sum(entries,t => t.minutes)))}
+      ${metric('Horas faturáveis',duration(sum(billable,t => t.minutes)))}${metric('Valor das horas faturáveis',currency(sum(billable,t => t.amount)))}
+      ${finance ? metric('A faturar (todos os períodos)',currency(sum(h.unbilled,c => c.amount))) : ''}</div>` +
+    (finance ? panel('Horas a faturar por cliente',table(['Cliente','Horas','Valor',''],h.unbilled.map(c => [
+      e(c.client),duration(Number(c.minutes)),currency(c.amount) + (c.missing_rate ? `<div class="meta">Há advogado sem valor da hora</div>` : ''),
+      button('Faturar','hours-bill',c.client_id)]),'Nenhuma hora pendente de faturamento.')) : '') +
+    panel('Lançamentos do período',table(['Data','Advogado','Cliente e processo','Atividade','Duração','Valor',''],entries.map(t => [
+      date(t.work_date),e(t.lawyer),detail(t.client,t.case_title || 'Sem processo'),e(t.description),duration(t.minutes),
+      t.billable ? currency(t.amount) + `<div class="meta">${t.invoice_id ? 'Faturado' : 'A faturar'}</div>` : tag('Não faturável'),
+      !t.invoice_id && legal && (role('ADMIN') || t.account_id === state.session.id) ?
+        `<div class="actions">${button('Editar','hours-edit',t.id)}${button('Remover','hours-remove',t.id)}</div>` : ''
+    ]),'Nenhuma hora lançada no período.')) +
+    panel('Resumo por advogado',table(['Advogado','Horas','Faturáveis','Valor faturável'],byLawyer.map(g => [
+      e(g.name),duration(g.minutes),duration(g.billable),currency(g.amount)]),'Sem lançamentos no período.'));
+}
+function hoursForm(t = {}, caseId = '') {
+  const minutes = Number(t.minutes || 0);
+  formDialog(t.id ? 'Editar lançamento' : 'Lançar horas',
+    optionalSelect('caseId','Processo',caseOptions(),t.case_id || caseId,'Sem processo (só cliente)')
+      + optionalSelect('clientId','Cliente (quando não há processo)',clientOptions(),t.client_id,'Selecione')
+      + dateInput('workDate','Data do trabalho',t.work_date ? String(t.work_date).slice(0,10) : today())
+      + `<div class="two-cols">${input('hours','Horas',{type:'number',value:t.id ? Math.floor(minutes/60) : 0,extra:'min="0" max="24"'})}
+        ${input('minutes','Minutos',{type:'number',value:t.id ? minutes % 60 : 30,extra:'min="0" max="59"'})}</div>`
+      + textarea('description','Atividade realizada',t.description,true)
+      + checkbox('billable','Cobrar do cliente',t.id ? t.billable : true),
+    (data, values) => {
+      const body = {caseId:values.caseId ? Number(values.caseId) : null, clientId:values.clientId ? Number(values.clientId) : null,
+        workDate:values.workDate, minutes:Number(values.hours) * 60 + Number(values.minutes), description:values.description,
+        billable:data.has('billable')};
+      return t.id ? post('/api/horas/' + t.id,body,'PUT') : post('/api/horas',body);
+    });
 }
 
 const pending = tasks => tasks.filter(task => !task.completed_at);
+const hour = t => t.due_time ? String(t.due_time).slice(0,5) : '';
 function taskTable(tasks) {
   return table(['Compromisso','Processo','Data','Situação',''], tasks.map(t => [
-    detail(t.title, t.kind), e(t.case_title || state.currentCase?.case.title),
-    date(t.due_on), t.completed_at ? tag('Concluído','good') : t.due_on < today() ? tag('Vencido','bad') : tag('Pendente'),
+    button(t.title,'task-open',t.id,'table-link') + `<div class="meta">${e([t.kind,t.location].filter(Boolean).join(' · '))}</div>`,
+    e(t.case_title || state.currentCase?.case.title),
+    date(t.due_on) + (hour(t) ? `<div class="meta">${hour(t)}</div>` : ''),
+    t.completed_at ? tag('Concluído','good') : t.due_on < today() ? tag('Vencido','bad') : tag('Pendente'),
     t.completed_at ? '' : button('Concluir','complete',t.id)
   ]), 'Nenhum compromisso cadastrado.');
+}
+
+function calendarView(tasks) {
+  const month = state.agendaMonth || today().slice(0,7);
+  state.agendaMonth = month;
+  const [year, number] = month.split('-').map(Number);
+  const first = new Date(Date.UTC(year, number - 1, 1));
+  const start = new Date(Date.UTC(year, number - 1, 1 - (first.getUTCDay() + 6) % 7));
+  const byDay = {};
+  tasks.forEach(t => (byDay[String(t.due_on).slice(0,10)] ||= []).push(t));
+  const label = new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'}).format(first);
+  let cells = '';
+  for (let i = 0; i < 42; i++) {
+    const day = new Date(start.getTime() + i * 864e5);
+    const key = day.toISOString().slice(0,10);
+    const items = (byDay[key] || []).sort((a,b) => hour(a).localeCompare(hour(b)));
+    cells += `<div class="day ${day.getUTCMonth() !== number - 1 ? 'other' : ''} ${key === today() ? 'today' : ''}">
+      <span class="day-number">${day.getUTCDate()}</span>
+      ${items.map(t => `<button type="button" class="chip ${t.completed_at ? 'done' : t.kind === 'Audiência' ? 'hearing' : t.kind === 'Prazo' ? 'deadline' : ''}
+        ${!t.completed_at && key < today() ? 'late' : ''}" data-action="task-open" data-id="${t.id}" title="${e(t.title + ' · ' + t.case_title)}">
+        ${hour(t) ? `<b>${hour(t)}</b> ` : ''}${e(t.title)}</button>`).join('')}</div>`;
+  }
+  return `<section class="panel calendar"><div class="section-head"><h2>${e(label[0].toUpperCase() + label.slice(1))}</h2>
+    <div class="actions">${button('‹ Anterior','agenda-month',-1)}${button('Hoje','agenda-month',0)}${button('Próximo ›','agenda-month',1)}</div></div>
+    <div class="legend"><span class="chip deadline">Prazo</span><span class="chip hearing">Audiência</span><span class="chip">Tarefa</span>
+      <span class="chip late">Atrasado</span><span class="chip done">Concluído</span></div>
+    <div class="month">${['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'].map(d => `<div class="weekday">${d}</div>`).join('')}${cells}</div></section>`;
+}
+
+function taskForm(t = {}, caseId = '') {
+  formDialog(t.id ? 'Editar compromisso' : 'Novo compromisso',
+    (t.id ? '' : select('caseId','Processo',caseOptions(),caseId)) + input('title','Descrição',{value:t.title})
+      + select('kind','Tipo',['Prazo','Audiência','Tarefa'],t.kind) + dateInput('dueOn','Data',t.due_on ? String(t.due_on).slice(0,10) : '')
+      + input('dueTime','Horário',{type:'time',optional:true,value:hour(t)})
+      + input('location','Local ou link (audiências)',{optional:true,value:t.location}),
+    (_, data) => {
+      const body = {...data, dueTime:data.dueTime || null, caseId:Number(data.caseId || t.case_id)};
+      return t.id ? post('/api/tasks/' + t.id,body,'PUT') : post('/api/tasks',body);
+    });
 }
 
 const views = {
@@ -230,8 +528,11 @@ const views = {
       'Acompanhe honorários, recebimentos e despesas do escritório.'}</p></div>
       ${legal ? button('Novo processo','case-new','','gold') : button('Novo contrato','contract','','gold')}</section>
       <div class="metric-strip">${legal ? metric('Processos em andamento',cases.filter(c => c.status === 'Em andamento').length) +
-      metric('Compromissos em aberto',upcoming.length) : metric('Clientes cadastrados',clients.length)}
+      metric('Compromissos em aberto',upcoming.length) + metric('Intimações a analisar',state.work.pending_notices)
+      : metric('Clientes cadastrados',clients.length)}
       ${finance ? metric('Honorários a receber',currency(outstanding)) + metric('Total recebido',currency(received)) : ''}</div>
+      ${legal && state.work.pending_notices ? `<div class="panel alert-panel"><div class="section-head"><h2>Há ${state.work.pending_notices}
+        intimaç${state.work.pending_notices > 1 ? 'ões' : 'ão'} do DJEN aguardando análise</h2>${button('Ver intimações','nav','notices','')}</div></div>` : ''}
       ${legal ? panel('Próximos compromissos',taskTable(upcoming.slice(0,6)),button('Ver agenda','nav','agenda')) :
         panel('Despesas a pagar',expenseTable(expenses.filter(row => !row.paid_on).slice(0,6)),button('Abrir financeiro','nav','finance'))}`;
   },
@@ -243,14 +544,50 @@ const views = {
       ]), 'Cadastre o primeiro processo para acompanhar o caso.'));
   },
   agenda() {
-    return titled('Prazos e agenda','Acompanhe prazos, audiências e tarefas confirmados pela equipe.',
-      button('Novo compromisso','task','','')) + panel('Compromissos',taskTable(state.work.tasks));
+    const calendarMode = state.agendaMode !== 'list';
+    return titled('Prazos e agenda','Prazos, audiências e tarefas da equipe.',
+      button(calendarMode ? 'Ver em lista' : 'Ver calendário','agenda-mode') + button('Novo compromisso','task','','')) +
+      (calendarMode ? calendarView(state.work.tasks) : panel('Compromissos',taskTable(state.work.tasks)));
+  },
+  templates: () => templatesView(),
+  hours: () => hoursView(),
+  notices() {
+    const {monitors, notices, holidays} = state.notices;
+    const pendingNotices = notices.filter(n => n.status === 'Pendente');
+    const others = notices.filter(n => n.status !== 'Pendente');
+    const noticeRows = list => list.map(n => [
+      detail(date(n.published_on),'Disponibilizada ' + date(n.made_available_on)),
+      `<strong>${e(n.cnj)}</strong><div class="meta">${n.case_id ? e(n.case_title) : 'Sem processo no ERP'}</div>`,
+      detail([n.court,n.notice_type].filter(Boolean).join(' · '),n.organ),
+      noticeStatus(n),
+      button(n.status === 'Pendente' ? 'Analisar' : 'Abrir','notice',n.id)
+    ]);
+    const lastSync = monitors.map(m => m.last_sync_at).filter(Boolean).sort().pop();
+    return titled('Intimações','Publicações do DJEN (Diário de Justiça Eletrônico Nacional) para as OABs monitoradas.',
+        button('Buscar agora','notices-sync','','') + (role('ADMIN') ? button('Monitorar OAB','monitor-new') : '')) +
+      (monitors.length ? '' : `<div class="panel alert-panel"><p>Cadastre a OAB dos advogados do escritório para o ERP buscar
+        as intimações no DJEN automaticamente.</p></div>`) +
+      panel('Aguardando análise',table(['Publicação','Processo','Origem','Situação',''],noticeRows(pendingNotices),
+        'Nenhuma intimação pendente.' + (lastSync ? ' Última busca em ' + dateTime(lastSync) + '.' : ''))) +
+      panel('Tratadas nos últimos 60 dias',table(['Publicação','Processo','Origem','Situação',''],noticeRows(others),
+        'Nenhuma intimação tratada recentemente.')) +
+      emailsPanel(state.notices.emails, state.notices.mailbox) +
+      panel('OABs monitoradas',table(['Advogado','OAB','Última busca','Situação',''],monitors.map(m => [
+        e(m.lawyer),e(`${m.oab_number}/${m.oab_uf}`),m.last_sync_at ? dateTime(m.last_sync_at) : 'Ainda não buscada',
+        m.last_error ? tag('Falha','bad') + `<div class="meta">${e(m.last_error)}</div>` : tag(m.active ? 'Ativa' : 'Pausada',m.active ? 'good' : ''),
+        role('ADMIN') ? button(m.active ? 'Pausar' : 'Reativar','monitor-toggle',m.id) : ''
+      ]),'Nenhuma OAB cadastrada.')) +
+      panel('Feriados e recesso',`<p class="muted">O cálculo de prazo já desconta fins de semana, feriados nacionais, Carnaval,
+        Sexta-feira Santa, Corpus Christi e o recesso de 20/12 a 20/01. Cadastre aqui os feriados locais e as suspensões do tribunal.</p>` +
+        table(['Data','Descrição',''],holidays.map(h => [date(h.day),e(h.description),
+          role('ADMIN') ? button('Remover','holiday-remove',String(h.day).slice(0,10)) : ''])),
+        role('ADMIN') ? button('Novo feriado','holiday-new') : '');
   },
   clients() {
     return titled('Clientes','Cadastros e acessos individuais ao portal.',
-      role('ADMIN','FINANCEIRO') ? button('Novo cliente','client','','') : '') +
+      (role('ADMIN','JURIDICO') ? button('Verificar conflito','conflict') : '') + button('Novo cliente','client','','')) +
       panel('Carteira de clientes',table(['Cliente','Telefone','Portal',''],state.work.clients.map(c => [
-        button(c.name,'client-profile',c.id,'table-link') + `<div class="meta">${e(c.email)}</div>`,e(c.phone || '—'),tag(c.portal_active ? 'Ativo' : 'Sem acesso',c.portal_active ? 'good' : ''),
+        button(c.name,'client-profile',c.id,'table-link') + `<div class="meta">${e([formatDocument(c.document),c.email].filter(Boolean).join(' · '))}</div>`,e(c.phone || '—'),tag(c.portal_active ? 'Ativo' : 'Sem acesso',c.portal_active ? 'good' : ''),
         role('ADMIN') ? `<div class="actions">${c.portal_active ? button('Revogar','revoke',c.id) :
           button('Gerar convite','invite',c.id)}</div>` : ''
       ])));
@@ -296,10 +633,14 @@ const views = {
   team() {
     return titled('Equipe e acessos','Perfis internos e histórico de alterações.',
       button('Novo usuário','team','','')) +
-      panel('Usuários',table(['Pessoa','Perfil','Acesso',''],state.work.team.map(a => [
+      panel('Usuários',table(['Pessoa','Perfil','Acesso','Segurança','Valor da hora',''],state.work.team.map(a => [
         detail(a.name,a.email),e(roles[a.role]),tag(a.enabled ? 'Ativo' : 'Suspenso',a.enabled ? 'good' : ''),
-        button(a.enabled ? 'Suspender' : 'Reativar','team-toggle',a.id)
-      ]))) + panel('Atividade recente',table(['Data','Responsável','Ação','Registro'],state.work.audit.map(a => [
+        (a.totp_enabled ? tag('2 etapas','good') : tag('Só senha')) + (a.locked ? ' ' + tag('Bloqueado','bad') : '')
+          + (a.last_login_at ? `<div class="meta">Último acesso ${date(a.last_login_at)}</div>` : ''),
+        a.hourly_rate ? currency(a.hourly_rate) : '—',
+        `<div class="actions">${button('Valor da hora','team-rate',a.id)}${button(a.enabled ? 'Suspender' : 'Reativar','team-toggle',a.id)}
+          ${a.locked ? button('Desbloquear','team-unlock',a.id) : ''}${a.totp_enabled ? button('Redefinir 2 etapas','team-2fa',a.id) : ''}</div>`
+      ]))) + integrationsPanel() + panel('Atividade recente',table(['Data','Responsável','Ação','Registro'],state.work.audit.map(a => [
         date(a.created_at),e(a.actor || 'Portal / integração'),e(a.action),e(a.entity + ' #' + a.entity_id)
       ])));
   },
@@ -307,7 +648,8 @@ const views = {
     const data = state.currentCase;
     const c = data.case;
     return titled(c.title,(c.cnj ? c.cnj + ' · ' : '') + c.area,
-      button('Voltar à carteira','nav','cases') + button('Editar processo','case-edit',c.id,'')) +
+      button('Voltar à carteira','nav','cases') + (courtPortal(c.cnj) ? button('Protocolar','protocol',c.id) : '') + (state.work.running_timer ? '' : button('Cronômetro','timer-start',c.id)) + button('Lançar horas','hours-case',c.id) + button('Gerar documento','template-case',c.id)
+        + button('Editar processo','case-edit',c.id,'')) +
       panel('Ficha do processo',`<div class="details"><div class="actions">${tag(c.status)}
         ${tag(c.shared ? 'Visível no portal' : 'Privado',c.shared ? 'good' : '')}</div>
         <p class="preline">${e(c.notes || 'Sem anotações internas.')}</p></div>`) +
@@ -316,13 +658,257 @@ const views = {
         <p class="preline">${e(u.description)}</p></li>`).join('')}</ul>` : empty('Nenhum andamento registrado.'),
         button('Registrar andamento','update',c.id)) +
       panel('Compromissos',taskTable(data.tasks),button('Novo compromisso','task',c.id)) +
+      panel('Partes',table(['Nome','Participação','Advogado',''],data.parties.map(p => [
+        detail(p.name, formatDocument(p.document)),tag(p.kind,p.kind === 'Parte contrária' ? 'warn' : ''),e(p.lawyer || '—'),
+        button('Remover','party-remove',p.id)]),'Cadastre a parte contrária para o controle de conflito de interesses.'),
+        button('Adicionar parte','party-new',c.id)) +
+      movementsPanel(c, data.movements) +
+      (state.caseSignatures?.length ? panel('Assinaturas eletrônicas',signatureTable(state.caseSignatures)) : '') +
       panel('Documentos',table(['Arquivo','Versão','Visibilidade',''],data.documents.map(d => [
         e(d.name),e(d.version),tag(d.shared ? 'Compartilhado' : 'Privado',d.shared ? 'good' : ''),
-        `<div class="actions">${download(d.id)}${button('Nova versão','version',d.id)}
+        `<div class="actions">${download(d.id)}${button('Nova versão','version',d.id)}${button('Assinar com certificado','doc-a1',d.id)}
         ${button(d.shared ? 'Revogar acesso' : 'Compartilhar','sharing',d.id)}</div>`
       ])),button('Anexar documento','upload',c.id));
   }
 };
+
+const formatDocument = d => !d ? '' : d.length === 11 ? d.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/,'$1.$2.$3-$4')
+  : d.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/,'$1.$2.$3/$4-$5');
+const address = c => [[c.address_street,c.address_number].filter(Boolean).join(', '),c.address_complement,c.address_district,
+  [c.address_city,c.address_state].filter(Boolean).join('/'),c.address_zip && 'CEP ' + c.address_zip.replace(/(\d{5})(\d{3})/,'$1-$2')]
+  .filter(Boolean).join(' · ');
+
+function clientForm(c = {}) {
+  const pf = (c.person_type || 'PF') === 'PF';
+  const field = (name, label, opts = {}) => input(name, label, {optional:true, ...opts});
+  formDialog(c.id ? 'Editar cadastro do cliente' : 'Novo cliente',
+    `<fieldset class="choice"><legend>Tipo</legend>
+      <label class="check"><input type="radio" name="personType" value="PF" ${pf ? 'checked' : ''}> Pessoa física</label>
+      <label class="check"><input type="radio" name="personType" value="PJ" ${pf ? '' : 'checked'}> Pessoa jurídica</label></fieldset>`
+    + input('name','Nome completo ou razão social',{value:c.name})
+    + field('document','CPF ou CNPJ',{value:formatDocument(c.document),extra:'inputmode="numeric"'})
+    + '<div class="pf-only form-grid">' + field('rg','RG',{value:c.rg}) + field('birthDate','Data de nascimento',{type:'date',value:c.birth_date ? String(c.birth_date).slice(0,10) : ''})
+      + field('maritalStatus','Estado civil',{value:c.marital_status,extra:'list="estados-civis"'})
+      + field('profession','Profissão',{value:c.profession}) + '</div>'
+    + '<div class="pj-only form-grid">' + field('representative','Representante legal (nome, cargo e CPF)',{value:c.representative}) + '</div>'
+    + field('nationality','Nacionalidade',{value:c.nationality || (c.id ? '' : 'brasileira')})
+    + field('email','E-mail',{type:'email',value:c.email}) + field('phone','Telefone / WhatsApp',{type:'tel',value:c.phone})
+    + field('addressZip','CEP',{value:c.address_zip,extra:'inputmode="numeric" maxlength="9"'})
+    + field('addressStreet','Rua / avenida',{value:c.address_street}) + field('addressNumber','Número',{value:c.address_number})
+    + field('addressComplement','Complemento',{value:c.address_complement}) + field('addressDistrict','Bairro',{value:c.address_district})
+    + field('addressCity','Cidade',{value:c.address_city}) + field('addressState','UF',{value:c.address_state,extra:'maxlength="2"'})
+    + textarea('notes','Observações internas',c.notes)
+    + `<datalist id="estados-civis">${['solteiro(a)','casado(a)','divorciado(a)','viúvo(a)','separado(a)','em união estável']
+      .map(v => `<option value="${v}">`).join('')}</datalist>`,
+    async (_, values) => {
+      values.birthDate = values.birthDate || null;
+      await post('/api/clients' + (c.id ? '/' + c.id : ''),values,c.id ? 'PUT' : 'POST');
+    });
+  const form = content.querySelector('form');
+  const toggle = () => {
+    const isPf = form.personType.value === 'PF';
+    form.querySelector('.pf-only').hidden = !isPf;
+    form.querySelector('.pj-only').hidden = isPf;
+  };
+  form.querySelectorAll('[name=personType]').forEach(radio => radio.addEventListener('change', toggle));
+  toggle();
+  form.addressZip.addEventListener('change', async () => {
+    const cep = form.addressZip.value.replace(/\D/g,'');
+    if (cep.length !== 8 || form.addressStreet.value) return;
+    try {
+      const found = await (await fetch(`https://viacep.com.br/ws/${cep}/json/`,{credentials:'omit',referrerPolicy:'no-referrer'})).json();
+      if (found.erro) return;
+      form.addressStreet.value = found.logradouro || '';
+      form.addressDistrict.value = found.bairro || '';
+      form.addressCity.value = found.localidade || '';
+      form.addressState.value = found.uf || '';
+      form.addressNumber.focus();
+    } catch {}
+  });
+}
+
+async function conflictDialog(term = '') {
+  const result = term ? await api('/api/conflitos?' + new URLSearchParams({termo:term})) : null;
+  modal('Verificar conflito de interesses',`<form class="form-grid">
+    <p class="muted">Pesquise o nome ou o CPF/CNPJ da pessoa antes de aceitar um caso. O ERP procura entre clientes,
+      partes dos processos (inclusive partes contrárias) e interessados.</p>
+    ${input('termo','Nome, CPF ou CNPJ',{value:term})}<p class="form-error" role="alert"></p>
+    <div class="actions"><button type="submit">Pesquisar</button></div></form>
+    ${result ? (result.alert ? `<div class="panel alert-panel"><p>${e(result.alert)}</p></div>` : '') +
+      table(['Pessoa','Relação com o escritório','Onde'],result.matches.map(m => [
+        detail(m.name, formatDocument(m.document)),e(m.relation),
+        (m.case_id ? button(m.case_title,'open-case',m.case_id,'table-link') : '') +
+        (m.client_id && !m.case_id ? button('Abrir ficha','client-profile',m.client_id,'table-link') : '') +
+        (m.detail ? `<div class="meta">${e(m.detail)}</div>` : '')
+      ]),'') : ''}`);
+  bindForm(content.querySelector('form'), async data => conflictDialog(data.get('termo')));
+}
+
+// ---------- modelos de documentos ----------
+async function templatePick(clientId, caseId) {
+  const data = await api('/api/modelos');
+  const contracts = (state.work.contracts || []).filter(c => c.client_id === clientId);
+  formDialog('Gerar documento',
+    select('templateId','Modelo',data.templates.map(t => [t.id,t.name]))
+      + (contracts.length ? select('contractId','Contrato de honorários (para o modelo de contrato)',contracts.map(c => [c.id,c.description + ' · ' + currency(c.total)]))
+        .replace(' required','') : ''),
+    async (_, values) => {
+      const result = await post(`/api/modelos/${values.templateId}/gerar`,
+        {clientId, caseId:caseId || null, contractId:values.contractId ? Number(values.contractId) : null});
+      setTimeout(() => documentDialog(result), 50);
+    },'Gerar');
+}
+
+function documentHtml(title, text) {
+  const [head, ...rest] = text.split('\n');
+  const paragraphs = rest.join('\n').split(/\n{2,}/).map(p => `<p>${e(p).replace(/\n/g,'<br>')}</p>`).join('');
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${e(title)}</title><style>
+    @page { size: A4; margin: 3cm 2cm 2cm 3cm; }
+    body { font-family: 'Times New Roman', serif; font-size: 12pt; line-height: 1.5; color: #000; }
+    h1 { font-size: 13pt; text-align: center; margin: 0 0 1.5em; }
+    p { text-align: justify; margin: 0 0 1em; }
+  </style></head><body><h1>${e(head)}</h1>${paragraphs}</body></html>`;
+}
+
+function documentDialog(result) {
+  modal(result.title,`<div class="form-grid">
+    ${result.missing.length ? `<div class="panel alert-panel"><p>Campos sem dado no cadastro (aparecem como [PREENCHER]):
+      ${e(result.missing.join(', '))}. Complete o cadastro ou ajuste o texto abaixo.</p></div>` : ''}
+    <p class="muted">Revise o texto antes de usar. Você pode editar aqui mesmo.</p>
+    <label>Texto do documento<textarea class="document-text" name="text">${e(result.text)}</textarea></label>
+    <div class="actions">${button('Imprimir / salvar PDF','doc-print','','')}${button('Baixar Word','doc-word')}
+      ${result.caseId && !result.contractId ? button('Salvar no processo','doc-save',result.caseId) + button('Salvar como PDF no processo','doc-pdf',result.caseId) : ''}
+      ${(result.caseId || result.contractId) && state.integrations?.zapsign?.configured ? button('Enviar para assinatura eletrônica','doc-esign','','') : ''}</div>
+    ${(result.caseId || result.contractId) && !state.integrations?.zapsign?.configured ? '<p class="meta">Assinatura eletrônica pelo celular: configure a conta da ZapSign na implantação.</p>' : ''}</div>`);
+  state.generated = result;
+}
+const generatedText = () => content.querySelector('.document-text').value;
+const fileName = title => title.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w -]+/g,'').trim().slice(0,90) + '.doc';
+const wordBlob = () => new Blob(['﻿' + documentHtml(state.generated.title, generatedText())],{type:'application/msword'});
+
+function templatesView() {
+  const {templates, office, fields} = state.templates;
+  return titled('Modelos de documentos','Procurações, contratos e declarações preenchidos com os dados do cadastro.',
+      role('ADMIN') ? button('Novo modelo','template-edit','','') : '') +
+    panel('Modelos',table(['Modelo','Atualizado em',''],templates.map(t => [
+      e(t.name),date(t.updated_at),role('ADMIN') ? `<div class="actions">${button('Editar','template-edit',t.id)}
+        ${button('Remover','template-remove',t.id)}</div>` : ''])),'') +
+    panel('Dados do escritório (usados nos documentos)',`<dl class="facts details">${[['Nome',office.name],['CNPJ',office.document],
+      ['Endereço',office.address],['Cidade',[office.city,office.state].filter(Boolean).join('/')],['E-mail',office.email],['Telefone',office.phone]]
+      .map(([k,v]) => `<dt>${e(k)}</dt><dd>${e(v || '—')}</dd>`).join('')}</dl>`,
+      role('ADMIN') ? button('Editar dados','office-edit') : '') +
+    panel('Campos disponíveis',`<p class="muted">Use no texto do modelo entre chaves duplas. A OAB do advogado vem do cadastro
+      de OABs monitoradas (menu Intimações).</p><div class="details actions">${fields.map(f => `<code>{{${e(f)}}}</code>`).join(' ')}</div>`);
+}
+
+function emailsPanel(emails, box) {
+  const status = !box.receiving
+    ? 'A leitura da caixa de e-mail não está configurada no servidor (MAIL_IMAP_HOST).'
+    : box.last_error ? box.last_error
+    : box.last_check_at ? 'Caixa lida em ' + dateTime(box.last_check_at) + '. Os e-mails com número de processo aparecem aqui.'
+    : 'Aguardando a primeira leitura da caixa.';
+  return panel('E-mails dos tribunais (últimos 60 dias)',`<p class="muted">${e(status)}
+      ${box.sending ? '' : ' O envio de avisos por e-mail também não está configurado (MAIL_SMTP_HOST).'}</p>` +
+    table(['Recebido','Assunto','Processo',''],emails.map(m => [
+      dateTime(m.received_at),detail(m.subject,m.sender),
+      `<strong>${e(m.cnj)}</strong><div class="meta">${m.case_id ? e(m.case_title) : 'Sem processo no ERP'}</div>`,
+      `<div class="actions">${button('Ler','email',m.id)}${m.case_id ? button('Abrir processo','open-case',m.case_id) : ''}</div>`
+    ]),'Nenhum e-mail com número de processo.'));
+}
+
+function movementsPanel(c, movements) {
+  const info = [c.court_class, c.court_organ].filter(Boolean).join(' · ');
+  const status = !c.cnj ? 'Cadastre o número CNJ para acompanhar as movimentações pelo DataJud.'
+    : c.datajud_error ? c.datajud_error
+    : c.datajud_checked_at ? `Consultado em ${dateTime(c.datajud_checked_at)}` +
+      (c.datajud_updated_at ? ` · base do CNJ atualizada em ${date(c.datajud_updated_at)}` : '')
+    : 'Ainda não consultado. A consulta automática roda toda madrugada.';
+  const row = m => `<li><div class="actions"><span class="meta">${dateTime(m.happened_at)}</span>${m.instance ? tag(m.instance) : ''}</div>
+    <p><strong>${e(m.name)}</strong>${m.complement ? `<br><span class="meta">${e(m.complement)}</span>` : ''}</p></li>`;
+  return panel('Movimentações no tribunal (DataJud)',`<div class="details">
+      ${info ? `<p><strong>${e(info)}</strong></p>` : ''}<p class="meta">${e(status)}</p>
+      <p class="meta">Dados públicos do CNJ, com atraso de dias a semanas em relação ao tribunal. Os prazos vêm das intimações do DJEN.</p></div>
+    ${movements.length ? `<ul class="timeline">${movements.slice(0,15).map(row).join('')}</ul>
+      ${movements.length > 15 ? `<details class="more"><summary>Ver todas (${movements.length})</summary>
+        <ul class="timeline">${movements.slice(15).map(row).join('')}</ul></details>` : ''}` : ''}`,
+    c.cnj ? button('Atualizar pelo DataJud','datajud',c.id) : '');
+}
+
+const dateTime = value => new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'})
+  .format(new Date(value));
+function noticeStatus(n) {
+  if (n.cancelled) return tag('Cancelada no DJEN','warn');
+  if (n.status === 'Descartada') return tag('Descartada');
+  if (n.status === 'Tratada') return n.deadline_on ? tag('Prazo ' + date(n.deadline_on),'good') : tag('Ciente','good');
+  return n.case_id ? tag('Analisar','warn') : tag('Vincular processo','bad');
+}
+
+function noticeDialog(id) {
+  const n = state.notices.notices.find(item => item.id === id);
+  const info = `<div class="details">
+    <div class="actions">${noticeStatus(n)}${n.case_id ? button('Abrir processo','open-case',n.case_id) : ''}
+      ${n.link ? `<a class="button secondary small-button" href="${e(n.link)}" target="_blank" rel="noopener noreferrer">Abrir diário</a>` : ''}</div>
+    <p><strong>${e([n.court,n.organ].filter(Boolean).join(' · '))}</strong><br>
+      <span class="meta">${e([n.notice_type,n.class_name].filter(Boolean).join(' · '))}</span></p>
+    <p>Disponibilizada em ${date(n.made_available_on)} · Publicada em ${date(n.published_on)} ·
+      <strong>Prazo começa em ${date(n.term_starts_on)}</strong></p>
+    ${n.parties ? `<p class="meta">Partes: ${e(n.parties)}</p>` : ''}
+    ${n.lawyers ? `<p class="meta">Advogados intimados: ${e(n.lawyers)}</p>` : ''}
+    <div class="notice-body preline">${e(n.body || 'Sem texto disponível no DJEN.')}</div></div>`;
+  if (n.status !== 'Pendente') {
+    modal(n.cnj, info + `<div class="details"><p>${e(n.status)} em ${dateTime(n.handled_at)}.
+      ${n.deadline_on ? 'Prazo lançado na agenda para ' + date(n.deadline_on) + '.' : ''}</p>
+      ${n.handling_notes ? `<p class="preline">${e(n.handling_notes)}</p>` : ''}</div>`);
+    return;
+  }
+  if (!n.case_id) {
+    const options = state.work.cases.map(c => [c.id, c.title + (c.cnj ? ' · ' + c.cnj : '')]);
+    modal(n.cnj, info + `<form class="form-grid"><h3>Vincular a um processo do ERP</h3>
+      <p class="muted">Se o processo ainda não está cadastrado, cadastre-o com este número CNJ e volte aqui.</p>
+      ${select('caseId','Processo',options)}<p class="form-error" role="alert"></p>
+      <div class="actions"><button type="submit">Vincular ao processo</button>${button('Descartar intimação','notice-discard',id)}</div></form>`);
+    bindForm(content.querySelector('form'), async data => {
+      await post(`/api/intimacoes/${id}/vinculo`,{caseId:Number(data.get('caseId'))},'PUT');
+      await refresh();
+      noticeDialog(id);
+      notify('Intimação vinculada. O andamento e a tarefa de análise foram registrados.');
+    });
+    return;
+  }
+  modal(n.cnj, info + `<form class="form-grid"><h3>Lançar o prazo na agenda</h3>
+    <p class="muted">Leia a intimação e informe o prazo. O ERP calcula o vencimento a partir do início do prazo,
+      descontando fins de semana, feriados e o recesso. Confira sempre o resultado.</p>
+    ${input('days','Prazo em dias',{type:'number',value:15,extra:'min="1" max="365"'})}
+    ${select('counting','Contagem',[['uteis','Dias úteis (CPC)'],['corridos','Dias corridos']],'uteis')}
+    <p class="deadline-preview" aria-live="polite"></p>
+    ${input('title','Descrição do prazo',{optional:true,extra:'placeholder="Ex.: Contestação, manifestação sobre laudo…"'})}
+    ${textarea('notes','Observações internas')}
+    <p class="form-error" role="alert"></p>
+    <div class="actions"><button type="submit">Lançar prazo na agenda</button>
+      ${button('Ciente, sem prazo','notice-aware',id)}${button('Descartar','notice-discard',id)}</div></form>`);
+  const form = content.querySelector('form');
+  const preview = form.querySelector('.deadline-preview');
+  const update = async () => {
+    const days = Number(form.days.value);
+    if (!days || days < 1) { preview.textContent = ''; return; }
+    try {
+      const result = await api(`/api/intimacoes/${id}/prazo?` + new URLSearchParams({dias:days,contagem:form.counting.value}));
+      preview.innerHTML = `Vencimento estimado: <strong>${date(result.deadline)}</strong>`;
+    } catch (error) {
+      preview.textContent = error.message;
+    }
+  };
+  form.days.addEventListener('input', update);
+  form.counting.addEventListener('change', update);
+  update();
+  bindForm(form, async data => {
+    const result = await post(`/api/intimacoes/${id}/tratamento`,{action:'prazo',days:Number(data.get('days')),
+      counting:data.get('counting'),title:data.get('title'),notes:data.get('notes')},'PUT');
+    dialog.close();
+    await refresh();
+    notify('Prazo lançado na agenda para ' + date(result.deadline) + '.');
+  });
+}
 
 function expenseTable(expenses) {
   return table(['Despesa','Vencimento','Valor','Situação',''],expenses.map(x => [
@@ -353,7 +939,7 @@ function renderPortal(data) {
   const open = data.invoices.reduce((sum,i) => sum + Number(i.amount) - Number(i.paid),0);
   const paid = data.receipts.reduce((sum,r) => sum + Number(r.amount),0);
   app.innerHTML = `<main class="portal"><header>${logo}<div class="actions">
-    ${button('Instalar portal','install','','gold')}${button('Sair','logout')}</div></header>
+    ${ibutton('install','Instalar portal','install','gold')}${ibutton('user','Minha conta','account','secondary')}${ibutton('exit','Sair','logout','secondary')}</div></header>
     <div class="content">${titled('Área do cliente','Olá, ' + state.session.name + '.')}
     <div class="metric-strip">${metric('Processos compartilhados',data.cases.length)}${metric('Saldo a pagar',currency(open))}
     ${metric('Pagamentos registrados',currency(paid))}</div>
@@ -409,14 +995,75 @@ function caseForm(editing) {
   });
 }
 
+const signerStatus = s => s === 'signed' ? tag('Assinou','good') : s === 'refused' ? tag('Recusou','bad') : tag('Pendente','warn');
+function signatureTable(list) {
+  return table(['Documento','Signatários','Situação',''],list.map(r => {
+    const signers = JSON.parse(r.signers || '[]');
+    return [detail(r.title,'Enviado em ' + date(r.created_at)),
+      signers.map(s => `<div>${e(s.name)} ${signerStatus(s.status)}${s.status !== 'signed' && s.sign_url ?
+        ` <button type="button" class="table-link" data-action="copy-link" data-id="${e(s.sign_url)}">copiar link</button>` : ''}</div>`).join(''),
+      tag(r.status,r.status === 'Assinado' ? 'good' : r.status === 'Recusado' ? 'bad' : 'warn') + (r.last_error ? `<div class="meta">${e(r.last_error)}</div>` : ''),
+      r.status === 'Enviado' ? button('Atualizar situação','esign-refresh',r.id) : ''];
+  }),'Nenhum envio.');
+}
+function integrationsPanel() {
+  const i = state.integrations || {};
+  const row = (name, on, detailText, pending) => [e(name), on ? tag(detailText || 'Ativa','good') : tag('Não configurada'), e(on ? '' : pending)];
+  const log = state.whatsappLog;
+  return panel('Integrações',table(['Serviço','Situação','Para ativar'],[
+    row('E-mail do escritório',i.email?.configured,'','Conta SMTP/IMAP do escritório'),
+    row('Boleto e Pix (Asaas)',i.asaas?.configured,i.asaas?.sandbox ? 'Ambiente de teste' : 'Ativa','Conta Asaas do escritório e a chave de API'),
+    row('Nota fiscal de serviço (Asaas)',i.asaas?.notes,i.asaas?.automaticNote ? 'Emissão automática ao receber' : 'Emissão manual','Código do serviço municipal e cadastro da prefeitura no Asaas'),
+    row('Assinatura eletrônica (ZapSign)',i.zapsign?.configured,i.zapsign?.sandbox ? 'Ambiente de teste' : 'Ativa','Conta ZapSign e a chave de API'),
+    row('WhatsApp oficial (Meta)',i.whatsapp?.configured,i.whatsapp?.inbound ? 'Envio e recebimento' : 'Só envio','Número aprovado na Meta e modelos ' + (i.whatsapp?.templates || []).join(', '))
+  ])) + (log && (log.sent.length || log.received.length) ? panel('WhatsApp',table(['Data','Cliente','Mensagem','Situação'],[
+    ...log.received.map(m => [dateTime(m.received_at),e(m.client || m.sender_name || m.phone),e(m.body),tag(m.request_id ? 'Virou atendimento' : 'Virou interessado')]),
+    ...log.sent.map(m => [dateTime(m.created_at),e(m.client || '—'),e(m.summary),
+      m.sent_at ? tag('Enviada','good') : m.last_error ? tag('Falhou','bad') + `<div class="meta">${e(m.last_error)}</div>` : tag('Na fila','warn')])
+  ].slice(0,40))) : '');
+}
+// Portais de peticionamento pelo número CNJ (segmento J e tribunal TR em NNNNNNN-DD.AAAA.J.TR.OOOO).
+function courtPortal(cnj) {
+  const m = /^\d{7}-\d{2}\.\d{4}\.(\d)\.(\d{2})\.\d{4}$/.exec(cnj || '');
+  if (!m) return null;
+  const [, j, tr] = m;
+  const n = Number(tr);
+  if (j === '8' && tr === '26') return ['e-SAJ do TJSP (peticionamento eletrônico)','https://esaj.tjsp.jus.br/petpg/'];
+  if (j === '8' && tr === '13') return ['PJe do TJMG','https://pje.tjmg.jus.br/pje/login.seam'];
+  if (j === '5') return [`PJe do TRT da ${n}ª Região`,`https://pje.trt${n}.jus.br/primeirograu/login.seam`];
+  if (j === '4' && [1,3,5,6].includes(n)) return [`PJe do TRF da ${n}ª Região`,`https://pje1g.trf${n}.jus.br/pje/login.seam`];
+  return null;
+}
+const chargeStatus = value => ({PENDING:'aguardando pagamento',RECEIVED:'paga',CONFIRMED:'paga',OVERDUE:'vencida',
+  REFUNDED:'estornada',RECEIVED_IN_CASH:'paga em dinheiro'})[value] || 'gerada';
 async function invoiceDialog(id) {
   const i = state.work.invoices.find(row => row.id === id);
   const balance = Number(i.amount) - Number(i.paid);
-  const receipts = await api('/api/invoices/' + id + '/receipts');
+  const [receipts, charge] = await Promise.all([api('/api/invoices/' + id + '/receipts'), api('/api/invoices/' + id + '/cobranca')]);
+  const asaas = charge.integration;
+  const chargeHtml = charge.charge_id ? `<div class="charge"><div class="actions">${tag('Cobrança ' + chargeStatus(charge.charge_status),'good')}
+      <a class="button small-button" href="${e(charge.payment_url)}" target="_blank" rel="noopener noreferrer">Abrir cobrança ↗</a>
+      ${charge.boleto_url ? `<a class="button secondary small-button" href="${e(charge.boleto_url)}" target="_blank" rel="noopener noreferrer">Boleto em PDF ↗</a>` : ''}
+      ${balance > 0 ? button('Cancelar cobrança','charge-cancel',id) : ''}</div>
+      ${charge.pix_payload && balance > 0 ? `<div class="pix">${charge.pix_image ? `<img alt="QR Code Pix" src="data:image/png;base64,${e(charge.pix_image)}">` : ''}
+        <div><strong>Pix copia e cola</strong><textarea readonly rows="3">${e(charge.pix_payload)}</textarea>
+        ${button('Copiar código Pix','copy-pix',id)}</div></div>` : ''}
+      ${balance > 0 ? '<p class="meta">O link já aparece para o cliente no portal. A baixa é automática quando o pagamento é confirmado.</p>' : ''}</div>`
+    : asaas.configured ? (balance > 0 ? `<div class="actions">${button('Gerar boleto e Pix','charge-create',id,'')}</div>
+      <p class="meta">Cria a cobrança no Asaas${asaas.sandbox ? ' (ambiente de teste)' : ''}. O cliente paga por boleto ou Pix e a baixa é automática.</p>` : '')
+    : `<p class="meta">Boleto e Pix automáticos: configure a conta do Asaas na implantação. Até lá, use o link de cobrança e a baixa manual.</p>`;
+  const notes = charge.notes;
   modal(i.description,`<div class="details"><p>${e(i.client)} · Parcela ${i.installment} · ${date(i.due_on)}</p>
     <div class="actions">${dueStatus(i)}<strong>Saldo ${currency(balance)}</strong></div>
-    <div class="actions">${balance > 0 ? button('Registrar baixa','receipt',id,'') : ''}
-    ${button('Configurar link de cobrança','payment-link',id)}</div></div>
+    ${chargeHtml}
+    <div class="actions">${balance > 0 ? button('Registrar baixa manual','receipt',id,'') : ''}
+    ${charge.charge_id ? '' : button('Configurar link de cobrança','payment-link',id)}
+    ${asaas.notes && !notes.some(n => !['Cancelada','Erro'].includes(n.status)) ? button('Emitir nota fiscal','note-issue',id) : ''}</div></div>
+    ${notes.length ? panel('Notas fiscais',table(['Data','Número','Situação',''],notes.map(n => [
+      date(n.created_at),e(n.number || '—'),tag(n.status,n.status === 'Emitida' ? 'good' : n.status === 'Erro' ? 'bad' : '')
+        + (n.error ? `<div class="meta">${e(n.error)}</div>` : ''),
+      n.pdf_url ? `<a class="button secondary small-button" href="${e(n.pdf_url)}" target="_blank" rel="noopener noreferrer">PDF ↗</a>` : ''
+    ]))) : ''}
     ${panel('Recebimentos',table(['Data','Forma','Valor','Situação'],receipts.map(r => [
       date(r.paid_on),e(r.method),currency(r.amount),
       r.reversed_at ? tag('Estornado') + `<div class="meta">${e(r.reversal_reason)}</div>`
@@ -472,10 +1119,59 @@ async function searchDialog(query = '', category = 'Todos', page = 0) {
 
 const actions = {
   search: () => searchDialog(),
+  'timer-start': caseId => formDialog('Iniciar cronômetro',
+    optionalSelect('caseId','Processo',caseOptions(),caseId || '','Sem processo (só cliente)')
+      + optionalSelect('clientId','Cliente (quando não há processo)',clientOptions(),'','Selecione')
+      + input('description','O que está fazendo',{optional:true}),
+    async (_, v) => {
+      await post('/api/horas/cronometro',{caseId:v.caseId ? Number(v.caseId) : null,clientId:v.clientId ? Number(v.clientId) : null,
+        description:v.description});
+      notify('Cronômetro iniciado. Ele aparece no topo da tela.');
+    },'Iniciar'),
+  'timer-stop': () => {
+    const t = state.work.running_timer || state.hours?.running;
+    formDialog('Parar cronômetro',`<p>Tempo: <strong data-timer="${e(t.started_at)}">${elapsed(t.started_at)}</strong> ·
+      ${e(t.case_title || t.client)}</p>` + textarea('description','Atividade realizada',t.description,true) + checkbox('billable','Cobrar do cliente',true),
+      async (data, v) => {
+        const result = await post('/api/horas/cronometro/parar',{description:v.description,billable:data.has('billable')},'PUT');
+        notify('Lançadas ' + duration(result.minutes) + '.');
+      },'Parar e lançar');
+  },
+  'timer-discard': () => formDialog('Descartar cronômetro','<p>O tempo do cronômetro atual não será lançado.</p>',
+    () => api('/api/horas/cronometro',{method:'DELETE'}),'Descartar'),
+  'hours-new': () => hoursForm(),
+  'hours-case': caseId => hoursForm({}, caseId),
+  'hours-edit': id => hoursForm(state.hours.entries.find(t => t.id === id)),
+  'hours-remove': id => formDialog('Remover lançamento','<p>O lançamento de horas será apagado.</p>',
+    () => api('/api/horas/' + id,{method:'DELETE'}),'Remover'),
+  'hours-period': async () => {
+    state.hoursPeriod = {de:document.querySelector('#hours-from').value, ate:document.querySelector('#hours-until').value};
+    await refresh();
+  },
+  'hours-bill': clientId => {
+    const c = state.hours.unbilled.find(row => row.client_id === clientId);
+    formDialog('Faturar horas',`<p>${e(c.client)}: ${duration(Number(c.minutes))} a faturar, ${currency(c.amount)}.</p>
+      <p class="meta">Cria um contrato de horas já aprovado, com uma parcela no financeiro.</p>`
+      + dateInput('until','Incluir horas até',today()) + dateInput('dueOn','Vencimento da cobrança'),
+      async (_, v) => {
+        const result = await post('/api/horas/faturar',{clientId, until:v.until, dueOn:v.dueOn});
+        notify('Parcela de ' + currency(result.total) + ' criada no financeiro.');
+      },'Gerar cobrança');
+  },
+  'team-rate': id => {
+    const a = state.work.team.find(row => row.id === id);
+    formDialog('Valor da hora',`<p>${e(a.name)}. Usado no controle de horas e no faturamento. Deixe 0 para não definir.</p>`
+      + input('rate','Valor da hora (R$)',{type:'number',value:a.hourly_rate || '',extra:'min="0" step="0.01"'}),
+      (_, v) => post('/api/horas/valor-hora/' + id,{rate:v.rate === '' ? null : Number(v.rate)},'PUT'));
+  },
   'search-contract': id => actions['contract-detail'](id),
-  nav: (_, key) => {
+  more: async () => moreMenu(),
+  nav: async (_, key) => {
+    if (dialog.open) dialog.close();
     state.view = key;
-    renderWork();
+    window.scrollTo(0,0);
+    if (['notices','templates','hours','team'].includes(key)) await refresh();
+    else renderWork();
     app.querySelector('main h1')?.setAttribute('tabindex','-1');
     app.querySelector('main h1')?.focus({preventScroll:true});
     window.scrollTo(0,0);
@@ -487,11 +1183,122 @@ const actions = {
     await refresh();
     window.scrollTo(0,0);
   },
+  'notices-sync': async () => {
+    notify('Buscando intimações no DJEN…');
+    await syncNotices(false);
+  },
+  notice: noticeDialog,
+  email: id => {
+    const m = state.notices.emails.find(item => item.id === id);
+    modal(m.subject || 'E-mail',`<div class="details"><p class="meta">${e(m.sender)} · ${dateTime(m.received_at)}</p>
+      <p><strong>${e(m.cnj)}</strong> · ${m.case_id ? e(m.case_title) : 'Sem processo no ERP. Cadastre o processo com este número para os próximos e-mails serem vinculados.'}</p>
+      ${m.task_id ? '<p>Tarefa "Conferir e-mail do tribunal" criada na agenda.</p>' : ''}
+      <div class="notice-body preline">${e(m.snippet || 'Sem texto.')}</div>
+      <div class="actions">${m.case_id ? button('Abrir processo','open-case',m.case_id,'') : ''}</div></div>`);
+  },
+  datajud: async id => {
+    notify('Consultando o DataJud… pode levar até um minuto.');
+    try {
+      const result = await post(`/api/cases/${id}/datajud`,{});
+      notify(result.created ? `${result.created} movimentaç${result.created > 1 ? 'ões novas' : 'ão nova'} do tribunal.` :
+        `Nenhuma movimentação nova (${result.total} no DataJud).`);
+    } finally {
+      await refresh();
+    }
+  },
+  'notice-aware': id => formDialog('Marcar como ciente',
+    '<p>A intimação será dada como tratada, sem prazo na agenda. A tarefa de análise será concluída.</p>' + textarea('notes','Observações internas'),
+    (_, values) => post(`/api/intimacoes/${id}/tratamento`,{action:'ciente',notes:values.notes},'PUT'),'Confirmar'),
+  'notice-discard': id => formDialog('Descartar intimação',
+    '<p>Use para publicações que não dizem respeito ao escritório. Ela continua registrada no histórico.</p>' + textarea('notes','Motivo'),
+    (_, values) => post(`/api/intimacoes/${id}/tratamento`,{action:'descartar',notes:values.notes},'PUT'),'Descartar'),
+  'monitor-new': () => formDialog('Monitorar OAB no DJEN',
+    '<p class="muted">O ERP busca as intimações dessa OAB nos horários programados e sempre que a equipe abre o sistema.</p>'
+      + select('accountId','Advogado',state.notices.lawyers.map(a => [a.id,a.name]))
+      + input('oabNumber','Número da OAB',{extra:'inputmode="numeric" pattern="[0-9]{1,7}" placeholder="123456"'})
+      + input('oabUf','UF da OAB',{value:'SP',extra:'maxlength="2" pattern="[A-Za-z]{2}"'}),
+    async (_, values) => {
+      await post('/api/intimacoes/monitores',{...values,accountId:Number(values.accountId)});
+      state.autoSynced = false;
+    }),
+  'monitor-toggle': id => {
+    const m = state.notices.monitors.find(item => item.id === id);
+    formDialog(m.active ? 'Pausar monitoramento' : 'Reativar monitoramento',`<p>OAB ${e(m.oab_number)}/${e(m.oab_uf)} · ${e(m.lawyer)}</p>`,
+      () => post(`/api/intimacoes/monitores/${id}/ativo`,{active:!m.active},'PUT'),'Confirmar');
+  },
+  'holiday-new': () => formDialog('Novo feriado ou suspensão',dateInput('day','Data') + input('description','Descrição'),
+    (_, values) => post('/api/feriados',values)),
+  'holiday-remove': async (_, day) => {
+    await api('/api/feriados/' + day,{method:'DELETE'});
+    await refresh();
+    notify('Feriado removido.');
+  },
   'case-new': () => caseForm(false),
   'case-edit': () => caseForm(true),
-  client: () => formDialog('Novo cliente',
-    input('name','Nome completo') + input('email','E-mail',{type:'email'}) + input('phone','Telefone',{type:'tel',optional:true}),
-    (_, values) => post('/api/clients',values)),
+  client: () => clientForm(),
+  'client-edit': async id => clientForm((await api('/api/clients/' + id)).client),
+  conflict: () => conflictDialog(),
+  'template-pick': id => templatePick(id),
+  'template-case': id => templatePick(state.currentCase.case.client_id, id),
+  'doc-print': () => {
+    const win = window.open('','_blank');
+    if (!win) throw new Error('Permita pop-ups para imprimir o documento.');
+    win.document.write(documentHtml(state.generated.title, generatedText()));
+    win.document.close();
+    win.focus();
+    setTimeout(() => win.print(), 300);
+  },
+  'doc-word': () => {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(wordBlob());
+    link.download = fileName(state.generated.title);
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+  },
+  'doc-save': async id => {
+    const data = new FormData();
+    data.append('file', new File([wordBlob()], fileName(state.generated.title), {type:'application/msword'}));
+    await api(`/api/cases/${id}/documents`,{method:'POST',body:data});
+    dialog.close();
+    await refresh();
+    notify('Documento salvo no processo (privado).');
+  },
+  'template-edit': id => {
+    const t = state.templates.templates.find(item => item.id === id) || {};
+    formDialog(id ? 'Editar modelo' : 'Novo modelo',input('name','Nome do modelo',{value:t.name})
+      + `<label>Texto (a 1ª linha é o título)<textarea class="document-text" name="body" required>${e(t.body || '')}</textarea></label>`,
+      (_, values) => post('/api/modelos' + (id ? '/' + id : ''),values,id ? 'PUT' : 'POST'));
+  },
+  'template-remove': id => formDialog('Remover modelo','<p>O modelo deixa de aparecer na lista. Documentos já gerados não são afetados.</p>',
+    () => api('/api/modelos/' + id,{method:'DELETE'}),'Remover'),
+  'office-edit': () => {
+    const o = state.templates.office;
+    formDialog('Dados do escritório',input('name','Nome',{value:o.name}) + input('document','CNPJ',{value:o.document,optional:true})
+      + input('address','Endereço (rua, número, bairro)',{value:o.address,optional:true}) + input('city','Cidade',{value:o.city,optional:true})
+      + input('state','UF',{value:o.state,optional:true,extra:'maxlength="2"'}) + input('email','E-mail',{value:o.email,optional:true})
+      + input('phone','Telefone',{value:o.phone,optional:true}),
+      (_, values) => post('/api/escritorio',values,'PUT'));
+  },
+  'party-new': id => {
+    formDialog('Adicionar parte ao processo',
+      input('name','Nome completo ou razão social') + input('document','CPF ou CNPJ',{optional:true,extra:'inputmode="numeric"'})
+        + select('kind','Participação',['Parte contrária','Terceiro interessado','Litisconsorte','Testemunha','Outro'],'Parte contrária')
+        + input('lawyer','Advogado da parte (nome e OAB)',{optional:true}),
+      async (_, values) => {
+        const result = await post(`/api/cases/${id}/parties`,values);
+        if (result.conflicts.length) {
+          setTimeout(() => modal('Possível conflito de interesses',`<div class="details"><div class="panel alert-panel">
+            <p>A parte contrária tem o mesmo nome ou documento de cliente(s) do escritório. Revise antes de seguir.</p></div>
+            ${table(['Cliente','CPF/CNPJ',''],result.conflicts.map(c => [e(c.name),e(formatDocument(c.document) || '—'),
+              button('Abrir ficha','client-profile',c.id)]))}</div>`), 50);
+        }
+      });
+  },
+  'party-remove': async id => {
+    await api('/api/parties/' + id,{method:'DELETE'});
+    await refresh();
+    notify('Parte removida.');
+  },
   invite: async id => {
     const invite = await post('/api/clients/' + id + '/invite',{});
     modal('Convite para o portal',`<div class="form-grid"><p>Compartilhe este link com o cliente. O convite pode ser usado uma vez e expira em 48 horas.</p>
@@ -512,11 +1319,29 @@ const actions = {
   },
   revoke: id => formDialog('Revogar acesso ao portal','<p>O cliente precisará de um novo convite para voltar a entrar.</p>',
     () => post('/api/clients/' + id + '/revoke',{},'PUT'),'Revogar acesso'),
-  task: id => formDialog('Novo compromisso',
-    select('caseId','Processo',caseOptions(),id || '') + input('title','Descrição')
-      + select('kind','Tipo',['Prazo','Audiência','Tarefa']) + dateInput('dueOn','Data'),
-    (_, data) => post('/api/tasks',{...data,caseId:Number(data.caseId)})),
+  task: id => taskForm({}, id || ''),
+  'task-edit': id => taskForm([...state.work.tasks, ...(state.currentCase?.tasks || [])].find(t => t.id === id)),
+  'task-open': id => {
+    const t = [...state.work.tasks, ...(state.currentCase?.tasks || [])].find(item => item.id === id);
+    modal(t.title,`<div class="details"><div class="actions">${tag(t.kind,t.kind === 'Prazo' ? 'warn' : '')}
+      ${t.completed_at ? tag('Concluído','good') : t.due_on < today() ? tag('Atrasado','bad') : tag('Pendente')}</div>
+      <p><strong>${date(t.due_on)}${hour(t) ? ' às ' + hour(t) : ''}</strong>${t.location ? ' · ' + e(t.location) : ''}</p>
+      <p class="meta">${e(t.case_title || '')}</p>
+      <div class="actions">${t.completed_at ? '' : button('Concluir','complete',t.id,'')}${button('Editar / remarcar','task-edit',t.id)}
+        ${button('Abrir processo','open-case',t.case_id)}</div></div>`);
+  },
+  'agenda-mode': () => {
+    state.agendaMode = state.agendaMode === 'list' ? 'calendar' : 'list';
+    renderWork();
+  },
+  'agenda-month': offset => {
+    const [year, number] = (state.agendaMonth || today().slice(0,7)).split('-').map(Number);
+    const target = offset === 0 ? new Date(today() + 'T12:00:00Z') : new Date(Date.UTC(year, number - 1 + offset, 1));
+    state.agendaMonth = target.toISOString().slice(0,7);
+    renderWork();
+  },
   complete: async id => {
+    if (dialog.open) dialog.close();
     await post('/api/tasks/' + id + '/complete',{},'PUT');
     await refresh();
     notify('Compromisso concluído.');
@@ -557,16 +1382,22 @@ const actions = {
       updateOptions();
     }
   },
-  'contract-detail': id => {
+  'contract-detail': async id => {
     const choice = state.work.contracts.find(c => c.id === id);
+    const signatures = await api('/api/assinaturas?contractId=' + id).catch(() => []);
+    const esign = state.integrations?.zapsign?.configured && role('ADMIN') && ['Rascunho','Aguardando assinatura'].includes(choice.status)
+      && !signatures.some(r => r.status === 'Enviado') ? button('Enviar para assinatura eletrônica','esign-contract',id,'') : '';
     const action = choice.status === 'Rascunho' ? button('Marcar para assinatura','contract-send',id,'') :
       choice.status === 'Aguardando assinatura' ? button('Registrar assinatura externa','contract-sign',id,'') :
       choice.status === 'Assinado' && role('ADMIN') ? button('Aprovar e gerar parcelas','contract-activate',id,'') :
       choice.status === 'Ativo' && role('ADMIN') ? button(choice.portal_visible ? 'Retirar do portal' : 'Liberar no portal','contract-publish',id) : '';
+    const charges = choice.status === 'Ativo' && state.integrations?.asaas?.configured ? button('Gerar boletos e Pix das parcelas','contract-charges',id) : '';
     modal(choice.description,`<div class="details"><p>${e(choice.client)} · ${currency(choice.total)}</p>
-      <div class="actions">${tag(choice.status)}${action}</div>
-      ${choice.signed_on ? `<p>Assinatura externa registrada em ${date(choice.signed_on)}.</p><p>${e(choice.signature_reference)}</p>` : ''}
-      </div>`);
+      <div class="actions">${tag(choice.status)}${action}${charges}</div>
+      ${esign ? `<div class="actions">${esign}</div>` : ''}
+      ${choice.signed_on ? `<p>Assinatura registrada em ${date(choice.signed_on)}.</p><p>${e(choice.signature_reference)}</p>` : ''}
+      ${choice.has_signed_pdf ? `<a class="button secondary small-button" href="${route('/api/contracts/' + id + '/contrato-assinado')}">Baixar contrato assinado (PDF)</a>` : ''}
+      </div>${signatures.length ? panel('Assinatura eletrônica',signatureTable(signatures)) : ''}`);
   },
   'contract-send': id => formDialog('Marcar contrato para assinatura','<p>Registre aqui a etapa. A assinatura é realizada fora do ERP.</p>',
     () => post('/api/contracts/' + id + '/send',{},'PUT'),'Confirmar etapa'),
@@ -582,6 +1413,108 @@ const actions = {
       () => post('/api/contracts/' + id + '/publication',{visible:!c.portal_visible},'PUT'),'Confirmar');
   },
   invoice: invoiceDialog,
+  protocol: () => {
+    const c = state.currentCase.case;
+    const [system, url] = courtPortal(c.cnj);
+    const pdfs = state.currentCase.documents.filter(d => /\.pdf$/i.test(d.name));
+    modal('Protocolar no tribunal',`<div class="details"><p><strong>${e(c.cnj)}</strong> · ${e(system)}</p>
+      <ol class="steps-list"><li>Gere a peça pelo modelo e use <strong>Salvar como PDF no processo</strong>, ou anexe o PDF pronto.</li>
+      <li>Assine com <strong>Assinar com certificado</strong> (A1). Com token A3, assine no próprio portal.</li>
+      <li>Baixe o PDF, abra o portal do tribunal, informe o número do processo (já copiado) e anexe a peça.</li>
+      <li>Depois do protocolo, registre o andamento e lance o próximo prazo.</li></ol>
+      ${pdfs.length ? table(['PDFs do processo','Versão',''],pdfs.map(d => [e(d.name),e(d.version),download(d.id)])) : '<p class="meta">Nenhum PDF neste processo ainda.</p>'}
+      <div class="actions"><a class="button" href="${e(url)}" target="_blank" rel="noopener noreferrer" data-copy="${e(c.cnj)}">Abrir ${e(system)} ↗</a>
+      ${button('Copiar número do processo','copy-cnj',c.id)}</div>
+      <p class="meta">O protocolo é feito no portal do tribunal: PJe, e-SAJ e eproc não oferecem API aberta para protocolar por outro sistema.</p></div>`);
+    navigator.clipboard?.writeText(c.cnj).catch(() => {});
+  },
+  'copy-cnj': async () => {
+    await navigator.clipboard.writeText(state.currentCase.case.cnj);
+    notify('Número do processo copiado.');
+  },
+  'doc-pdf': caseId => {
+    const g = state.generated;
+    const text = generatedText();
+    return post('/api/cases/' + caseId + '/pdf',{title:g.title, text}).then(async () => {
+      dialog.close();
+      notify('PDF salvo no processo. Use "Assinar com certificado" para assinar.');
+      await refresh();
+    });
+  },
+  'doc-a1': id => {
+    const d = state.currentCase.documents.find(item => item.id === id);
+    modal('Assinar com certificado digital',`<form class="form-grid"><p>${e(d.name)}. A assinatura ICP-Brasil (PAdES) entra como nova versão do documento.
+      O certificado e a senha são usados só nesta assinatura e não ficam guardados no sistema.</p>
+      <label>Certificado A1 (.pfx ou .p12)<input type="file" name="certificado" accept=".pfx,.p12" required></label>
+      <label>Senha do certificado<input type="password" name="senha" autocomplete="off" required></label>
+      ${input('motivo','Motivo',{value:'Petição assinada pelo advogado',optional:true})}
+      <p class="form-error" role="alert"></p><div class="actions"><button type="submit">Assinar</button></div></form>`);
+    const form = content.querySelector('form');
+    bindForm(form, async data => {
+      const result = await api('/api/documents/' + id + '/assinar-a1',{method:'POST', body:data});
+      form.reset();
+      dialog.close();
+      notify('Assinado por ' + result.signer + '.');
+      await refresh();
+    });
+  },
+  'client-whatsapp': async id => {
+    const data = await api('/api/clients/' + id);
+    const on = !data.client.whatsapp_optin;
+    formDialog(on ? 'Ativar avisos no WhatsApp' : 'Desativar avisos no WhatsApp', on ?
+      `<p>Confirme que ${e(data.client.name)} autorizou receber avisos do escritório pelo WhatsApp no número ${e(data.client.phone || '(sem telefone)')}:
+       lembrete de audiência, de parcela a vencer e de novidade no processo. A autorização é exigida pela Meta e pela LGPD.</p>` :
+      '<p>O cliente deixa de receber avisos automáticos pelo WhatsApp.</p>',
+      () => post('/api/clients/' + id + '/whatsapp',{optin:on},'PUT'), on ? 'Cliente autorizou' : 'Desativar');
+  },
+  'support-whatsapp': id => formDialog('Responder pelo WhatsApp',textarea('text','Mensagem','',true),
+    (_, v) => post('/api/support/' + id + '/whatsapp',v),'Enviar pelo WhatsApp'),
+  'esign-contract': async id => {
+    const c = state.work.contracts.find(item => item.id === id);
+    const data = await api('/api/modelos');
+    const template = data.templates.find(t => /contrato/i.test(t.name)) || data.templates[0];
+    const result = await post(`/api/modelos/${template.id}/gerar`,{clientId:c.client_id, caseId:c.case_id || null, contractId:id});
+    documentDialog({...result, contractId:id, title:c.description + ' - ' + c.client});
+  },
+  'doc-esign': () => {
+    const g = state.generated;
+    const text = generatedText();
+    formDialog('Enviar para assinatura eletrônica',`<p>O documento vira PDF e vai pela ZapSign para o cliente assinar pelo celular
+      ou computador${g.contractId ? '' : ' (fica salvo no processo, e a versão assinada entra como nova versão)'}. O cliente recebe o link por e-mail;
+      você também pode copiar o link e mandar pelo WhatsApp.</p>` + checkbox('includeMe','Incluir também a minha assinatura',true),
+      async data => {
+        const r = await post('/api/assinaturas',{title:g.title, text, includeMe:data.has('includeMe'),
+          contractId:g.contractId || null, caseId:g.contractId ? null : g.caseId});
+        notify('Enviado para assinatura: ' + JSON.parse(r.signers).map(s => s.name).join(', ') + '.');
+      },'Enviar');
+  },
+  'esign-refresh': async id => {
+    const r = await post('/api/assinaturas/' + id + '/atualizar',{});
+    if (dialog.open) dialog.close();
+    notify('Situação da assinatura: ' + r.status + '.');
+    await refresh();
+  },
+  'copy-link': async (_, url) => {
+    await navigator.clipboard.writeText(url);
+    notify('Link de assinatura copiado.');
+  },
+  'charge-create': async id => {
+    await post('/api/invoices/' + id + '/cobranca',{});
+    state.work = await api('/api/work');
+    await invoiceDialog(id);
+    notify('Cobrança gerada. O cliente já vê o link no portal.');
+  },
+  'charge-cancel': id => formDialog('Cancelar cobrança','<p>O boleto e o Pix desta parcela serão cancelados no Asaas.</p>',
+    () => api('/api/invoices/' + id + '/cobranca',{method:'DELETE'}),'Cancelar cobrança'),
+  'copy-pix': async () => {
+    await navigator.clipboard.writeText(content.querySelector('.pix textarea').value);
+    notify('Código Pix copiado.');
+  },
+  'note-issue': id => formDialog('Emitir nota fiscal',`<p>A nota de serviço (NFS-e) será emitida pelo Asaas com o valor da parcela,
+    em nome do cliente. A prefeitura pode levar alguns minutos para autorizar.</p>`,
+    () => post('/api/invoices/' + id + '/nota',{}),'Emitir nota'),
+  'contract-charges': id => formDialog('Gerar boletos e Pix','<p>Cria no Asaas uma cobrança para cada parcela em aberto deste contrato.</p>',
+    async () => notify((await post('/api/contracts/' + id + '/cobrancas',{})).created + ' cobrança(s) gerada(s).'),'Gerar cobranças'),
   receipt: id => {
     const invoice = state.work.invoices.find(i => i.id === id);
     formDialog('Registrar recebimento',
@@ -606,6 +1539,35 @@ const actions = {
     select('role','Perfil',Object.entries(roles).filter(([key]) => key !== 'CLIENTE')) +
     input('password','Senha inicial',{type:'password',extra:'minlength="12" autocomplete="new-password"'}),
     (_, values) => post('/api/team',values)),
+  account: () => accountDialog(),
+  forgot: () => forgotPassword(),
+  'password-change': () => formDialog('Trocar senha',input('current','Senha atual',{type:'password',extra:'autocomplete="current-password"'})
+    + input('password','Nova senha (mínimo 12 caracteres)',{type:'password',extra:'minlength="12" autocomplete="new-password"'})
+    + input('confirm','Repita a nova senha',{type:'password',extra:'minlength="12" autocomplete="new-password"'}),
+    async (_, values) => {
+      if (values.password !== values.confirm) throw new Error('As senhas não são iguais.');
+      await post('/api/conta/senha',{current:values.current,password:values.password},'PUT');
+      setTimeout(() => location.reload(), 600);
+    }),
+  'totp-on': async () => {
+    const setup = await post('/api/conta/2fa/inicio',{});
+    formDialog('Ativar verificação em duas etapas',`<ol class="steps">
+      <li>Instale no celular um aplicativo autenticador (Google Authenticator, Microsoft Authenticator ou Authy).</li>
+      <li>No aplicativo, toque em adicionar conta e leia o QR code:</li></ol>
+      <img class="qr" src="${setup.qr}" alt="QR code para o aplicativo autenticador">
+      <p class="muted">Sem câmera? Digite a chave: <code>${e(setup.secret)}</code></p>
+      <ol class="steps" start="3"><li>Digite o código de 6 dígitos que aparece no aplicativo:</li></ol>`
+      + input('code','Código',{extra:'inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}"'}),
+      (_, values) => post('/api/conta/2fa/ativar',values),'Ativar');
+  },
+  'totp-off': () => formDialog('Desativar verificação em duas etapas','<p>Confirme com a sua senha.</p>'
+    + input('password','Senha',{type:'password',extra:'autocomplete="current-password"'}),
+    (_, values) => post('/api/conta/2fa/desativar',values),'Desativar'),
+  'team-unlock': id => formDialog('Desbloquear acesso',`<p>${e(state.work.team.find(a => a.id === id).name)} poderá tentar entrar de novo.</p>`,
+    () => post('/api/team/' + id + '/desbloquear',{},'PUT'),'Desbloquear'),
+  'team-2fa': id => formDialog('Redefinir verificação em duas etapas',`<p>Use quando a pessoa perdeu o celular.
+    ${e(state.work.team.find(a => a.id === id).name)} volta a entrar só com a senha e pode ativar de novo em Minha conta.</p>`,
+    () => post('/api/team/' + id + '/2fa-reset',{},'PUT'),'Redefinir'),
   'team-toggle': id => {
     const person = state.work.team.find(a => a.id === id);
     formDialog(person.enabled ? 'Suspender acesso' : 'Reativar acesso',`<p>${e(person.name)}</p>`,
@@ -656,9 +1618,20 @@ const actions = {
   'client-profile': async id => {
     const data = await api('/api/clients/' + id);
     const c = data.client;
-    modal(c.name,`<div class="details"><p>${e(c.email)} · ${e(c.phone || 'Sem telefone informado')}</p>
-      ${c.source ? `<p class="meta">Origem ${e(c.source)}</p>` : ''}
-      ${role('ADMIN','JURIDICO') ? `<div class="actions">${button('Registrar atendimento','interaction-client',id)}</div>` : ''}
+    const pf = c.person_type !== 'PJ';
+    const facts = [
+      [pf ? 'CPF' : 'CNPJ', formatDocument(c.document)], ['RG', c.rg], ['Nascimento', c.birth_date && date(c.birth_date)],
+      ['Nacionalidade', c.nationality], ['Estado civil', c.marital_status], ['Profissão', c.profession],
+      ['Representante legal', c.representative], ['E-mail', c.email], ['Telefone', c.phone], ['Endereço', address(c)],
+      ['Origem', c.source], ['Avisos pelo WhatsApp', c.whatsapp_optin ? 'Autorizados' : '']].filter(([, value]) => value);
+    const missing = pf && (!c.document || !c.address_street || !c.marital_status || !c.profession);
+    modal(c.name,`<div class="details">
+      <dl class="facts">${facts.map(([k,v]) => `<dt>${e(k)}</dt><dd>${e(v)}</dd>`).join('')}</dl>
+      ${missing ? '<p class="meta">Complete CPF, endereço, estado civil e profissão para gerar procuração e contrato.</p>' : ''}
+      ${c.notes ? `<p class="preline">${e(c.notes)}</p>` : ''}
+      <div class="actions">${button('Editar cadastro','client-edit',id,'')}
+        ${button(c.whatsapp_optin ? 'Desativar avisos no WhatsApp' : 'Ativar avisos no WhatsApp','client-whatsapp',id)}
+        ${role('ADMIN','JURIDICO') ? button('Registrar atendimento','interaction-client',id) + button('Gerar documento','template-pick',id) : ''}</div>
       </div>
       ${role('ADMIN','JURIDICO') ? panel('Processos',table(['Processo','Área','Situação'],data.cases.map(item => [
         e(item.title),e(item.area),tag(item.status)]))) + interactionHistory(data.interactions) : ''}
@@ -669,8 +1642,12 @@ const actions = {
     (_, values) => post('/api/portal/requests',values),'Enviar solicitação'),
   support: id => {
     const request = state.work.support.find(item => item.id === id);
+    const viaWhatsapp = request.whatsapp_at;
+    const window24 = viaWhatsapp && Date.now() - new Date(request.whatsapp_at).getTime() < 24 * 3600 * 1000;
     formDialog('Atender solicitação',`<p><strong>${e(request.client)} · ${e(request.subject)}</strong></p>
-      <p class="preline">${e(request.message)}</p>`
+      <p class="preline">${e(request.message)}</p>
+      ${viaWhatsapp ? `<div class="actions">${window24 && state.integrations?.whatsapp?.configured ? button('Responder pelo WhatsApp','support-whatsapp',id,'') :
+        '<p class="meta">Veio pelo WhatsApp. Passadas 24 horas da última mensagem, a Meta só permite responder por modelo aprovado: responda por aqui (portal) ou ligue.</p>'}</div>` : ''}`
       + select('status','Situação',['Recebida','Em atendimento','Respondida','Encerrada'],request.status)
       + textarea('reply','Resposta que o cliente verá',request.reply),
       (_, values) => post('/api/support/' + id,values,'PUT'));
@@ -701,7 +1678,7 @@ const actions = {
       installPrompt = null;
       return;
     }
-    modal('Instalar o portal',`<p>No Safari do iPhone, toque em Compartilhar e depois em Adicionar à Tela de Início.</p>
+    modal(portal ? 'Instalar o portal' : 'Instalar o ERP',`<p>No Safari do iPhone, toque em Compartilhar e depois em Adicionar à Tela de Início.</p>
       <p>No Chrome ou Edge, abra o menu do navegador e procure por Instalar ou Adicionar à tela inicial.</p>`);
   },
   logout: async () => {

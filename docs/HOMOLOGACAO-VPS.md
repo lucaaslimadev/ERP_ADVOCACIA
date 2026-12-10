@@ -12,6 +12,8 @@ Publicação em 9 de dezembro de 2026.
 
 Os caminhos usam HTTPS e cabeçalho de não indexação. O ERP e o portal abrem diretamente na página de entrada de cada módulo. O site institucional de homologação pede autenticação no Nginx. As credenciais foram entregues em arquivo local excluído do Git. O domínio oficial do escritório segue fora deste ambiente.
 
+Controle de horas, Asaas, ZapSign e WhatsApp estão instalados, mas desligados: sem as chaves das contas do escritório, as telas mostram "configure na implantação". As variáveis estão no `.env.example`.
+
 ## Dados carregados
 
 - ERP com 24 clientes e 24 processos fictícios, 48 compromissos, 16 documentos, 22 contratos, 54 parcelas, 18 recebimentos, 12 despesas, 15 interessados, 12 atendimentos, 3 solicitações do portal, 2 artigos publicados e 1 rascunho. A conta de Marina de Almeida exemplifica os dados liberados para o cliente. Os testes criaram registros fictícios adicionais.
@@ -38,7 +40,7 @@ Falta validação de instalação e uso em aparelhos físicos iOS e Android. O a
 
 ## Operação
 
-Projeto Compose `rp-juridico-homologacao`, em `/opt/rp-juridico-homologacao`. O Nginx do host encaminha às portas de loopback 4185 e 4186. O cluster PostgreSQL contém dois bancos com papéis separados e sem portas publicadas. As imagens AMD64 são montadas fora do VPS. As versões ativas são `rp-juridico/erp:homolog-20261209-r2` e `rp-juridico/site:homolog-20261209-r3`.
+Projeto Compose `rp-juridico-homologacao`, em `/opt/rp-juridico-homologacao`. O Nginx do host encaminha às portas de loopback 4185 e 4186. O cluster PostgreSQL contém dois bancos com papéis separados e sem portas publicadas. As imagens AMD64 são montadas fora do VPS. As versões ativas são `rp-juridico/erp:homolog-20261209-r8` (jar novo sobre a imagem r2, com as migrações V6 a V12, o cronômetro usando a hora do servidor, o layout de celular com menu em ilha embaixo e tabelas em cartões e os ícones em SVG no padrão da imobiliária; backup do banco antes da troca em `backups/carreira-antes-r8-20261210T160647.dump` e Compose anterior em `compose.before-r8.yaml`; a r7 continua no host para voltar atrás) e `rp-juridico/site:homolog-20261209-r3`.
 
 O VPS está próximo ao limite de disco. A implantação adicionou 512 MB de swap ativa em arquivo exclusivo do ambiente, sem alterar o fstab. Confira espaço, memória e swap antes de uma nova implantação ou após reiniciar o servidor. Use somente dados fictícios nesta instância.
 

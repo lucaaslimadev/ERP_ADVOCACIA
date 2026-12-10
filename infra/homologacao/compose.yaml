@@ -32,6 +32,35 @@ services:
       ADMIN_EMAIL: ${ADMIN_EMAIL:?}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?}
       COOKIE_SECURE: "true"
+      # o VPS fica fora do Brasil e o DJEN recusa (HTTP 403); a busca de intimações roda pelo navegador da equipe
+      DJEN_AGENDADO: "false"
+      # e-mail do escritório (vazio = desligado: sem resumo diário, sem leitura da caixa e sem recuperação de senha)
+      MAIL_SMTP_HOST: ${MAIL_SMTP_HOST:-}
+      MAIL_SMTP_PORT: ${MAIL_SMTP_PORT:-587}
+      MAIL_SMTP_SEGURANCA: ${MAIL_SMTP_SEGURANCA:-starttls}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      MAIL_IMAP_HOST: ${MAIL_IMAP_HOST:-}
+      MAIL_IMAP_PORT: ${MAIL_IMAP_PORT:-993}
+      DATAJUD_AGENDADO: ${DATAJUD_AGENDADO:-true}
+      ASAAS_API_KEY: ${ASAAS_API_KEY:-}
+      ASAAS_URL: ${ASAAS_URL:-https://sandbox.asaas.com/api/v3}
+      ASAAS_WEBHOOK_TOKEN: ${ASAAS_WEBHOOK_TOKEN:-}
+      NFSE_SERVICO_CODIGO: ${NFSE_SERVICO_CODIGO:-}
+      NFSE_SERVICO_NOME: ${NFSE_SERVICO_NOME:-Serviços advocatícios}
+      NFSE_ISS: ${NFSE_ISS:-0}
+      NFSE_AUTOMATICA: ${NFSE_AUTOMATICA:-false}
+      ZAPSIGN_API_TOKEN: ${ZAPSIGN_API_TOKEN:-}
+      ZAPSIGN_URL: ${ZAPSIGN_URL:-https://sandbox.api.zapsign.com.br/api/v1}
+      ZAPSIGN_WEBHOOK_TOKEN: ${ZAPSIGN_WEBHOOK_TOKEN:-}
+      WHATSAPP_TOKEN: ${WHATSAPP_TOKEN:-}
+      WHATSAPP_PHONE_ID: ${WHATSAPP_PHONE_ID:-}
+      WHATSAPP_VERIFY_TOKEN: ${WHATSAPP_VERIFY_TOKEN:-}
+      WHATSAPP_APP_SECRET: ${WHATSAPP_APP_SECRET:-}
+      WHATSAPP_MODELO_AUDIENCIA: ${WHATSAPP_MODELO_AUDIENCIA:-lembrete_audiencia}
+      WHATSAPP_MODELO_PARCELA: ${WHATSAPP_MODELO_PARCELA:-lembrete_parcela}
+      WHATSAPP_MODELO_ANDAMENTO: ${WHATSAPP_MODELO_ANDAMENTO:-novidade_processo}
       SITE_TOKEN: ${SITE_TOKEN:?}
       SERVER_SERVLET_CONTEXT_PATH: /rp-juridico
       PUBLIC_BASE_URL: https://www.rpcaconde.com.br/rp-juridico

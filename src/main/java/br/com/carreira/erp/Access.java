@@ -58,7 +58,7 @@ class Access {
     Map<String, Object> session(Principal principal, CsrfToken token) {
         if (principal == null) return Map.of("csrf", token.getToken());
         Account a = store.account(principal.getName());
-        return Map.of("csrf", token.getToken(), "name", a.name(), "role", a.role());
+        return Map.of("csrf", token.getToken(), "id", a.id(), "name", a.name(), "role", a.role());
     }
 
     @GetMapping("/api/health")
@@ -107,6 +107,7 @@ class Access {
             throw bad("O portal já está ativo. Revogue o acesso antes de gerar um novo convite.");
         }
         String email = (String) client.get("email");
+        if (email.isBlank()) throw bad("Cadastre o e-mail do cliente antes de gerar o convite.");
         store.write("update invites set used_at=now() where client_id=? and used_at is null", id);
         byte[] secret = new byte[32];
         random.nextBytes(secret);

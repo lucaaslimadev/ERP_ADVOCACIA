@@ -33,7 +33,7 @@ class Operations {
             """, admin, a.id()) : List.of();
         List<Map<String, Object>> tasks = legal ? store.rows("""
             select t.*, c.title as case_title from tasks t join cases c on c.id=t.case_id
-            where (? or c.owner_id=?) order by t.completed_at nulls first, t.due_on, t.id
+            where (? or c.owner_id=?) order by t.completed_at nulls first, t.due_on, t.due_time nulls last, t.id
             """, admin, a.id()) : List.of();
         Map<String, Object> work = new java.util.LinkedHashMap<>(Map.of(
             "clients", store.rows("""
@@ -54,41 +54,36 @@ class Operations {
                 where (? or l.owner_id=?) order by l.created_at desc
                 """, admin,a.id()) : List.of(),
             "support", legal ? store.rows("""
-                select r.*,c.name as client,t.due_on as intake_due from client_requests r
+                select r.*,c.name as client,t.due_on as intake_due,
+                       (select w.received_at from whatsapp_inbound w where w.request_id=r.id order by w.id desc limit 1) as whatsapp_at
+                from client_requests r
                 join clients c on c.id=r.client_id
                 left join intake_tasks t on t.request_id=r.id and t.completed_at is null
                 where (? or c.owner_id=? or exists(select 1 from cases ca where ca.client_id=c.id and ca.owner_id=?))
                 order by r.created_at desc
                 """, admin,a.id(),a.id()) : List.of(),
             "team", admin ? store.rows("""
-                select id,name,email,role,enabled from accounts where role<>'CLIENTE' order by name
+                select id,name,email,role,enabled,totp_enabled,locked_until>now() as locked,last_login_at,hourly_rate from accounts where role<>'CLIENTE' order by name
                 """) : List.of(),
             "audit", admin ? store.rows("""
                 select l.*, a.name as actor from audit l left join accounts a on a.id=l.account_id
                 order by l.id desc limit 100
                 """) : List.of()));
+        work.put("pending_notices", legal ? store.sql("""
+            select count(*) from court_notices n
+            left join oab_monitors m on m.id=n.monitor_id left join cases c on c.id=n.case_id
+            where n.status='Pendente' and (? or m.account_id=? or c.owner_id=?)
+            """, admin, a.id(), a.id()).query(Long.class).single() : 0L);
+        work.put("running_timer", legal ? store.rows("""
+            select t.id,t.started_at,t.description,c.name as client,k.title as case_title from time_entries t
+            join clients c on c.id=t.client_id left join cases k on k.id=t.case_id where t.account_id=? and t.minutes is null
+            """, a.id()).stream().findFirst().orElse(null) : null);
         work.put("contracts", finance ? store.rows("""
-            select c.*, p.name as client from contracts c join clients p on p.id=c.client_id order by c.id desc
+            select c.id,c.client_id,c.case_id,c.description,c.total,c.created_at,c.status,c.first_due,c.installment_count,c.signed_on,
+                   c.signature_reference,c.activated_at,c.portal_visible,c.signed_pdf is not null as has_signed_pdf, p.name as client
+            from contracts c join clients p on p.id=c.client_id order by c.id desc
             """) : List.of());
         return work;
-    }
-
-    record Person(String name, String email, String phone) {}
-
-    @PostMapping("/clients")
-    @Transactional
-    Map<String, Long> client(Principal principal, @RequestBody Person input) {
-        Account a = store.account(principal.getName());
-        a.require("ADMIN", "FINANCEIRO");
-        String address = email(input.email());
-        store.lockClientEmail(address);
-        if (!store.rows("select id from clients where lower(email)=? limit 1", address).isEmpty()) {
-            throw bad("Já existe um cliente com este e-mail.");
-        }
-        long id = store.insert("insert into clients(name,email,phone) values (?,?,?)",
-            required(input.name(), 160), address, optional(input.phone(), 40));
-        store.audit(a, "Cliente cadastrado", "Cliente", id);
-        return Map.of("id", id);
     }
 
     record CaseInput(long clientId, Long ownerId, String title, String cnj, String area, String notes, boolean shared, String status) {}
@@ -142,6 +137,8 @@ class Operations {
         return Map.of("case", store.accessibleCase(a, id),
             "updates", store.rows("select * from updates where case_id=? order by id desc", id),
             "tasks", store.rows("select * from tasks where case_id=? order by due_on,id", id),
+            "parties", store.rows("select * from case_parties where case_id=? order by kind, name", id),
+            "movements", store.rows("select * from case_movements where case_id=? order by happened_at desc, id desc limit 300", id),
             "documents", store.rows("""
                 select d.*, (select max(v.version) from document_versions v where v.document_id=d.id) as version
                 from documents d where d.case_id=? order by d.id desc
@@ -161,7 +158,7 @@ class Operations {
         store.audit(a, "Andamento registrado", "Andamento", item);
     }
 
-    record Task(long caseId, String title, LocalDate dueOn, String kind) {}
+    record Task(long caseId, String title, LocalDate dueOn, String kind, java.time.LocalTime dueTime, String location) {}
 
     @PostMapping("/tasks")
     @Transactional
@@ -170,9 +167,24 @@ class Operations {
         a.require("ADMIN", "JURIDICO");
         store.accessibleCase(a, input.caseId());
         if (input.dueOn() == null) throw bad("Informe a data.");
-        long id = store.insert("insert into tasks(case_id,title,due_on,kind) values(?,?,?,?)",
-            input.caseId(), required(input.title(), 180), input.dueOn(), choice(input.kind(), "Prazo", "Audiência", "Tarefa"));
+        long id = store.insert("insert into tasks(case_id,title,due_on,kind,due_time,location) values(?,?,?,?,?,?)",
+            input.caseId(), required(input.title(), 180), input.dueOn(), choice(input.kind(), "Prazo", "Audiência", "Tarefa"),
+            input.dueTime(), optional(input.location(), 200));
         store.audit(a, "Compromisso registrado", "Agenda", id);
+    }
+
+    @PutMapping("/tasks/{id}")
+    @Transactional
+    void editTask(Principal principal, @PathVariable long id, @RequestBody Task input) {
+        Account a = store.account(principal.getName());
+        a.require("ADMIN", "JURIDICO");
+        long caseId = ((Number) store.row("select case_id from tasks where id=? for update", id).get("case_id")).longValue();
+        store.accessibleCase(a, caseId);
+        if (input.dueOn() == null) throw bad("Informe a data.");
+        store.write("update tasks set title=?,due_on=?,kind=?,due_time=?,location=? where id=?",
+            required(input.title(), 180), input.dueOn(), choice(input.kind(), "Prazo", "Audiência", "Tarefa"),
+            input.dueTime(), optional(input.location(), 200), id);
+        store.audit(a, "Compromisso alterado", "Agenda", id);
     }
 
     @PutMapping("/tasks/{id}/complete")

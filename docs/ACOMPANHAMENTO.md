@@ -2,6 +2,27 @@
 
 Revisão local de 9 de dezembro de 2026. A numeração acompanha as 35 seções do prompt original.
 
+## Horas e integrações (9 de dezembro de 2026, cópia local)
+
+- Controle de horas: cronômetro por pessoa, lançamento manual, valor da hora por advogado, resumo por advogado e faturamento das horas de um cliente em contrato com parcela.
+- Asaas: boleto e Pix por parcela ou por contrato, QR Code e Pix copia e cola, link no portal, baixa automática e estorno pelo webhook (sem duplicar), nota fiscal de serviço manual ou automática.
+- ZapSign: contrato e documentos gerados pelos modelos viram PDF e vão para assinatura; ao concluir, o contrato fica Assinado e o PDF assinado entra no contrato e no processo.
+- WhatsApp oficial (Meta): autorização do cliente na ficha, lembrete de audiência, de parcela e de novidade no processo por modelos aprovados; mensagens recebidas viram atendimento ou oportunidade; resposta livre dentro de 24 horas.
+- Protocolo: peça em PDF a partir do modelo, assinatura ICP-Brasil (PAdES) com certificado A1 sem guardar o certificado, e atalho para o portal do tribunal pelo número CNJ.
+- Verificação: fluxos completos no navegador contra o simulador local (`dev/SimuladorIntegracoes.java`); testes automáticos de PDF, assinatura A1 conferida com BouncyCastle, telefones e horas (12 testes no total, todos passando).
+- Pendente para produção: contas do escritório no Asaas (com a prefeitura de Botucatu cadastrada para NFS-e), na ZapSign e na Meta (número verificado e os três modelos aprovados); webhooks apontando para o domínio definitivo.
+
+## Módulo jurídico (9 de dezembro de 2026, cópia local)
+
+- Intimações do DJEN por OAB, com vínculo ao processo, tarefa automática, cálculo de prazo (dias úteis, feriados, recesso) e busca pelo navegador quando o servidor está fora do Brasil. Migração V6.
+- Andamentos do DataJud por processo, diários e sob demanda. Migração V7. Conferido com processo real do TJSP (47 movimentações).
+- E-mail do escritório: fila de envio com novas tentativas, resumo diário, aviso de intimação nova e leitura somente leitura da caixa com vínculo por número CNJ. Migração V8. Conferido com servidor de e-mail local e testes automáticos.
+- Cadastro completo do cliente (PF/PJ, CPF/CNPJ validado, qualificação e endereço com CEP), partes do processo e pesquisa de conflito de interesses. Migração V9.
+- Modelos de documentos (procuração, contrato de honorários, declaração de hipossuficiência) com geração para impressão, Word ou documento do processo. Migração V10.
+- Agenda em calendário mensal, com horário, local e remarcação.
+- Segurança: bloqueio após 5 senhas erradas, verificação em duas etapas (TOTP), troca de senha, recuperação por e-mail com link de uso único e controles na tela da equipe. Migração V11.
+- Lacunas: produção ainda não recebeu estas versões; falta configurar a conta de e-mail real do escritório e homologar a leitura com e-mails verdadeiros dos tribunais.
+
 ## Entregas desta etapa
 
 - Clone local do repositório institucional em `../Site_DaniloCarreira`, na revisão `2bf29df`, com as alterações de integração no checkout local.
