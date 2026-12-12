@@ -817,7 +817,7 @@ function documentDialog(result) {
     <div class="actions">${button('Imprimir / salvar PDF','doc-print','','')}${button('Baixar Word','doc-word')}
       ${result.caseId && !result.contractId ? button('Salvar no processo','doc-save',result.caseId) + button('Salvar como PDF no processo','doc-pdf',result.caseId) : ''}
       ${(result.caseId || result.contractId) && state.integrations?.zapsign?.configured ? button('Enviar para assinatura eletrônica','doc-esign','','') : ''}</div>
-    ${(result.caseId || result.contractId) && !state.integrations?.zapsign?.configured ? '<p class="meta">Assinatura eletrônica pelo celular: configure a conta da ZapSign na implantação.</p>' : ''}</div>`);
+    ${(result.caseId || result.contractId) && !state.integrations?.zapsign?.configured ? '<p class="meta">Assinatura eletrônica pelo celular: peça ao suporte para conectar a conta da ZapSign.</p>' : ''}</div>`);
   state.generated = result;
 }
 const generatedText = () => content.querySelector('.document-text').value;
@@ -841,12 +841,12 @@ function templatesView() {
 
 function emailsPanel(emails, box) {
   const status = !box.receiving
-    ? 'A leitura da caixa de e-mail não está configurada no servidor (MAIL_IMAP_HOST).'
+    ? 'A leitura da caixa de e-mail ainda não está ligada. Peça ao suporte para configurar.'
     : box.last_error ? box.last_error
     : box.last_check_at ? 'Caixa lida em ' + dateTime(box.last_check_at) + '. Os e-mails com número de processo aparecem aqui.'
     : 'Aguardando a primeira leitura da caixa.';
   return panel('E-mails dos tribunais (últimos 60 dias)',`<p class="muted">${e(status)}
-      ${box.sending ? '' : ' O envio de avisos por e-mail também não está configurado (MAIL_SMTP_HOST).'}</p>` +
+      ${box.sending ? '' : ' O envio de avisos por e-mail também não está ligado.'}</p>` +
     table(['Recebido','Assunto','Processo',''],emails.map(m => [
       dateTime(m.received_at),detail(m.subject,m.sender),
       `<strong>${e(m.cnj)}</strong><div class="meta">${m.case_id ? e(m.case_title) : 'Sem processo no ERP'}</div>`,
@@ -1059,11 +1059,11 @@ function integrationsPanel() {
   const row = (name, on, detailText, pending) => [e(name), on ? tag(detailText || 'Ativa','good') : tag('Não configurada'), e(on ? '' : pending)];
   const log = state.whatsappLog;
   return panel('Integrações',table(['Serviço','Situação','Para ativar'],[
-    row('E-mail do escritório',i.email?.configured,'','Conta SMTP/IMAP do escritório'),
-    row('Boleto e Pix (Asaas)',i.asaas?.configured,i.asaas?.sandbox ? 'Ambiente de teste' : 'Ativa','Conta Asaas do escritório e a chave de API'),
-    row('Nota fiscal de serviço (Asaas)',i.asaas?.notes,i.asaas?.automaticNote ? 'Emissão automática ao receber' : 'Emissão manual','Código do serviço municipal e cadastro da prefeitura no Asaas'),
-    row('Assinatura eletrônica (ZapSign)',i.zapsign?.configured,i.zapsign?.sandbox ? 'Ambiente de teste' : 'Ativa','Conta ZapSign e a chave de API'),
-    row('WhatsApp oficial (Meta)',i.whatsapp?.configured,i.whatsapp?.inbound ? 'Envio e recebimento' : 'Só envio','Número aprovado na Meta e modelos ' + (i.whatsapp?.templates || []).join(', '))
+    row('E-mail do escritório',i.email?.configured,'','Peça ao suporte para ligar o envio e a leitura do e-mail do escritório.'),
+    row('Boleto e Pix (Asaas)',i.asaas?.configured,i.asaas?.sandbox ? 'Ambiente de teste' : 'Ativa','Abra uma conta no Asaas e peça ao suporte para conectá-la.'),
+    row('Nota fiscal de serviço (Asaas)',i.asaas?.notes,i.asaas?.automaticNote ? 'Emissão automática ao receber' : 'Emissão manual','Cadastre a prefeitura no Asaas e informe ao suporte o código do serviço.'),
+    row('Assinatura eletrônica (ZapSign)',i.zapsign?.configured,i.zapsign?.sandbox ? 'Ambiente de teste' : 'Ativa','Abra uma conta na ZapSign e peça ao suporte para conectá-la.'),
+    row('WhatsApp oficial (Meta)',i.whatsapp?.configured,i.whatsapp?.inbound ? 'Envio e recebimento' : 'Só envio','Aprove o número e as mensagens-modelo na Meta e peça ao suporte para conectar.')
   ])) + (log && (log.sent.length || log.received.length) ? panel('WhatsApp',table(['Data','Cliente','Mensagem','Situação'],[
     ...log.received.map(m => [dateTime(m.received_at),e(m.client || m.sender_name || m.phone),e(m.body),tag(m.request_id ? 'Virou atendimento' : 'Virou interessado')]),
     ...log.sent.map(m => [dateTime(m.created_at),e(m.client || '—'),e(m.summary),
@@ -1100,7 +1100,7 @@ async function invoiceDialog(id) {
       ${balance > 0 ? '<p class="meta">O link já aparece para o cliente no portal. A baixa é automática quando o pagamento é confirmado.</p>' : ''}</div>`
     : asaas.configured ? (balance > 0 ? `<div class="actions">${button('Gerar boleto e Pix','charge-create',id,'')}</div>
       <p class="meta">Cria a cobrança no Asaas${asaas.sandbox ? ' (ambiente de teste)' : ''}. O cliente paga por boleto ou Pix e a baixa é automática.</p>` : '')
-    : `<p class="meta">Boleto e Pix automáticos: configure a conta do Asaas na implantação. Até lá, use o link de cobrança e a baixa manual.</p>`;
+    : `<p class="meta">Boleto e Pix automáticos ainda não estão ligados (peça ao suporte para conectar a conta do Asaas). Até lá, use o link de cobrança e a baixa manual.</p>`;
   const notes = charge.notes;
   modal(i.description,`<div class="details"><p>${e(i.client)} · Parcela ${i.installment} · ${date(i.due_on)}</p>
     <div class="actions">${dueStatus(i)}<strong>Saldo ${currency(balance)}</strong></div>
@@ -1127,7 +1127,7 @@ function renderEditorial(articles) {
     <div class="content">${titled('Painel editorial','Prepare, revise e publique os artigos do escritório.',
       button('Editar conteúdo institucional','site-content') + button('Novo artigo','article','',''))}
     ${panel('Artigos',table(['Título','Situação','Atualização',''],articles.map(a => [
-      detail(a.title,a.slug),tag(a.published_at ? 'Publicado' : 'Rascunho',a.published_at ? 'good' : ''),
+      `<strong>${e(a.title)}</strong>`,tag(a.published_at ? 'Publicado' : 'Rascunho',a.published_at ? 'good' : ''),
       date(a.updated_at),button('Editar','article',a.id)
     ]),'Crie o primeiro artigo do escritório.'))}</div></main>`;
 }
