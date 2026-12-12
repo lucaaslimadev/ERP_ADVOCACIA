@@ -211,6 +211,7 @@ class Access {
                 order by id desc
                 """,a.clientId()),
             "profile", store.rows("select name,email,phone from clients where id=?", a.clientId()),
+            "office", store.rows("select name,phone from office_settings where id=1"),
             "requests", store.rows("""
                 select id,subject,message,case when status in ('Respondida','Encerrada') then reply else '' end as reply,
                        status,created_at,updated_at from client_requests
@@ -227,7 +228,8 @@ class Access {
                 """, a.clientId()),
             "invoices", store.rows("""
                 select b.id,b.description,b.installment,b.amount,b.due_on,b.paid,
-                       case when b.paid=0 then b.payment_url end as payment_url
+                       case when b.paid=0 then b.payment_url end as payment_url,
+                       case when b.paid=0 then b.pix_payload end as pix_payload
                 from invoice_balances b join contracts c on c.id=b.contract_id
                 where b.client_id=? and c.portal_visible and c.status='Ativo' order by b.due_on,b.id
                 """, a.clientId()),

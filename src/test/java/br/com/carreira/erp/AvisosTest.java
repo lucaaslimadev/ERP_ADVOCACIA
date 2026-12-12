@@ -53,11 +53,27 @@ class AvisosTest extends ApiTest {
     @Test
     void pushRequerContaInternaEDestinoAceito() throws Exception {
         String push="/api/notifications/push";
-        assertEquals(403,status(newUser("CLIENTE"),"GET",push,null));
+        // Cliente do portal também recebe avisos (sem conteúdo); só o editorial fica de fora.
+        assertEquals(403,status(newUser("EDITOR"),"GET",push,null));
+        assertEquals(200,status(newUser("CLIENTE"),"GET",push,null));
         var pub=read(admin(),"GET",push,null).get("key").asText();
         assertEquals(65,Base64.getUrlDecoder().decode(pub).length);
         assertEquals(pub,read(admin(),"GET",push,null).get("key").asText());
         assertEquals(400,status(admin(),"PUT",push,Map.of("endpoint","https://example.invalid/test","enabled",true)));
+    }
+
+    @Test
+    void eventoDoClienteSoQuandoCompartilhado() {
+        User owner=newUser("JURIDICO");
+        long client=newClient(owner.id());
+        long id=newCase(client,owner.id(),null);
+        String count="select count(*) from client_events where client_id=? and kind='andamento'";
+        long update=db.sql("insert into updates(case_id,description) values (?,'interno') returning id").params(id).query(Long.class).single();
+        assertEquals(0,db.sql(count).params(client).query(Integer.class).single());
+        db.sql("update updates set shared=true where id=?").params(update).update();
+        db.sql("update updates set shared=false where id=?").params(update).update();
+        db.sql("update updates set shared=true where id=?").params(update).update();
+        assertEquals(1,db.sql(count).params(client).query(Integer.class).single());
     }
 
     @org.springframework.beans.factory.annotation.Autowired OfficeNotifications notifications;
