@@ -92,7 +92,7 @@ for (let attempt = 0; attempt < 2; attempt++) {
 }
 let lead;
 for (let attempt = 0; attempt < 10; attempt++) {
-  const matches = (await admin.get("/api/work")).leads.filter(row => row.email === email);
+  const matches = (await admin.get("/api/work?view=leads")).leads.filter(row => row.email === email);
   assert.equal(matches.length,1);
   [lead] = matches;
   if (lead.intake_due) break;
@@ -116,7 +116,7 @@ await admin.mutate("PUT","/api/contracts/"+contract.id+"/send",{});
 await admin.mutate("PUT","/api/contracts/"+contract.id+"/signature",{signedOn:"2026-01-01",reference:"Assinatura externa fictícia"});
 await admin.mutate("PUT","/api/contracts/"+contract.id+"/activate",{});
 await admin.mutate("PUT","/api/contracts/"+contract.id+"/activate",{});
-const bills = (await admin.get("/api/work")).invoices.filter(row => row.contract_id === contract.id);
+const bills = (await admin.get("/api/work?view=finance&q="+encodeURIComponent(suffix))).invoices.filter(row => row.contract_id === contract.id);
 assert.deepEqual(bills.map(row => row.amount),[33.33,33.33,33.34]);
 assert.deepEqual(bills.map(row => row.due_on),["2030-01-31","2030-02-28","2030-03-31"]);
 
@@ -132,7 +132,7 @@ assert.equal((await client.call("/api/search?q=Ca")).status,403);
 await client.mutate("POST","/api/portal/requests",{subject:"Retorno " + suffix,message:"Solicitação fictícia."});
 let request;
 for (let attempt = 0; attempt < 10; attempt++) {
-  request = (await admin.get("/api/work")).support.find(row => row.client_id === customer.id);
+  request = (await admin.get("/api/work?view=support")).support.find(row => row.client_id === customer.id);
   if (request?.intake_due) break;
   await wait(600);
 }
@@ -156,7 +156,7 @@ const otherCase = await admin.mutate("POST","/api/cases",{
 await admin.mutate("POST","/api/cases/"+ownCase.id+"/updates",{description:"Andamento público de teste",shared:true});
 await admin.mutate("POST","/api/cases/"+ownCase.id+"/updates",{description:"Andamento estritamente interno",shared:false});
 await admin.mutate("POST","/api/tasks",{caseId:ownCase.id,title:"Prazo de verificação",dueOn:"2030-01-31",kind:"Prazo"});
-const task = (await admin.get("/api/work")).tasks.find(item => item.case_id === ownCase.id);
+const task = (await admin.get("/api/cases/"+ownCase.id)).tasks.find(item => item.case_id === ownCase.id);
 await admin.mutate("PUT","/api/tasks/"+task.id+"/complete",{});
 assert.ok((await admin.get("/api/cases/"+ownCase.id)).tasks[0].completed_at);
 const upload = async (caseId, text) => {

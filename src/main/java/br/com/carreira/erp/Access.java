@@ -58,7 +58,7 @@ class Access {
     Map<String, Object> session(Principal principal, CsrfToken token) {
         if (principal == null) return Map.of("csrf", token.getToken());
         Account a = store.account(principal.getName());
-        return Map.of("csrf", token.getToken(), "name", a.name(), "role", a.role());
+        return Map.of("csrf", token.getToken(), "id", a.id(), "name", a.name(), "role", a.role());
     }
 
     @GetMapping("/api/health")
@@ -82,7 +82,7 @@ class Access {
         store.audit(a, "Usuário interno cadastrado", "Equipe", id);
     }
 
-    record Enabled(boolean enabled) {}
+    record Enabled(boolean enabled, Long transferTo) {}
 
     @PutMapping("/api/team/{id}/enabled")
     @ResponseBody
@@ -91,9 +91,52 @@ class Access {
         Account a = store.account(principal.getName());
         a.require("ADMIN");
         if (id == a.id()) throw bad("Sua própria conta não pode ser desativada nesta tela.");
-        store.row("select id from accounts where id=? and role<>'CLIENTE'", id);
+        store.row("select id from accounts where id=? and role<>'CLIENTE' for update", id);
+        if (!input.enabled()) {
+            // Não deixa prazos sem dono: quem tem carteira só é suspenso transferindo-a (A-02).
+            if (input.transferTo() != null) handover(a, id, input.transferTo());
+            Map<String, Object> left = store.row("""
+                select (select count(*) from cases where owner_id=? and status<>'Encerrado') as cases,
+                       (select count(*) from tasks t join cases c on c.id=t.case_id where c.owner_id=? and t.completed_at is null) as tasks,
+                       (select count(*) from oab_monitors where account_id=? and active) as monitors
+                """, id, id, id);
+            long cases = ((Number) left.get("cases")).longValue(), tasks = ((Number) left.get("tasks")).longValue(),
+                monitors = ((Number) left.get("monitors")).longValue();
+            if (cases + tasks + monitors > 0) {
+                throw bad("Essa pessoa é responsável por " + cases + " processo(s) em andamento, " + tasks
+                    + " compromisso(s) em aberto e " + monitors + " OAB monitorada(s). Escolha para quem transferir a carteira.");
+            }
+        }
+        if (!input.enabled()) store.write("update cases set backup_id=null where backup_id=?", id);
         store.write("update accounts set enabled=?,session_version=session_version+1 where id=?", input.enabled(), id);
         store.audit(a, input.enabled() ? "Usuário reativado" : "Usuário desativado", "Equipe", id);
+    }
+
+    record Handover(Long toId) {}
+
+    /** Transfere em lote processos, clientes, oportunidades e OABs monitoradas de uma pessoa para outra (A-02). */
+    @PostMapping("/api/team/{id}/transferencia")
+    @ResponseBody
+    @Transactional
+    Map<String, Integer> transfer(Principal principal, @PathVariable long id, @RequestBody Handover input) {
+        Account a = store.account(principal.getName());
+        a.require("ADMIN");
+        store.row("select id from accounts where id=? and role<>'CLIENTE' for update", id);
+        if (input.toId() == null) throw bad("Selecione para quem transferir.");
+        return handover(a, id, input.toId());
+    }
+
+    private Map<String, Integer> handover(Account a, long from, long to) {
+        if (from == to) throw bad("Escolha outra pessoa para receber a carteira.");
+        store.row("select id from accounts where id=? and enabled and role in ('ADMIN','JURIDICO')", to);
+        int cases = store.write("update cases set owner_id=?, backup_id=case when backup_id=? then null else backup_id end where owner_id=?", to, to, from);
+        store.write("update cases set backup_id=case when owner_id=? then null else ? end where backup_id=?", to, to, from);
+        int clients = store.write("update clients set owner_id=? where owner_id=?", to, from);
+        int leads = store.write("update leads set owner_id=? where owner_id=?", to, from);
+        int monitors = store.write("update oab_monitors set account_id=? where account_id=?", to, from);
+        store.audit(a, "Carteira transferida: " + cases + " processo(s), " + clients + " cliente(s), " + leads
+            + " oportunidade(s), " + monitors + " OAB(s) para o usuário #" + to, "Equipe", from);
+        return Map.of("cases", cases, "clients", clients, "leads", leads, "monitors", monitors);
     }
 
     @PostMapping("/api/clients/{id}/invite")
@@ -107,6 +150,7 @@ class Access {
             throw bad("O portal já está ativo. Revogue o acesso antes de gerar um novo convite.");
         }
         String email = (String) client.get("email");
+        if (email.isBlank()) throw bad("Cadastre o e-mail do cliente antes de gerar o convite.");
         store.write("update invites set used_at=now() where client_id=? and used_at is null", id);
         byte[] secret = new byte[32];
         random.nextBytes(secret);

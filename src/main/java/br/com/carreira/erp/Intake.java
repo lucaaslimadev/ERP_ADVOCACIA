@@ -154,7 +154,7 @@ class Intake {
     private Map<String, Object> requireClient(Account a, long id) {
         return store.row("""
             select * from clients c where c.id=? and (? or c.owner_id=?
-                or exists(select 1 from cases ca where ca.client_id=c.id and ca.owner_id=?))
+                or exists(select 1 from cases ca where ca.client_id=c.id and ?=any(array[ca.owner_id,ca.backup_id])))
             """, id, a.is("ADMIN","FINANCEIRO"), a.id(), a.id());
     }
 
@@ -165,7 +165,7 @@ class Intake {
         var client = requireClient(a, id);
         boolean legal = a.is("ADMIN","JURIDICO");
         return Map.of("client", client, "cases", legal ? store.rows("""
-            select id,title,cnj,area,status from cases where client_id=? and (? or owner_id=?) order by id desc
+            select id,title,cnj,area,status from cases where client_id=? and (? or ?=any(array[owner_id,backup_id])) order by id desc
             """, id, a.is("ADMIN"), a.id()) : List.of(),
             "interactions", legal ? store.rows("""
                 select i.*,u.name as owner from interactions i join accounts u on u.id=i.owner_id

@@ -66,10 +66,13 @@ public class Application {
     }
 
     @Bean
-    SecurityFilterChain filter(HttpSecurity http, JdbcClient db) throws Exception {
-        return http.authorizeHttpRequests(auth -> auth
+    SecurityFilterChain filter(HttpSecurity http, JdbcClient db, Accounts.LoginGuard guard,
+                               com.fasterxml.jackson.databind.ObjectMapper json) throws Exception {
+        // Só o LoginGuard confere o login (senha, bloqueio por tentativas e código de 6 dígitos), sem gerenciador "pai".
+        return http.authenticationManager(new org.springframework.security.authentication.ProviderManager(guard))
+            .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/", "/index.html", "/app.css", "/app.js", "/editorial", "/portal/**",
-                    "/logo.png", "/manifest.webmanifest", "/sw.js", "/login", "/api/session", "/api/activate", "/api/public/**", "/api/site/leads", "/api/health").permitAll()
+                    "/logo.png", "/mark.png", "/fonts/**", "/manifest.webmanifest", "/sw.js", "/login", "/api/session", "/api/activate", "/api/public/**", "/api/site/leads", "/api/health").permitAll()
                 .anyRequest().authenticated())
             .addFilterBefore(new OncePerRequestFilter() {
                 @Override
@@ -99,10 +102,15 @@ public class Application {
             }, AnonymousAuthenticationFilter.class)
             .csrf(csrf -> csrf.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
                 .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
-                .ignoringRequestMatchers("/api/site/leads"))
+                .ignoringRequestMatchers("/api/site/leads", "/api/public/webhooks/**"))
             .formLogin(form -> form.loginPage("/").loginProcessingUrl("/login")
+                .authenticationDetailsSource(Accounts.LoginDetails::from)
                 .successHandler((request, response, authentication) -> response.setStatus(HttpServletResponse.SC_NO_CONTENT))
-                .failureHandler((request, response, exception) -> response.setStatus(HttpServletResponse.SC_UNAUTHORIZED)))
+                .failureHandler((request, response, exception) -> {
+                    response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                    response.setContentType("application/json;charset=UTF-8");
+                    json.writeValue(response.getOutputStream(), Accounts.failure(exception));
+                }))
             .logout(logout -> logout.logoutSuccessHandler((request, response, authentication) ->
                 response.setStatus(HttpServletResponse.SC_NO_CONTENT)))
             .exceptionHandling(errors -> errors.authenticationEntryPoint((request, response, exception) ->

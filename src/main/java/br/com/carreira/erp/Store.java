@@ -54,10 +54,14 @@ class Store {
     }
 
     Account account(String email) {
-        return sql("select * from accounts where email=? and enabled", email)
+        Account actor = sql("select * from accounts where email=? and enabled", email)
             .query((r, i) -> new Account(r.getLong("id"), r.getString("name"), r.getString("email"),
                 r.getString("role"), r.getObject("client_id", Long.class)))
             .optional().orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sessão encerrada."));
+        if (org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()) {
+            sql("select set_config('erp.actor',?,true)",Long.toString(actor.id())).query(String.class).single();
+        }
+        return actor;
     }
 
     void lockClientEmail(String email) {
@@ -72,7 +76,7 @@ class Store {
     Map<String, Object> accessibleCase(Account a, long id) {
         return switch (a.role()) {
             case "ADMIN" -> row("select * from cases where id=?", id);
-            case "JURIDICO" -> row("select * from cases where id=? and owner_id=?", id, a.id());
+            case "JURIDICO" -> row("select * from cases where id=? and ?=any(array[owner_id,backup_id])", id, a.id());
             case "CLIENTE" -> row("select * from cases where id=? and client_id=? and shared", id, a.clientId());
             default -> throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Acesso restrito.");
         };
@@ -113,6 +117,22 @@ class Store {
             throw bad("Informe um valor positivo com até duas casas decimais.");
         }
         return value;
+    }
+
+    /** Data dentro de uma janela razoável em torno de hoje (evita prazo em 1999 ou recebimento em 2099; auditoria A-09). */
+    static java.time.LocalDate within(java.time.LocalDate value, String what, int yearsBack, int yearsAhead) {
+        java.time.LocalDate today = Notices.today();
+        if (value.isBefore(today.minusYears(yearsBack)) || value.isAfter(today.plusYears(yearsAhead))) {
+            throw bad(what + " fora do período aceito (" + today.minusYears(yearsBack).getYear() + " a "
+                + today.plusYears(yearsAhead).getYear() + "). Confira o ano.");
+        }
+        return value;
+    }
+
+    /** Data que não pode estar no futuro (recebimento, pagamento). */
+    static java.time.LocalDate notFuture(java.time.LocalDate value, String what) {
+        if (value.isAfter(Notices.today())) throw bad(what + " não pode ser no futuro.");
+        return within(value, what, 5, 0);
     }
 
     static String choice(String value, String... options) {

@@ -41,6 +41,79 @@ Para rodar o site localmente, use um checkout de [Site_DaniloCarreira](https://g
 - A rota `/portal` do site aponta ao portal autenticado do ERP. Convites do ERP não migraram contas nem dados do portal legado. O código legado de consultas DataJud fica inativo por padrão. A migração exige liberar expressamente os contratos já cadastrados para que suas parcelas voltem a aparecer no portal.
 - A equipe registra pagamentos no ERP ou configura uma instrução/link externo. Integrações bancárias, judiciais e de assinatura de terceiros estão fora desta etapa.
 
+## Intimações do DJEN
+
+O menu **Intimações** monitora o DJEN (Diário de Justiça Eletrônico Nacional, API pública e gratuita do CNJ) pelas OABs cadastradas. Cada comunicação nova é gravada uma única vez. Quando o número CNJ coincide com um processo do ERP, o sistema registra um andamento interno e cria a tarefa "Analisar intimação" na agenda. As demais aguardam vínculo manual.
+
+- **Datas:** publicação no 1º dia útil após a disponibilização; o prazo começa no 1º dia útil seguinte (Lei 11.419/2006, art. 4º). Ao tratar a intimação, o advogado informa o prazo em dias úteis ou corridos e o ERP lança o vencimento na agenda. O cálculo desconta fins de semana, feriados nacionais, Carnaval, Sexta-feira Santa, Corpus Christi, o recesso de 20/12 a 20/01 (CPC art. 220) e os feriados cadastrados na tela. A Quarta-feira de Cinzas, de expediente reduzido, conta no meio do prazo mas não é usada como primeiro nem último dia (CPC art. 224 §1º). É uma estimativa: a conferência é do advogado.
+- **Busca:** o servidor consulta às 7h, 12h e 18h (`DJEN_AGENDADO`, `DJEN_CRON`). O DJEN só atende IPs do Brasil, por isso o navegador da equipe também busca ao abrir o ERP (no máximo a cada 3 horas) e pelo botão **Buscar agora**. Em servidor fora do país, use `DJEN_AGENDADO=false`.
+
+## Andamentos pelo DataJud
+
+Cada processo com número CNJ é consultado na API pública do DataJud (CNJ) toda madrugada (`DATAJUD_AGENDADO`, `DATAJUD_CRON`, lote de `DATAJUD_LOTE` processos) e pelo botão **Atualizar pelo DataJud** na tela do processo. As movimentações novas viram um andamento interno. A base do CNJ atrasa de dias a semanas e às vezes responde com lentidão (HTTP 429/504): serve como histórico; os prazos vêm do DJEN. A chave pública padrão pode ser trocada por `DATAJUD_API_KEY`.
+
+## E-mail do escritório
+
+Com `MAIL_SMTP_*` configurado, o ERP envia de segunda a sexta às 7h (`MAIL_RESUMO_CRON`) um resumo com compromissos atrasados, de hoje e dos próximos dias, intimações pendentes, andamentos do DataJud e e-mails de tribunais. Também avisa o responsável quando chega intimação nova e manda o link de nova senha. Os envios passam por uma fila com novas tentativas (`mail_outbox`). Cada pessoa liga ou desliga os avisos em **Minha conta**.
+
+Com `MAIL_IMAP_*` configurado, o ERP lê a caixa a cada 5 minutos em modo somente leitura (não apaga nem marca como lido). E-mails com número CNJ válido aparecem em **Intimações → E-mails dos tribunais**; se o número bate com um processo, viram andamento e, quando o assunto indica intimação, citação ou audiência, uma tarefa de conferência. A primeira leitura cobre os últimos 7 dias.
+
+Para testar no PC sem servidor real (cópia local, pasta dev ao lado de erp): `dev\servidor-email-teste.ps1` sobe SMTP 3525 e IMAP 3643 locais e `dev\email.env` aponta o ERP para eles.
+
+## Cadastro, partes e conflito de interesses
+
+O cliente tem cadastro de pessoa física ou jurídica, com CPF/CNPJ validado, RG, nascimento, estado civil, profissão, representante legal e endereço (o CEP preenche a rua pelo ViaCEP). O processo registra as partes (parte contrária, terceiros, testemunhas). **Clientes → Verificar conflito** procura nome ou CPF/CNPJ entre clientes, partes e interessados e avisa quando a pessoa já é parte contrária. Cadastrar como parte contrária alguém que já é cliente também gera alerta.
+
+## Modelos de documentos
+
+**Modelos** guarda procuração, contrato de honorários, declaração de hipossuficiência e outros textos com campos `{{cliente.qualificacao}}`, `{{processo.numero}}`, `{{advogado.oab}}` etc. Na ficha do cliente ou no processo, **Gerar documento** preenche o modelo, mostra o texto para revisão e permite imprimir/salvar PDF, baixar em Word ou salvar no processo. Campos sem dado aparecem como `[PREENCHER]`. A OAB vem do cadastro de OABs monitoradas e os dados do escritório ficam na mesma tela.
+
+## Agenda
+
+**Prazos e agenda** abre em calendário mensal (prazo, audiência, tarefa, atrasado e concluído com cores próprias) ou em lista. Os compromissos têm horário e local ou link e podem ser remarcados.
+
+## Segurança de acesso
+
+- Depois de 5 senhas erradas a conta fica bloqueada por 15 minutos; a administração pode desbloquear em **Equipe e acessos**.
+- **Minha conta** permite trocar a senha e ativar a verificação em duas etapas (código de 6 dígitos do Google Authenticator, Microsoft Authenticator ou Authy). Se alguém perder o celular, a administração usa **Redefinir 2 etapas**.
+- **Esqueci minha senha** na entrada envia um link de uso único, válido por 1 hora (precisa do e-mail configurado). Trocar ou redefinir a senha encerra as sessões abertas.
+
+## Controle de horas
+
+- **Controle de horas** no menu: cronômetro (aparece no topo da tela enquanto roda, um por pessoa) e lançamento manual por processo ou cliente, com indicação de faturável.
+- A administração define o **valor da hora** de cada pessoa em **Equipe e acessos**. O valor vale para os lançamentos ainda não cobrados.
+- **Faturar** (administração e financeiro) junta as horas faturáveis de um cliente num contrato de horas já aprovado, com uma parcela no financeiro, que pode virar boleto/Pix.
+
+## Boleto, Pix e nota fiscal (Asaas)
+
+- Com `ASAAS_API_KEY`, a parcela ganha **Gerar boleto e Pix** (e o contrato, **Gerar boletos e Pix das parcelas**). Uma cobrança só serve para boleto e Pix; o cliente escolhe. O link aparece no portal do cliente.
+- O webhook `/api/public/webhooks/asaas` (cabeçalho `asaas-access-token` igual a `ASAAS_WEBHOOK_TOKEN`; eventos de cobrança e de nota fiscal) dá baixa automática, sem duplicar, e registra estornos.
+- **Emitir nota fiscal** gera a NFS-e pelo Asaas com `NFSE_SERVICO_CODIGO` (código do serviço na prefeitura de Botucatu, cadastrada no painel do Asaas). `NFSE_AUTOMATICA=true` emite sozinho ao receber.
+- O cliente precisa ter CPF ou CNPJ cadastrado.
+
+## Assinatura eletrônica (ZapSign)
+
+- Com `ZAPSIGN_API_TOKEN`, o contrato em rascunho tem **Enviar para assinatura eletrônica**, e todo documento gerado pelos modelos dentro de um processo também. O texto vira PDF e vai para o cliente (e-mail e link para copiar e mandar no WhatsApp), com a assinatura do advogado opcional.
+- Webhook `/api/public/webhooks/zapsign` com o cabeçalho `X-Webhook-Token` igual a `ZAPSIGN_WEBHOOK_TOKEN` (configure o cabeçalho no painel da ZapSign). Quando todos assinam, o contrato passa a **Assinado** e o PDF assinado fica no contrato e no processo. **Atualizar situação** consulta a ZapSign se o aviso não chegar.
+
+## WhatsApp (API oficial da Meta)
+
+- Só envia a clientes com **Ativar avisos no WhatsApp** na ficha (autorização exigida pela Meta e pela LGPD).
+- Avisos automáticos com modelos aprovados na Meta (categoria utilidade, idioma pt_BR):
+  - `lembrete_audiencia`: {{1}} nome, {{2}} data, {{3}} horário, {{4}} local. Enviado às 8h do dia anterior.
+  - `lembrete_parcela`: {{1}} nome, {{2}} valor, {{3}} vencimento, {{4}} link de pagamento. Três dias antes e no dia.
+  - `novidade_processo`: {{1}} nome, {{2}} processo. Quando a equipe compartilha um andamento (no máximo um por processo por dia).
+- Mensagens recebidas (webhook `/api/public/webhooks/whatsapp`, verificado com `WHATSAPP_APP_SECRET`) viram atendimento do cliente ou oportunidade em **Interessados**. Dentro de 24 horas da última mensagem, **Responder pelo WhatsApp** envia texto livre.
+
+## Protocolo e assinatura com certificado
+
+- **Salvar como PDF no processo** transforma a peça gerada pelo modelo em PDF. **Assinar com certificado** assina o PDF com o certificado A1 (.pfx) do advogado, no padrão ICP-Brasil (PAdES), como nova versão. O certificado e a senha não ficam guardados.
+- **Protocolar** (no processo com número CNJ) abre o portal certo (e-SAJ do TJSP, PJe dos TRTs, TRFs e TJMG), copia o número e lista os PDFs. O protocolo é feito no portal: os tribunais não oferecem API aberta para isso. Token A3 assina no próprio portal.
+
+## Testar as integrações sem contas reais
+
+`java dev\SimuladorIntegracoes.java` sobe na porta 3700 um simulador do Asaas, da ZapSign e da Meta, com painel em http://localhost:3700/ para pagar cobranças, assinar documentos e mandar mensagens de WhatsApp ao ERP. O `dev\integracoes.env` (carregado pelo `rodar.ps1`) aponta o ERP para ele.
+
 ## Backup e verificação
 
 Os anexos são armazenados em PostgreSQL e acompanham o dump. Defina `ERP_BACKUP_KEY_FILE` com um caminho para a chave de 32 bytes em hexadecimal, fora do Git e do destino de cópias. Gere a chave uma única vez, com acesso restrito, e conserve uma cópia segura separada.

@@ -1,6 +1,7 @@
 services:
   db:
     image: postgres:17
+    restart: unless-stopped
     environment:
       POSTGRES_DB: carreira
       POSTGRES_USER: carreira
@@ -17,6 +18,13 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    # /api/health consulta o banco: "unhealthy" quando o app ou a conexão caem (auditoria D8).
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8080/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 90s
     environment:
       DATABASE_URL: jdbc:postgresql://db:5432/carreira
       DATABASE_USER: carreira
@@ -25,6 +33,44 @@ services:
       ADMIN_EMAIL: ${ADMIN_EMAIL:?Defina ADMIN_EMAIL}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Defina ADMIN_PASSWORD}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      DJEN_AGENDADO: ${DJEN_AGENDADO:-true}
+      DJEN_API_URL: ${DJEN_API_URL:-https://comunicaapi.pje.jus.br/api/v1/comunicacao}
+      MAIL_SMTP_HOST: ${MAIL_SMTP_HOST:-}
+      MAIL_SMTP_PORT: ${MAIL_SMTP_PORT:-587}
+      MAIL_SMTP_SEGURANCA: ${MAIL_SMTP_SEGURANCA:-starttls}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      MAIL_IMAP_HOST: ${MAIL_IMAP_HOST:-}
+      MAIL_IMAP_PORT: ${MAIL_IMAP_PORT:-993}
+      MAIL_IMAP_SSL: ${MAIL_IMAP_SSL:-true}
+      MAIL_IMAP_USERNAME: ${MAIL_IMAP_USERNAME:-}
+      MAIL_IMAP_PASSWORD: ${MAIL_IMAP_PASSWORD:-}
+      MAIL_IMAP_FOLDER: ${MAIL_IMAP_FOLDER:-INBOX}
+      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-Danilo Carreira Advogados}
+      DATAJUD_AGENDADO: ${DATAJUD_AGENDADO:-true}
+      DATAJUD_API_KEY: ${DATAJUD_API_KEY:-}
+      DATAJUD_URL: ${DATAJUD_URL:-https://api-publica.datajud.cnj.jus.br}
+      DATAJUD_LOTE: ${DATAJUD_LOTE:-300}
+      ASAAS_API_KEY: ${ASAAS_API_KEY:-}
+      ASAAS_URL: ${ASAAS_URL:-https://sandbox.asaas.com/api/v3}
+      ASAAS_WEBHOOK_TOKEN: ${ASAAS_WEBHOOK_TOKEN:-}
+      NFSE_SERVICO_CODIGO: ${NFSE_SERVICO_CODIGO:-}
+      NFSE_SERVICO_NOME: ${NFSE_SERVICO_NOME:-Serviços advocatícios}
+      NFSE_ISS: ${NFSE_ISS:-0}
+      NFSE_AUTOMATICA: ${NFSE_AUTOMATICA:-false}
+      ZAPSIGN_API_TOKEN: ${ZAPSIGN_API_TOKEN:-}
+      ZAPSIGN_URL: ${ZAPSIGN_URL:-https://sandbox.api.zapsign.com.br/api/v1}
+      ZAPSIGN_WEBHOOK_TOKEN: ${ZAPSIGN_WEBHOOK_TOKEN:-}
+      WHATSAPP_TOKEN: ${WHATSAPP_TOKEN:-}
+      WHATSAPP_PHONE_ID: ${WHATSAPP_PHONE_ID:-}
+      WHATSAPP_VERIFY_TOKEN: ${WHATSAPP_VERIFY_TOKEN:-}
+      WHATSAPP_APP_SECRET: ${WHATSAPP_APP_SECRET:-}
+      WHATSAPP_URL: ${WHATSAPP_URL:-https://graph.facebook.com/v21.0}
+      WHATSAPP_IDIOMA: ${WHATSAPP_IDIOMA:-pt_BR}
+      WHATSAPP_MODELO_AUDIENCIA: ${WHATSAPP_MODELO_AUDIENCIA:-lembrete_audiencia}
+      WHATSAPP_MODELO_PARCELA: ${WHATSAPP_MODELO_PARCELA:-lembrete_parcela}
+      WHATSAPP_MODELO_ANDAMENTO: ${WHATSAPP_MODELO_ANDAMENTO:-novidade_processo}
       SITE_TOKEN: ${SITE_TOKEN:-}
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:4201}
     ports:

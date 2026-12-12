@@ -10,5 +10,6 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+      - run: node --test scripts/testar-djen.mjs
       - run: mvn -B verify
       - run: docker build -t erp-juridico:ci .

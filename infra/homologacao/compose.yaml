@@ -24,6 +24,13 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    # /api/health consulta o banco: "unhealthy" quando o app ou a conexão caem (auditoria D8).
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8080/rp-juridico/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 120s
     environment:
       DATABASE_URL: jdbc:postgresql://db:5432/carreira
       DATABASE_USER: carreira
@@ -32,14 +39,56 @@ services:
       ADMIN_EMAIL: ${ADMIN_EMAIL:?}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?}
       COOKIE_SECURE: "true"
+      # o VPS fica fora do Brasil e o DJEN recusa (HTTP 403); a busca de intimações roda pelo navegador da equipe
+      DJEN_AGENDADO: ${DJEN_AGENDADO:-false}
+      DJEN_API_URL: ${DJEN_API_URL:-https://comunicaapi.pje.jus.br/api/v1/comunicacao}
+      # e-mail do escritório (vazio = desligado: sem resumo diário, sem leitura da caixa e sem recuperação de senha)
+      MAIL_SMTP_HOST: ${MAIL_SMTP_HOST:-}
+      MAIL_SMTP_PORT: ${MAIL_SMTP_PORT:-587}
+      MAIL_SMTP_SEGURANCA: ${MAIL_SMTP_SEGURANCA:-starttls}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      MAIL_IMAP_HOST: ${MAIL_IMAP_HOST:-}
+      MAIL_IMAP_PORT: ${MAIL_IMAP_PORT:-993}
+      MAIL_IMAP_SSL: ${MAIL_IMAP_SSL:-true}
+      MAIL_IMAP_USERNAME: ${MAIL_IMAP_USERNAME:-}
+      MAIL_IMAP_PASSWORD: ${MAIL_IMAP_PASSWORD:-}
+      MAIL_IMAP_FOLDER: ${MAIL_IMAP_FOLDER:-INBOX}
+      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-Danilo Carreira Advogados}
+      DATAJUD_AGENDADO: ${DATAJUD_AGENDADO:-true}
+      DATAJUD_API_KEY: ${DATAJUD_API_KEY:-}
+      DATAJUD_URL: ${DATAJUD_URL:-https://api-publica.datajud.cnj.jus.br}
+      DATAJUD_LOTE: ${DATAJUD_LOTE:-300}
+      ASAAS_API_KEY: ${ASAAS_API_KEY:-}
+      ASAAS_URL: ${ASAAS_URL:-https://sandbox.asaas.com/api/v3}
+      ASAAS_WEBHOOK_TOKEN: ${ASAAS_WEBHOOK_TOKEN:-}
+      NFSE_SERVICO_CODIGO: ${NFSE_SERVICO_CODIGO:-}
+      NFSE_SERVICO_NOME: ${NFSE_SERVICO_NOME:-Serviços advocatícios}
+      NFSE_ISS: ${NFSE_ISS:-0}
+      NFSE_AUTOMATICA: ${NFSE_AUTOMATICA:-false}
+      ZAPSIGN_API_TOKEN: ${ZAPSIGN_API_TOKEN:-}
+      ZAPSIGN_URL: ${ZAPSIGN_URL:-https://sandbox.api.zapsign.com.br/api/v1}
+      ZAPSIGN_WEBHOOK_TOKEN: ${ZAPSIGN_WEBHOOK_TOKEN:-}
+      WHATSAPP_TOKEN: ${WHATSAPP_TOKEN:-}
+      WHATSAPP_PHONE_ID: ${WHATSAPP_PHONE_ID:-}
+      WHATSAPP_VERIFY_TOKEN: ${WHATSAPP_VERIFY_TOKEN:-}
+      WHATSAPP_APP_SECRET: ${WHATSAPP_APP_SECRET:-}
+      WHATSAPP_URL: ${WHATSAPP_URL:-https://graph.facebook.com/v21.0}
+      WHATSAPP_IDIOMA: ${WHATSAPP_IDIOMA:-pt_BR}
+      WHATSAPP_MODELO_AUDIENCIA: ${WHATSAPP_MODELO_AUDIENCIA:-lembrete_audiencia}
+      WHATSAPP_MODELO_PARCELA: ${WHATSAPP_MODELO_PARCELA:-lembrete_parcela}
+      WHATSAPP_MODELO_ANDAMENTO: ${WHATSAPP_MODELO_ANDAMENTO:-novidade_processo}
       SITE_TOKEN: ${SITE_TOKEN:?}
       SERVER_SERVLET_CONTEXT_PATH: /rp-juridico
       PUBLIC_BASE_URL: https://www.rpcaconde.com.br/rp-juridico
       SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: 5
       SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE: 1
-      JAVA_TOOL_OPTIONS: "-Xms32m -Xmx112m -XX:+UseSerialGC -XX:ActiveProcessorCount=2 -XX:ReservedCodeCacheSize=32m"
+      # 112 MB de heap estourava com 5 painéis ou 10 downloads ao mesmo tempo (auditoria D2). Com OOM, o processo
+      # sai e o Docker reinicia, em vez de seguir instável.
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx320m -XX:+UseSerialGC -XX:ActiveProcessorCount=2 -XX:ReservedCodeCacheSize=32m -XX:+ExitOnOutOfMemoryError"
     ports: ["127.0.0.1:4185:8080"]
-    mem_limit: 256m
+    mem_limit: 512m
     restart: unless-stopped
   site:
     image: rp-juridico/site:homolog-20261209-r3

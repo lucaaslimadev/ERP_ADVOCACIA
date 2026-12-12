@@ -33,17 +33,17 @@ class Search {
             results as (
                 select 'Clientes' as category, c.id,c.name as label,c.email as description,'client-profile' as action
                 from clients c,perm p where (p.adm or p.financeiro or c.owner_id=p.uid
-                    or exists(select 1 from cases ca where ca.client_id=c.id and ca.owner_id=p.uid))
+                    or exists(select 1 from cases ca where ca.client_id=c.id and p.uid=any(array[ca.owner_id,ca.backup_id])))
                 union all
                 select 'Processos',c.id,c.title,concat_ws(' · ',nullif(c.cnj,''),u.name,pessoa.name),'open-case'
                 from cases c join clients pessoa on pessoa.id=c.client_id join accounts u on u.id=c.owner_id,perm p
-                where (p.adm or (p.juridico and c.owner_id=p.uid))
+                where (p.adm or (p.juridico and p.uid=any(array[c.owner_id,c.backup_id])))
                 union all
                 select 'Documentos',d.case_id,d.name,c.title,'open-case'
-                from documents d join cases c on c.id=d.case_id,perm p where (p.adm or (p.juridico and c.owner_id=p.uid))
+                from documents d join cases c on c.id=d.case_id,perm p where (p.adm or (p.juridico and p.uid=any(array[c.owner_id,c.backup_id])))
                 union all
                 select 'Agenda',t.case_id,t.title,t.kind,'open-case'
-                from tasks t join cases c on c.id=t.case_id,perm p where (p.adm or (p.juridico and c.owner_id=p.uid))
+                from tasks t join cases c on c.id=t.case_id,perm p where (p.adm or (p.juridico and p.uid=any(array[c.owner_id,c.backup_id])))
                 union all
                 select 'Oportunidades',l.id,l.name,l.email,'open-lead'
                 from leads l,perm p where p.adm or (p.juridico and l.owner_id=p.uid)
