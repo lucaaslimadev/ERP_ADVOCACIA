@@ -14,6 +14,8 @@ import org.springframework.stereotype.Component;
  * o prazo começa no 1º dia útil após a publicação (§4º) e esse é o dia 1 da contagem (CPC art. 224).
  * Não contam: fins de semana, feriados nacionais, Carnaval, Sexta-feira Santa, Corpus Christi,
  * o recesso de 20/12 a 20/01 (CPC art. 220) e os feriados cadastrados na tabela holidays.
+ * A Quarta-feira de Cinzas tem expediente reduzido: conta como dia útil no meio do prazo, mas não pode ser
+ * o primeiro nem o último dia (CPC art. 224 §1º), que passam para o dia útil seguinte.
  * É uma estimativa para a agenda: a conferência final do prazo é do advogado.
  */
 @Component
@@ -57,22 +59,29 @@ class Deadlines {
             return next;
         }
 
+        /** Expediente reduzido (Quarta-feira de Cinzas): não serve de começo nem de vencimento. */
+        static boolean reducedHours(LocalDate day) {
+            return day.equals(easter(day.getYear()).minusDays(46));
+        }
+
+        private LocalDate notReduced(LocalDate day) {
+            while (!businessDay(day) || reducedHours(day)) day = day.plusDays(1);
+            return day;
+        }
+
         Term term(LocalDate madeAvailableOn) {
             LocalDate published = nextBusinessDay(madeAvailableOn);
-            return new Term(published, nextBusinessDay(published));
+            return new Term(published, notReduced(nextBusinessDay(published)));
         }
 
         /** Último dia do prazo de {@code days} dias, contando {@code startsOn} como o dia 1. */
         LocalDate deadline(LocalDate startsOn, int days, boolean businessDays) {
-            LocalDate day = startsOn;
-            while (!businessDay(day)) day = day.plusDays(1);
+            LocalDate day = notReduced(startsOn);
             if (businessDays) {
                 for (int counted = 1; counted < days; counted++) day = nextBusinessDay(day);
-                return day;
+                return notReduced(day);
             }
-            day = day.plusDays(days - 1L);
-            while (!businessDay(day)) day = day.plusDays(1);
-            return day;
+            return notReduced(day.plusDays(days - 1L));
         }
 
         private static boolean recess(LocalDate day) {
