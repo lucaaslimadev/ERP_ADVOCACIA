@@ -141,9 +141,17 @@ function bindForm(form, callback) {
   });
 }
 
+const destructive = /^(Remover|Revogar|Estornar|Excluir|Cancelar cobrança|Suspender|Desativar|Descartar|Redefinir)/;
 function formDialog(title, fields, callback, submit = 'Salvar') {
+  // Ação destrutiva em vermelho e sempre com uma saída explícita (auditoria C-09).
+  const danger = destructive.test(submit);
   modal(title, `<form class="form-grid">${fields}<p class="form-error" role="alert"></p>
-    <div class="actions"><button type="submit">${e(submit)}</button></div></form>`);
+    <div class="actions"><button type="button" class="secondary" data-close>${submit.startsWith('Cancelar') ? 'Voltar' : 'Cancelar'}</button>
+      <button type="submit" class="${danger ? 'danger' : ''}">${e(submit)}</button></div></form>`);
+  content.querySelector('[data-close]').onclick = () => dialog.close();
+  if (!content.querySelector('input:not([type=hidden]), select, textarea')) {
+    content.querySelector(danger ? '[data-close]' : '[type=submit]').focus();
+  }
   bindForm(content.querySelector('form'), async data => {
     state.notified = false;
     await callback(data, Object.fromEntries(data));
@@ -1060,6 +1068,7 @@ async function invoiceDialog(id) {
   const i = state.work.invoices.find(row => row.id === id);
   const balance = Number(i.amount) - Number(i.paid);
   const [receipts, charge] = await Promise.all([api('/api/invoices/' + id + '/receipts'), api('/api/invoices/' + id + '/cobranca')]);
+  state.invoiceReceipts = receipts;
   const asaas = charge.integration;
   const chargeHtml = charge.charge_id ? `<div class="charge"><div class="actions">${tag('Cobrança ' + chargeStatus(charge.charge_status),'good')}
       <a class="button small-button" href="${e(charge.payment_url)}" target="_blank" rel="noopener noreferrer">Abrir cobrança ↗</a>
@@ -1087,7 +1096,7 @@ async function invoiceDialog(id) {
     ${panel('Recebimentos',table(['Data','Forma','Valor','Situação'],receipts.map(r => [
       date(r.paid_on),e(r.method),currency(r.amount),
       r.reversed_at ? tag('Estornado') + `<div class="meta">${e(r.reversal_reason)}</div>`
-        : button('Estornar','reverse',r.id)
+        : button('Estornar','reverse',r.id,'danger small-button')
     ]),'Nenhuma baixa registrada.'))}`);
 }
 
@@ -1174,8 +1183,12 @@ const actions = {
   'hours-new': () => hoursForm(),
   'hours-case': caseId => hoursForm({}, caseId),
   'hours-edit': id => hoursForm(state.hours.entries.find(t => t.id === id)),
-  'hours-remove': id => formDialog('Remover lançamento','<p>O lançamento de horas será apagado.</p>',
-    () => api('/api/horas/' + id,{method:'DELETE'}),'Remover'),
+  'hours-remove': id => {
+    const t = state.hours.entries.find(item => item.id === id);
+    return formDialog('Remover lançamento',`<p>O lançamento de <strong>${t ? Math.floor(t.minutes / 60) + 'h' + String(t.minutes % 60).padStart(2,'0') : ''}</strong>
+      ${t ? 'de ' + date(t.work_date) + (t.client ? ' · ' + e(t.client) : '') : ''} será apagado.</p>`,
+    () => api('/api/horas/' + id,{method:'DELETE'}),'Remover');
+  },
   'hours-period': async () => {
     state.hoursPeriod = {de:document.querySelector('#hours-from').value, ate:document.querySelector('#hours-until').value};
     await refresh();
@@ -1583,8 +1596,12 @@ const actions = {
       + select('method','Forma de pagamento',['Pix','Boleto','Transferência','Dinheiro','Cartão']) + dateInput('paidOn','Data do recebimento',today()),
       (_, values) => post('/api/invoices/' + id + '/receipts',values),'Registrar baixa');
   },
-  reverse: id => formDialog('Estornar recebimento',input('reason','Justificativa'),
-    (_, values) => post('/api/receipts/' + id + '/reverse',values,'PUT'),'Estornar'),
+  reverse: id => {
+    const r = (state.invoiceReceipts || []).find(item => item.id === id);
+    return formDialog('Estornar recebimento',(r ? `<p>Estornar o recebimento de <strong>${currency(r.amount)}</strong> (${e(r.method)},
+      ${date(r.paid_on)})? A parcela volta a ficar em aberto nesse valor.</p>` : '') + input('reason','Justificativa'),
+    (_, values) => post('/api/receipts/' + id + '/reverse',values,'PUT'),'Estornar');
+  },
   'payment-link': id => formDialog('Link de cobrança',
     '<p class="muted">Use o link HTTPS emitido pelo banco ou provedor. O portal mostra esse link enquanto a parcela não tiver baixa.</p>'
       + input('url','Link',{type:'url',optional:true,value:state.work.invoices.find(i => i.id === id).payment_url}),
