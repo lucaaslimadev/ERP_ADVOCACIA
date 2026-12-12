@@ -77,8 +77,10 @@ class Notices {
 
     // ---------- consulta ----------
 
+    static final int NOTICE_PAGE = 100;
+
     @GetMapping("/intimacoes")
-    Map<String, Object> list(Principal principal) {
+    Map<String, Object> list(Principal principal, @RequestParam(name = "pagina", defaultValue = "1") int page) {
         Account a = legal(principal);
         boolean admin = a.is("ADMIN");
         Map<String, Object> result = new LinkedHashMap<>();
@@ -88,16 +90,31 @@ class Notices {
             from oab_monitors m join accounts a on a.id=m.account_id
             where (? or m.account_id=?) order by a.name, m.oab_uf, m.oab_number
             """, today(), FIRST_WINDOW_DAYS, today(), MAX_WINDOW_DAYS, today(), admin, a.id()));
-        result.put("notices", store.rows("""
+        // Pendentes: todas, em páginas, da mais antiga (prazo mais próximo) para a mais nova, com o total real.
+        String visible = "(? or m.account_id=? or c.owner_id=?)";
+        long pendingTotal = store.sql("""
+            select count(*) from court_notices n left join oab_monitors m on m.id=n.monitor_id left join cases c on c.id=n.case_id
+            where n.status='Pendente' and """ + visible, admin, a.id(), a.id()).query(Long.class).single();
+        int pages = (int) Math.max(1, (pendingTotal + NOTICE_PAGE - 1) / NOTICE_PAGE);
+        int current = Math.min(Math.max(page, 1), pages);
+        String columns = """
             select n.*, c.title as case_title, m.oab_number, m.oab_uf, d.due_on as deadline_on
             from court_notices n
             left join oab_monitors m on m.id=n.monitor_id
             left join cases c on c.id=n.case_id
             left join tasks d on d.id=n.deadline_task_id
-            where (? or m.account_id=? or c.owner_id=?)
-              and (n.status='Pendente' or n.created_at > now() - interval '60 days')
-            order by (n.status='Pendente') desc, n.made_available_on desc, n.id desc limit 300
+            where """ + visible;
+        List<Map<String, Object>> notices = new java.util.ArrayList<>(store.rows(columns + """
+             and n.status='Pendente' order by n.term_starts_on, n.made_available_on, n.id limit ? offset ?
+            """, admin, a.id(), a.id(), NOTICE_PAGE, (current - 1) * NOTICE_PAGE));
+        notices.addAll(store.rows(columns + """
+             and n.status<>'Pendente' and n.created_at > now() - interval '60 days' order by n.handled_at desc nulls last, n.id desc limit 200
             """, admin, a.id(), a.id()));
+        result.put("notices", notices);
+        result.put("pending_total", pendingTotal);
+        result.put("page", current);
+        result.put("pages", pages);
+        result.put("page_size", NOTICE_PAGE);
         result.put("holidays", store.rows("""
             select * from holidays where day >= ?::date - 31 order by day
             """, today()));

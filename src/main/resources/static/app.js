@@ -273,7 +273,7 @@ async function refresh() {
     state.currentCase = await api('/api/cases/' + state.currentCase.case.id);
     state.caseSignatures = await api('/api/assinaturas?caseId=' + state.currentCase.case.id).catch(() => []);
   }
-  if (state.view === 'notices') state.notices = await api('/api/intimacoes');
+  if (state.view === 'notices') state.notices = await api('/api/intimacoes?pagina=' + (state.noticePage || 1));
   if (state.view === 'templates') state.templates = await api('/api/modelos');
   if (state.view === 'team' && role('ADMIN')) state.whatsappLog = await api('/api/whatsapp/mensagens').catch(() => null);
   if (state.view === 'hours') state.hours = await api('/api/horas?' + new URLSearchParams(state.hoursPeriod || {}));
@@ -568,7 +568,7 @@ const views = {
         button('Buscar agora','notices-sync','','') + (role('ADMIN') ? button('Monitorar OAB','monitor-new') : '')) +
       (monitors.length ? '' : `<div class="panel alert-panel"><p>Cadastre a OAB dos advogados do escritório para o ERP buscar
         as intimações no DJEN automaticamente.</p></div>`) +
-      panel('Aguardando análise',table(['Publicação','Processo','Origem','Situação',''],noticeRows(pendingNotices),
+      panel(`Aguardando análise (${state.notices.pending_total})`,noticePager() + table(['Publicação','Processo','Origem','Situação',''],noticeRows(pendingNotices),
         'Nenhuma intimação pendente.' + (lastSync ? ' Última busca em ' + dateTime(lastSync) + '.' : ''))) +
       panel('Tratadas nos últimos 60 dias',table(['Publicação','Processo','Origem','Situação',''],noticeRows(others),
         'Nenhuma intimação tratada recentemente.')) +
@@ -1118,7 +1118,19 @@ async function searchDialog(query = '', category = 'Todos', page = 0) {
   content.querySelector('#next-search')?.addEventListener('click',() => move(page+1));
 }
 
+function noticePager() {
+  const {pending_total: total, page, pages, page_size: size} = state.notices;
+  if (pages <= 1) return '';
+  const from = (page - 1) * size + 1, to = Math.min(page * size, total);
+  return `<div class="pager"><p class="meta">Mostrando ${from}–${to} de ${total} pendentes, das mais antigas para as mais novas.</p>
+    <div class="actions">${page > 1 ? button('Anteriores','notice-page',page - 1) : ''}${page < pages ? button('Próximas','notice-page',page + 1) : ''}</div></div>`;
+}
+
 const actions = {
+  'notice-page': async page => {
+    state.noticePage = page;
+    await refresh();
+  },
   search: () => searchDialog(),
   'timer-start': caseId => formDialog('Iniciar cronômetro',
     optionalSelect('caseId','Processo',caseOptions(),caseId || '','Sem processo (só cliente)')

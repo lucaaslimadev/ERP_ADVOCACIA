@@ -1,0 +1,45 @@
+package br.com.carreira.erp;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import java.time.LocalDate;
+import java.util.HashSet;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+
+class IntimacoesTest extends ApiTest {
+    static final java.util.concurrent.atomic.AtomicLong DJEN = new java.util.concurrent.atomic.AtomicLong(System.nanoTime() % 1_000_000_000L);
+
+    long monitor(User lawyer) {
+        String oab = String.valueOf(1_000_000 + (int) (Math.random() * 8_999_999)).substring(0, 7);
+        return db.sql("insert into oab_monitors(account_id,oab_number,oab_uf) values(?,?,'SP') returning id")
+            .params(lawyer.id(), oab).query(Long.class).single();
+    }
+
+    long notice(long monitor, String cnj, LocalDate available, Long caseId) {
+        return db.sql("""
+            insert into court_notices(djen_id,monitor_id,cnj,case_id,made_available_on,published_on,term_starts_on,source)
+            values(?,?,?,?,?,?,?,'Servidor') returning id""")
+            .params(DJEN.incrementAndGet(), monitor, cnj, caseId, available, available.plusDays(1), available.plusDays(2))
+            .query(Long.class).single();
+    }
+
+    @Test
+    void pendentesNaoSomemDaLista() throws Exception {  // D1
+        User lawyer = newUser("JURIDICO");
+        long m = monitor(lawyer);
+        Set<Long> created = new HashSet<>();
+        for (int i = 0; i < 250; i++) created.add(notice(m, cnj(), LocalDate.of(2026, 1, 1).plusDays(i), null));
+        JsonNode first = read(lawyer, "GET", "/api/intimacoes", null);
+        assertEquals(250, first.get("pending_total").asLong());
+        assertEquals(3, first.get("pages").asInt());
+        assertEquals("2026-01-01", first.get("notices").get(0).get("made_available_on").asText().substring(0, 10), "mais antiga primeiro");
+        Set<Long> seen = new HashSet<>();
+        for (int page = 1; page <= 3; page++) {
+            read(lawyer, "GET", "/api/intimacoes?pagina=" + page, null).get("notices")
+                .forEach(n -> { if (n.get("status").asText().equals("Pendente")) seen.add(n.get("id").asLong()); });
+        }
+        assertEquals(created, seen, "todas as pendentes aparecem em alguma página");
+    }
+}
