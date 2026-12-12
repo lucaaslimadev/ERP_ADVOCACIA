@@ -31,6 +31,9 @@ class Mail {
     private final String fromName;
     private final String publicBase;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private Alerts alerts;
+
     Mail(Store store,
          @Value("${MAIL_SMTP_HOST:}") String host,
          @Value("${MAIL_SMTP_PORT:587}") int port,
@@ -158,9 +161,14 @@ class Mail {
             select e.subject,e.cnj,c.title as case_title from inbound_emails e left join cases c on c.id=e.case_id
             where e.created_at > now() - interval '24 hours' and (? or c.owner_id=?) order by e.received_at limit 30
             """, admin, accountId);
-        if (tasks.isEmpty() && notices.isEmpty() && movements.isEmpty() && emails.isEmpty()) return null;
+        List<String> problems = alerts == null ? List.of() : alerts.forAccount(accountId, admin);
+        if (tasks.isEmpty() && notices.isEmpty() && movements.isEmpty() && emails.isEmpty() && problems.isEmpty()) return null;
         StringBuilder text = new StringBuilder("Bom dia, ").append(name.split("\\s+")[0]).append(".\nResumo de ")
             .append(BR.format(today)).append(":\n");
+        if (!problems.isEmpty()) {
+            text.append("\nATENÇÃO: INTEGRAÇÕES COM PROBLEMA (prazos podem não estar chegando)\n");
+            problems.forEach(p -> text.append("• ").append(p).append("\n"));
+        }
         // HOJE primeiro: é o que não pode passar. Atrasados e próximos vêm depois, limitados, com o total real.
         List<Map<String, Object>> late = tasks.stream().filter(t -> date(t.get("due_on")).isBefore(today)).toList();
         List<Map<String, Object>> next = tasks.stream().filter(t -> date(t.get("due_on")).isAfter(today)).toList();

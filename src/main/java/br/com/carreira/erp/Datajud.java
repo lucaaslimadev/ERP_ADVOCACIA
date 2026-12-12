@@ -109,19 +109,27 @@ class Datajud {
             select id,cnj from cases where cnj<>'' and status<>'Encerrado'
             order by datajud_checked_at nulls first, id limit ?
             """, batch);
+        int failures = 0;
+        String example = null;
         for (Map<String, Object> c : cases) {
             try {
                 sync(((Number) c.get("id")).longValue(), (String) c.get("cnj"));
             } catch (ResponseStatusException error) {
                 if (error.getStatusCode() == HttpStatus.TOO_MANY_REQUESTS) {
-                    LOG.info("DataJud limitou as consultas; o restante fica para a próxima execução.");
-                    return;
+                    LOG.warning("DataJud limitou as consultas; o restante fica para a próxima execução.");
+                    break;
                 }
+                failures++;
+                if (example == null) example = error.getReason();
             } catch (RuntimeException error) {
+                failures++;
+                if (example == null) example = error.getMessage();
                 LOG.log(Level.FINE, "DataJud sem retorno para o processo " + c.get("id"), error);
             }
             pause(1000);
         }
+        // Um resumo por execução em WARNING: antes as falhas ficavam em FINE e ninguém via (auditoria D6).
+        if (failures > 0) LOG.warning("DataJud: " + failures + " de " + cases.size() + " processo(s) sem retorno. Exemplo: " + example);
     }
 
     /** Consulta o DataJud e grava as movimentações novas. Nas consultas seguintes à primeira, registra um andamento. */

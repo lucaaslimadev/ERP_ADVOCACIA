@@ -532,6 +532,9 @@ const views = {
       metric('Compromissos em aberto',upcoming.length) + metric('Intimações a analisar',state.work.pending_notices)
       : metric('Clientes cadastrados',clients.length)}
       ${finance ? metric('Honorários a receber',currency(outstanding)) + metric('Total recebido',currency(received)) : ''}</div>
+      ${(state.work.alerts || []).length ? `<div class="panel alert-panel integration-alerts" role="alert"><h2>Integrações com problema</h2>
+        <p class="meta">Enquanto isso, intimações, movimentações ou avisos podem não estar chegando.</p>
+        <ul>${state.work.alerts.map(a => `<li>${e(a)}</li>`).join('')}</ul></div>` : ''}
       ${legal && state.work.pending_notices ? `<div class="panel alert-panel"><div class="section-head"><h2>Há ${state.work.pending_notices}
         intimaç${state.work.pending_notices > 1 ? 'ões' : 'ão'} do DJEN aguardando análise</h2>${button('Ver intimações','nav','notices','')}</div></div>` : ''}
       ${legal ? panel('Próximos compromissos',taskTable(upcoming.slice(0,6)),button('Ver agenda','nav','agenda')) :

@@ -16,9 +16,11 @@ class Operations {
     private final Store store;
 
     private final Notices notices;
+    private final Alerts alerts;
 
-    Operations(Store store, Notices notices) {
+    Operations(Store store, Notices notices, Alerts alerts) {
         this.notices = notices;
+        this.alerts = alerts;
         this.store = store;
     }
 
@@ -78,6 +80,7 @@ class Operations {
             left join oab_monitors m on m.id=n.monitor_id left join cases c on c.id=n.case_id
             where n.status='Pendente' and (? or m.account_id=? or c.owner_id=?)
             """, admin, a.id(), a.id()).query(Long.class).single() : 0L);
+        work.put("alerts", legal ? alerts.forAccount(a.id(), admin) : List.of());
         work.put("running_timer", legal ? store.rows("""
             select t.id,t.started_at,t.description,c.name as client,k.title as case_title from time_entries t
             join clients c on c.id=t.client_id left join cases k on k.id=t.case_id where t.account_id=? and t.minutes is null
