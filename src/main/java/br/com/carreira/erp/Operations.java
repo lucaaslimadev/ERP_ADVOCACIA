@@ -135,6 +135,9 @@ class Operations {
         if (!text.matches("[0-9.\\- ]+") || text.replaceAll("\\D", "").length() != 20) {
             throw bad("Informe os 20 dígitos do número CNJ ou deixe em branco.");
         }
+        if (!Inbox.validCnj(text.replaceAll("\\D", ""))) {
+            throw bad("Número CNJ inválido: confira os dígitos (o dígito verificador não confere).");
+        }
         return text.replaceAll("\\D", "").replaceFirst("(\\d{7})(\\d{2})(\\d{4})(\\d)(\\d{2})(\\d{4})", "$1-$2.$3.$4.$5.$6");
     }
 

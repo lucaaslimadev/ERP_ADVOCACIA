@@ -25,4 +25,18 @@ class TarefasTest extends ApiTest {
         assertEquals(404, status(newUser("JURIDICO"), "PUT", "/api/tasks/" + task + "/reopen", null));
         assertEquals(403, status(newUser("FINANCEIRO"), "PUT", "/api/tasks/" + task + "/reopen", null));
     }
+
+    @Test
+    void cnjComDigitoErradoERecusado() throws Exception {  // A-05
+        User legal = newUser("JURIDICO");
+        long client = newClient(legal.id());
+        String good = cnj();
+        String wrong = good.substring(0, 8) + (char) ('0' + (good.charAt(8) - '0' + 1) % 10) + good.substring(9);
+        var body = new java.util.HashMap<String, Object>(java.util.Map.of("clientId", client, "title", "P", "area", "Cível",
+            "notes", "", "shared", false));
+        body.put("cnj", wrong);
+        assertEquals(400, status(legal, "POST", "/api/cases", body));
+        body.put("cnj", good);
+        assertEquals(200, status(legal, "POST", "/api/cases", body));
+    }
 }
