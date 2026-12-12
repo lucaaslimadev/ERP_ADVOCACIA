@@ -39,4 +39,16 @@ class TarefasTest extends ApiTest {
         body.put("cnj", good);
         assertEquals(200, status(legal, "POST", "/api/cases", body));
     }
+
+    @Test
+    void datasAbsurdasSaoRecusadas() throws Exception {  // A-09
+        User legal = newUser("JURIDICO");
+        long caseId = newCase(newClient(legal.id()), legal.id(), null);
+        var task = new java.util.HashMap<String, Object>(java.util.Map.of("caseId", caseId, "title", "Prazo", "kind", "Prazo", "dueOn", "1999-01-01"));
+        assertEquals(400, status(legal, "POST", "/api/tasks", task));
+        task.put("dueOn", LocalDate.now().plusDays(10).toString());
+        assertEquals(200, status(legal, "POST", "/api/tasks", task));
+        assertEquals(400, status(admin(), "POST", "/api/expenses", java.util.Map.of("description", "Custas", "category", "Operacional",
+            "amount", 10, "dueOn", "2099-01-01")));
+    }
 }

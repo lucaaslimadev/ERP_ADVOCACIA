@@ -115,6 +115,22 @@ class Store {
         return value;
     }
 
+    /** Data dentro de uma janela razoável em torno de hoje (evita prazo em 1999 ou recebimento em 2099; auditoria A-09). */
+    static java.time.LocalDate within(java.time.LocalDate value, String what, int yearsBack, int yearsAhead) {
+        java.time.LocalDate today = Notices.today();
+        if (value.isBefore(today.minusYears(yearsBack)) || value.isAfter(today.plusYears(yearsAhead))) {
+            throw bad(what + " fora do período aceito (" + today.minusYears(yearsBack).getYear() + " a "
+                + today.plusYears(yearsAhead).getYear() + "). Confira o ano.");
+        }
+        return value;
+    }
+
+    /** Data que não pode estar no futuro (recebimento, pagamento). */
+    static java.time.LocalDate notFuture(java.time.LocalDate value, String what) {
+        if (value.isAfter(Notices.today())) throw bad(what + " não pode ser no futuro.");
+        return within(value, what, 5, 0);
+    }
+
     static String choice(String value, String... options) {
         if (value == null || !List.of(options).contains(value)) throw bad("Selecione uma opção válida.");
         return value;

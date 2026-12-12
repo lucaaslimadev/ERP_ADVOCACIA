@@ -204,6 +204,7 @@ class Operations {
         a.require("ADMIN", "JURIDICO");
         store.accessibleCase(a, input.caseId());
         if (input.dueOn() == null) throw bad("Informe a data.");
+        within(input.dueOn(), "Data do compromisso", 2, 5);
         long id = store.insert("insert into tasks(case_id,title,due_on,kind,due_time,location) values(?,?,?,?,?,?)",
             input.caseId(), required(input.title(), 180), input.dueOn(), choice(input.kind(), "Prazo", "Audiência", "Tarefa"),
             input.dueTime(), optional(input.location(), 200));
@@ -218,6 +219,7 @@ class Operations {
         long caseId = ((Number) store.row("select case_id from tasks where id=? for update", id).get("case_id")).longValue();
         store.accessibleCase(a, caseId);
         if (input.dueOn() == null) throw bad("Informe a data.");
+        within(input.dueOn(), "Data do compromisso", 2, 5);
         store.write("update tasks set title=?,due_on=?,kind=?,due_time=?,location=? where id=?",
             required(input.title(), 180), input.dueOn(), choice(input.kind(), "Prazo", "Audiência", "Tarefa"),
             input.dueTime(), optional(input.location(), 200), id);
@@ -264,6 +266,7 @@ class Operations {
             throw bad("O recebimento excede o saldo desta parcela.");
         }
         if (input.paidOn() == null) throw bad("Informe a data do recebimento.");
+        notFuture(input.paidOn(), "Data do recebimento");
         long receipt = store.insert("insert into receipts(invoice_id,amount,method,paid_on) values(?,?,?,?)",
             id, amount, choice(input.method(), "Pix", "Boleto", "Transferência", "Dinheiro", "Cartão"), input.paidOn());
         store.audit(a, "Recebimento registrado", "Recebimento", receipt);
@@ -302,6 +305,7 @@ class Operations {
     void expense(Principal principal, @RequestBody Expense input) {
         Account a = finance(principal);
         if (input.dueOn() == null) throw bad("Informe o vencimento.");
+        within(input.dueOn(), "Vencimento", 2, 5);
         long id = store.insert("insert into expenses(description,category,amount,due_on) values(?,?,?,?)",
             required(input.description(), 180), choice(input.category(), "Operacional", "Custa processual", "Repasse"),
             money(input.amount()), input.dueOn());
@@ -315,6 +319,7 @@ class Operations {
     void pay(Principal principal, @PathVariable long id, @RequestBody PaidOn input) {
         Account a = finance(principal);
         if (input.paidOn() == null) throw bad("Informe a data do pagamento.");
+        notFuture(input.paidOn(), "Data do pagamento");
         if (store.write("update expenses set paid_on=? where id=? and paid_on is null", input.paidOn(), id) == 1) {
             store.audit(a, "Despesa paga", "Despesa", id);
         }
