@@ -54,8 +54,9 @@ class Datajud {
 
     Datajud(Store store, ObjectMapper json, PlatformTransactionManager manager,
             @Value("${DATAJUD_URL:https://api-publica.datajud.cnj.jus.br}") String baseUrl,
-            // chave pública divulgada pelo CNJ em datajud-wiki.cnj.jus.br/api-publica/acesso (pode mudar: use DATAJUD_API_KEY)
-            @Value("${DATAJUD_API_KEY:cDZHYzlZa0JadVREZDJCendQbXY6SkJlTzNjLV9TRENyQk1RdnFKZGRQdw==}") String apiKey,
+            // chave pública divulgada pelo CNJ em datajud-wiki.cnj.jus.br/api-publica/acesso (conferida em 12/2026).
+            // O CNJ troca a chave sem aviso: quando o DataJud responder 401/403, atualize DATAJUD_API_KEY no .env.
+            @Value("${DATAJUD_API_KEY:TXpyMllLSUJIOW84aDU4bldtY2M6ZnQxaTN0WkxRcENaanQzWU9aRGw2dw==}") String apiKey,
             @Value("${DATAJUD_AGENDADO:true}") boolean scheduled,
             @Value("${DATAJUD_LOTE:300}") int batch) {
         this.store = store;

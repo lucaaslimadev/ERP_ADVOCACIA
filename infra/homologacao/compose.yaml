@@ -34,6 +34,7 @@ services:
       COOKIE_SECURE: "true"
       # o VPS fica fora do Brasil e o DJEN recusa (HTTP 403); a busca de intimações roda pelo navegador da equipe
       DJEN_AGENDADO: "false"
+      DJEN_API_URL: ${DJEN_API_URL:-https://comunicaapi.pje.jus.br/api/v1/comunicacao}
       # e-mail do escritório (vazio = desligado: sem resumo diário, sem leitura da caixa e sem recuperação de senha)
       MAIL_SMTP_HOST: ${MAIL_SMTP_HOST:-}
       MAIL_SMTP_PORT: ${MAIL_SMTP_PORT:-587}
@@ -43,7 +44,15 @@ services:
       MAIL_FROM: ${MAIL_FROM:-}
       MAIL_IMAP_HOST: ${MAIL_IMAP_HOST:-}
       MAIL_IMAP_PORT: ${MAIL_IMAP_PORT:-993}
+      MAIL_IMAP_SSL: ${MAIL_IMAP_SSL:-true}
+      MAIL_IMAP_USERNAME: ${MAIL_IMAP_USERNAME:-}
+      MAIL_IMAP_PASSWORD: ${MAIL_IMAP_PASSWORD:-}
+      MAIL_IMAP_FOLDER: ${MAIL_IMAP_FOLDER:-INBOX}
+      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-Danilo Carreira Advogados}
       DATAJUD_AGENDADO: ${DATAJUD_AGENDADO:-true}
+      DATAJUD_API_KEY: ${DATAJUD_API_KEY:-}
+      DATAJUD_URL: ${DATAJUD_URL:-https://api-publica.datajud.cnj.jus.br}
+      DATAJUD_LOTE: ${DATAJUD_LOTE:-300}
       ASAAS_API_KEY: ${ASAAS_API_KEY:-}
       ASAAS_URL: ${ASAAS_URL:-https://sandbox.asaas.com/api/v3}
       ASAAS_WEBHOOK_TOKEN: ${ASAAS_WEBHOOK_TOKEN:-}
@@ -58,6 +67,8 @@ services:
       WHATSAPP_PHONE_ID: ${WHATSAPP_PHONE_ID:-}
       WHATSAPP_VERIFY_TOKEN: ${WHATSAPP_VERIFY_TOKEN:-}
       WHATSAPP_APP_SECRET: ${WHATSAPP_APP_SECRET:-}
+      WHATSAPP_URL: ${WHATSAPP_URL:-https://graph.facebook.com/v21.0}
+      WHATSAPP_IDIOMA: ${WHATSAPP_IDIOMA:-pt_BR}
       WHATSAPP_MODELO_AUDIENCIA: ${WHATSAPP_MODELO_AUDIENCIA:-lembrete_audiencia}
       WHATSAPP_MODELO_PARCELA: ${WHATSAPP_MODELO_PARCELA:-lembrete_parcela}
       WHATSAPP_MODELO_ANDAMENTO: ${WHATSAPP_MODELO_ANDAMENTO:-novidade_processo}
