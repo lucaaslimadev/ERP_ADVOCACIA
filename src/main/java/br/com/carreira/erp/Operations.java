@@ -34,17 +34,17 @@ class Operations {
         List<Map<String, Object>> cases = legal ? store.rows("""
             select c.*, p.name as client, a.name as owner from cases c
             join clients p on p.id=c.client_id join accounts a on a.id=c.owner_id
-            where (? or c.owner_id=?) order by c.id desc
+            where (? or ?=any(array[c.owner_id,c.backup_id])) order by c.id desc
             """, admin, a.id()) : List.of();
         List<Map<String, Object>> tasks = legal ? store.rows("""
             select t.*, c.title as case_title, u.name as completed_by_name from tasks t join cases c on c.id=t.case_id
             left join accounts u on u.id=t.completed_by
-            where (? or c.owner_id=?) order by t.completed_at nulls first, t.due_on, t.due_time nulls last, t.id
+            where (? or ?=any(array[c.owner_id,c.backup_id])) order by t.completed_at nulls first, t.due_on, t.due_time nulls last, t.id
             """, admin, a.id()) : List.of();
         Map<String, Object> work = new java.util.LinkedHashMap<>(Map.of(
             "clients", store.rows("""
                 select c.*, exists(select 1 from accounts a where a.client_id=c.id and a.enabled) as portal_active
-                from clients c where (? or c.owner_id=? or exists(select 1 from cases g where g.client_id=c.id and g.owner_id=?))
+                from clients c where (? or c.owner_id=? or exists(select 1 from cases g where g.client_id=c.id and ?=any(array[g.owner_id,g.backup_id])))
                 order by c.name
                 """, a.is("ADMIN", "FINANCEIRO"), a.id(), a.id()),
             "cases", cases, "tasks", tasks,
@@ -65,7 +65,7 @@ class Operations {
                 from client_requests r
                 join clients c on c.id=r.client_id
                 left join intake_tasks t on t.request_id=r.id and t.completed_at is null
-                where (? or c.owner_id=? or exists(select 1 from cases ca where ca.client_id=c.id and ca.owner_id=?))
+                where (? or c.owner_id=? or exists(select 1 from cases ca where ca.client_id=c.id and ?=any(array[ca.owner_id,ca.backup_id])))
                 order by r.created_at desc
                 """, admin,a.id(),a.id()) : List.of(),
             "team", admin ? store.rows("""
@@ -78,7 +78,7 @@ class Operations {
         work.put("pending_notices", legal ? store.sql("""
             select count(*) from court_notices n
             left join oab_monitors m on m.id=n.monitor_id left join cases c on c.id=n.case_id
-            where n.status='Pendente' and (? or m.account_id=? or c.owner_id=?)
+            where n.status='Pendente' and (? or m.account_id=? or ?=any(array[c.owner_id,c.backup_id]))
             """, admin, a.id(), a.id()).query(Long.class).single() : 0L);
         work.put("alerts", legal ? alerts.forAccount(a.id(), admin) : List.of());
         work.put("running_timer", legal ? store.rows("""
@@ -104,7 +104,7 @@ class Operations {
         if (!a.is("ADMIN")) {
             store.row("""
                 select c.id from clients c where c.id=? and (c.owner_id=? or
-                    exists(select 1 from cases ca where ca.client_id=c.id and ca.owner_id=?))
+                    exists(select 1 from cases ca where ca.client_id=c.id and ?=any(array[ca.owner_id,ca.backup_id])))
                 """, input.clientId(), a.id(), a.id());
         }
         store.row("select id from accounts where id=? and enabled and role in ('ADMIN','JURIDICO')", owner);
@@ -152,9 +152,28 @@ class Operations {
         changeOwner(a, id, input.ownerId());
     }
 
+    record Backup(Long backupId) {}
+
+    /** Substituto do processo (férias, licença, audiência simultânea): o ADMIN ou o responsável define (A-03). */
+    @PutMapping("/cases/{id}/substituto")
+    @Transactional
+    void backup(Principal principal, @PathVariable long id, @RequestBody Backup input) {
+        Account a = store.account(principal.getName());
+        a.require("ADMIN", "JURIDICO");
+        Map<String, Object> c = store.row("select owner_id from cases where id=? and (? or owner_id=?) for update", id, a.is("ADMIN"), a.id());
+        if (input.backupId() != null) {
+            if (input.backupId() == ((Number) c.get("owner_id")).longValue()) throw bad("O substituto precisa ser outra pessoa.");
+            store.row("select id from accounts where id=? and enabled and role in ('ADMIN','JURIDICO')", input.backupId());
+        }
+        store.write("update cases set backup_id=? where id=?", input.backupId(), id);
+        store.audit(a, input.backupId() == null ? "Substituto do processo removido" : "Substituto do processo definido", "Processo", id);
+    }
+
     private void changeOwner(Account a, long caseId, long ownerId) {
         store.row("select id from accounts where id=? and enabled and role in ('ADMIN','JURIDICO')", ownerId);
-        if (store.write("update cases set owner_id=? where id=? and owner_id<>?", ownerId, caseId, ownerId) == 1) {
+        if (store.write("""
+                update cases set owner_id=?, backup_id=case when backup_id=? then null else backup_id end where id=? and owner_id<>?
+                """, ownerId, ownerId, caseId, ownerId) == 1) {
             store.audit(a, "Responsável do processo alterado", "Processo", caseId);
         }
     }
@@ -176,6 +195,11 @@ class Operations {
         Account a = store.account(principal.getName());
         a.require("ADMIN", "JURIDICO");
         return Map.of("case", store.accessibleCase(a, id),
+            "people", store.row("""
+                select o.name as owner, b.name as backup from cases c join accounts o on o.id=c.owner_id
+                left join accounts b on b.id=c.backup_id where c.id=?
+                """, id),
+            "lawyers", store.rows("select id,name from accounts where enabled and role in ('ADMIN','JURIDICO') order by name"),
             "updates", store.rows("select * from updates where case_id=? order by id desc", id),
             "tasks", store.rows("""
                 select t.*, u.name as completed_by_name from tasks t left join accounts u on u.id=t.completed_by

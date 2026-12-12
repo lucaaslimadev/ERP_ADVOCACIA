@@ -139,27 +139,27 @@ class Mail {
         LocalDate today = Notices.today();
         List<Map<String, Object>> tasks = store.rows("""
             select t.title,t.kind,t.due_on,t.due_time,c.title as case_title from tasks t join cases c on c.id=t.case_id
-            where t.completed_at is null and t.due_on <= ?::date + 5 and (? or c.owner_id=?) order by t.due_on, t.due_time nulls last, t.id
+            where t.completed_at is null and t.due_on <= ?::date + 5 and (? or ?=any(array[c.owner_id,c.backup_id])) order by t.due_on, t.due_time nulls last, t.id
             """, today, admin, accountId);
         List<Map<String, Object>> notices = store.rows("""
             select n.cnj,n.court,n.made_available_on,n.term_starts_on,c.title as case_title from court_notices n
             left join oab_monitors m on m.id=n.monitor_id left join cases c on c.id=n.case_id
-            where n.status='Pendente' and (? or m.account_id=? or c.owner_id=?) order by n.term_starts_on, n.made_available_on limit ?
+            where n.status='Pendente' and (? or m.account_id=? or ?=any(array[c.owner_id,c.backup_id])) order by n.term_starts_on, n.made_available_on limit ?
             """, admin, accountId, accountId, DIGEST_LIMIT);
         long noticeTotal = store.sql("""
             select count(*) from court_notices n
             left join oab_monitors m on m.id=n.monitor_id left join cases c on c.id=n.case_id
-            where n.status='Pendente' and (? or m.account_id=? or c.owner_id=?)
+            where n.status='Pendente' and (? or m.account_id=? or ?=any(array[c.owner_id,c.backup_id]))
             """, admin, accountId, accountId).query(Long.class).single();
         List<Map<String, Object>> movements = store.rows("""
             select c.title, (length(u.description) - length(replace(u.description, '•', ''))) as total
             from updates u join cases c on c.id=u.case_id
             where u.created_at > now() - interval '24 hours' and u.description like 'Novas movimentações no tribunal%'
-              and (? or c.owner_id=?) order by c.title limit 40
+              and (? or ?=any(array[c.owner_id,c.backup_id])) order by c.title limit 40
             """, admin, accountId);
         List<Map<String, Object>> emails = store.rows("""
             select e.subject,e.cnj,c.title as case_title from inbound_emails e left join cases c on c.id=e.case_id
-            where e.created_at > now() - interval '24 hours' and (? or c.owner_id=?) order by e.received_at limit 30
+            where e.created_at > now() - interval '24 hours' and (? or ?=any(array[c.owner_id,c.backup_id])) order by e.received_at limit 30
             """, admin, accountId);
         List<String> problems = alerts == null ? List.of() : alerts.forAccount(accountId, admin);
         if (tasks.isEmpty() && notices.isEmpty() && movements.isEmpty() && emails.isEmpty() && problems.isEmpty()) return null;

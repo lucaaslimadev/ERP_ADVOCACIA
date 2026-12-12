@@ -72,7 +72,7 @@ class Store {
     Map<String, Object> accessibleCase(Account a, long id) {
         return switch (a.role()) {
             case "ADMIN" -> row("select * from cases where id=?", id);
-            case "JURIDICO" -> row("select * from cases where id=? and owner_id=?", id, a.id());
+            case "JURIDICO" -> row("select * from cases where id=? and ?=any(array[owner_id,backup_id])", id, a.id());
             case "CLIENTE" -> row("select * from cases where id=? and client_id=? and shared", id, a.clientId());
             default -> throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Acesso restrito.");
         };

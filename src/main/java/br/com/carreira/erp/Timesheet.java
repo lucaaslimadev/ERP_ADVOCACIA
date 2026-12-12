@@ -226,7 +226,7 @@ class Timesheet {
         if (!a.is("ADMIN")) {
             store.row("""
                 select c.id from clients c where c.id=? and (c.owner_id=? or
-                    exists(select 1 from cases ca where ca.client_id=c.id and ca.owner_id=?))
+                    exists(select 1 from cases ca where ca.client_id=c.id and ?=any(array[ca.owner_id,ca.backup_id])))
                 """, clientId, a.id(), a.id());
         }
         return clientId;

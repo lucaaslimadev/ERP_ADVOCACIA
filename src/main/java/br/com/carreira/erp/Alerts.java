@@ -48,7 +48,7 @@ class Alerts {
                 select count(*) filter (where datajud_error is not null and datajud_checked_at > now() - make_interval(hours => ?)) as failed,
                        max(datajud_error) filter (where datajud_error is not null and datajud_checked_at > now() - make_interval(hours => ?)) as example,
                        count(*) as total, max(datajud_checked_at) > now() - make_interval(hours => ?) as recent
-                from cases where cnj<>'' and status<>'Encerrado' and (? or owner_id=?)
+                from cases where cnj<>'' and status<>'Encerrado' and (? or ?=any(array[owner_id,backup_id]))
                 """, DATAJUD_STALE_HOURS, DATAJUD_STALE_HOURS, DATAJUD_STALE_HOURS, admin, accountId);
             long failed = ((Number) d.get("failed")).longValue(), total = ((Number) d.get("total")).longValue();
             if (failed > 0) alerts.add("Movimentações do DataJud: " + failed + " processo(s) sem retorno na última consulta ("

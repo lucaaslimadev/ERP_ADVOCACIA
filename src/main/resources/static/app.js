@@ -657,6 +657,8 @@ const views = {
         + button('Editar processo','case-edit',c.id,'')) +
       panel('Ficha do processo',`<div class="details"><div class="actions">${tag(c.status)}
         ${tag(c.shared ? 'Visível no portal' : 'Privado',c.shared ? 'good' : '')}</div>
+        <p class="meta">Responsável: <strong>${e(data.people?.owner || '—')}</strong> · Substituto: <strong>${e(data.people?.backup || 'nenhum')}</strong>
+          ${role('ADMIN') || c.owner_id === state.session.id ? button(data.people?.backup ? 'Trocar substituto' : 'Definir substituto','case-backup',c.id) : ''}</p>
         <p class="preline">${e(c.notes || 'Sem anotações internas.')}</p></div>`) +
       panel('Andamentos',data.updates.length ? `<ul class="timeline">${data.updates.map(u => `<li>
         <div class="actions"><span class="meta">${date(u.created_at)}</span>${tag(u.shared ? 'Compartilhado' : 'Privado')}</div>
@@ -1266,6 +1268,14 @@ const actions = {
         await api('/api/feriados/' + day,{method:'DELETE'});
         notify('Feriado removido.');
       }, 'Remover');
+  },
+  'case-backup': id => {
+    const c = state.currentCase.case;
+    const options = state.currentCase.lawyers.filter(l => l.id !== c.owner_id).map(l => [l.id,l.name]);
+    formDialog('Substituto do processo',`<p class="muted">O substituto vê o processo, os prazos e as intimações como o responsável,
+      e recebe os mesmos avisos e o resumo diário. Use em férias, licenças ou audiências no mesmo horário.</p>`
+      + optionalSelect('backupId','Substituto',options,c.backup_id || '','Nenhum'),
+      (_, values) => post('/api/cases/' + id + '/substituto',{backupId:values.backupId ? Number(values.backupId) : null},'PUT'));
   },
   'case-new': () => caseForm(false),
   'case-edit': () => caseForm(true),

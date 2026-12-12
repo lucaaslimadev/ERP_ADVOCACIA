@@ -49,7 +49,7 @@ class People {
         a.require("ADMIN", "FINANCEIRO", "JURIDICO");
         store.row("""
             select id from clients c where c.id=? and (? or c.owner_id=?
-                or exists(select 1 from cases ca where ca.client_id=c.id and ca.owner_id=?)) for update
+                or exists(select 1 from cases ca where ca.client_id=c.id and ?=any(array[ca.owner_id,ca.backup_id]))) for update
             """, id, a.is("ADMIN", "FINANCEIRO"), a.id(), a.id());
         Map<String, Object> values = values(input, id);
         store.write("""
@@ -163,13 +163,13 @@ class People {
         found.addAll(store.rows("""
             select 'Cliente do escritório' as relation, c.id as client_id, null::bigint as case_id, c.name, c.document,
                    '' as case_title, '' as detail,
-                   (c.owner_id=? or exists(select 1 from cases g where g.client_id=c.id and g.owner_id=?)) as mine
+                   (c.owner_id=? or exists(select 1 from cases g where g.client_id=c.id and ?=any(array[g.owner_id,g.backup_id]))) as mine
             from clients c where (? and c.document=?) or (not ? and plain_name(c.name) like plain_name(?))
             order by c.name limit 50
             """, a.id(), a.id(), byDocument, digits, byDocument, like));
         found.addAll(store.rows("""
             select p.kind as relation, cl.id as client_id, ca.id as case_id, p.name, p.document, ca.title as case_title,
-                   'Cliente do processo: ' || cl.name as detail, ca.owner_id=? as mine
+                   'Cliente do processo: ' || cl.name as detail, ?=any(array[ca.owner_id,ca.backup_id]) as mine
             from case_parties p join cases ca on ca.id=p.case_id join clients cl on cl.id=ca.client_id
             where (? and p.document=?) or (not ? and plain_name(p.name) like plain_name(?))
             order by p.name limit 50
@@ -209,7 +209,7 @@ class People {
         // Cliente de outro advogado: avisa do possível conflito sem devolver id nem documento (B3).
         return store.rows("""
             select case when mine then id end as id, name, case when mine then document else '' end as document, mine
-            from (select c.*, (? or c.owner_id=? or exists(select 1 from cases g where g.client_id=c.id and g.owner_id=?)) as mine
+            from (select c.*, (? or c.owner_id=? or exists(select 1 from cases g where g.client_id=c.id and ?=any(array[g.owner_id,g.backup_id]))) as mine
                   from clients c) c
             where (?<>'' and document=?) or plain_name(name)=plain_name(?) order by name limit 10
             """, a.is("ADMIN"), a.id(), a.id(), document, document, name);

@@ -82,7 +82,7 @@ class Documents {
             select d.name,v.id as version_id,octet_length(v.payload) as size from documents d
             join cases c on c.id=d.case_id join document_versions v on v.document_id=d.id
             where d.id=? and (
-                ? or (? and c.owner_id=?) or (? and c.client_id=? and c.shared and d.shared)
+                ? or (? and ?=any(array[c.owner_id,c.backup_id])) or (? and c.client_id=? and c.shared and d.shared)
             ) and (cast(? as integer) is null or v.version=?) order by v.version desc limit 1
             """, id, a.is("ADMIN"), a.is("JURIDICO"), a.id(), a.is("CLIENTE"), a.clientId(), version, version);
         long versionId = ((Number) row.get("version_id")).longValue();

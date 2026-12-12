@@ -92,7 +92,7 @@ class Notices {
             where (? or m.account_id=?) order by a.name, m.oab_uf, m.oab_number
             """, today(), FIRST_WINDOW_DAYS, today(), MAX_WINDOW_DAYS, today(), admin, a.id()));
         // Pendentes: todas, em páginas, da mais antiga (prazo mais próximo) para a mais nova, com o total real.
-        String visible = "(? or m.account_id=? or c.owner_id=?)";
+        String visible = "(? or m.account_id=? or ?=any(array[c.owner_id,c.backup_id]))";
         long pendingTotal = store.sql("""
             select count(*) from court_notices n left join oab_monitors m on m.id=n.monitor_id left join cases c on c.id=n.case_id
             where n.status='Pendente' and """ + visible, admin, a.id(), a.id()).query(Long.class).single();
@@ -125,7 +125,7 @@ class Notices {
         result.put("emails", store.rows("""
             select e.id,e.cnj,e.case_id,e.sender,e.subject,e.snippet,e.received_at,e.task_id,c.title as case_title
             from inbound_emails e left join cases c on c.id=e.case_id
-            where e.created_at > now() - interval '60 days' and (? or c.owner_id=?)
+            where e.created_at > now() - interval '60 days' and (? or ?=any(array[c.owner_id,c.backup_id]))
             order by e.received_at desc limit 200
             """, admin, a.id()));
         Map<String, Object> mailbox = new LinkedHashMap<>(store.row("select last_check_at,last_error from mailbox_state where id=1"));
@@ -404,7 +404,7 @@ class Notices {
         store.write("update court_notices set case_id=?, review_task_id=? where id=?", caseId, task, noticeId);
         // Responsável suspenso: o aviso vai para a administração, para a intimação não ficar sem ninguém (A-02).
         store.rows("""
-            select a.email,c.title from cases c join accounts a on a.id=c.owner_id where c.id=? and a.enabled and a.notify_email
+            select a.email,c.title from cases c join accounts a on a.id in (c.owner_id, c.backup_id) where c.id=? and a.enabled and a.notify_email
             union
             select a.email,c.title from cases c join accounts o on o.id=c.owner_id, accounts a
             where c.id=? and not o.enabled and a.role='ADMIN' and a.enabled and a.notify_email
@@ -448,7 +448,7 @@ class Notices {
         if (!"Pendente".equals(n.get("status"))) throw bad("Essa intimação já foi tratada.");
         // Vinculada a processo: só o responsável (ou o ADMIN) dá ciência, lança o prazo ou descarta (B2).
         if (n.get("case_id") != null && !a.is("ADMIN")
-            && store.rows("select id from cases where id=? and owner_id=?", n.get("case_id"), a.id()).isEmpty()) {
+            && store.rows("select id from cases where id=? and ?=any(array[owner_id,backup_id])", n.get("case_id"), a.id()).isEmpty()) {
             throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN,
                 "Só o responsável pelo processo ou a administração pode tratar esta intimação.");
         }
@@ -540,7 +540,7 @@ class Notices {
         return store.row("""
             select n.* from court_notices n
             left join oab_monitors m on m.id=n.monitor_id left join cases c on c.id=n.case_id
-            where n.id=? and (? or m.account_id=? or c.owner_id=?)
+            where n.id=? and (? or m.account_id=? or ?=any(array[c.owner_id,c.backup_id]))
             """ + (lock ? " for update of n" : ""), id, a.is("ADMIN"), a.id(), a.id());
     }
 

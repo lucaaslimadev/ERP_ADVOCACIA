@@ -196,7 +196,7 @@ class WhatsApp {
         Account a = store.account(principal.getName());
         a.require("ADMIN", "JURIDICO", "FINANCEIRO");
         Map<String, Object> client = store.row("""
-            select phone from clients c where c.id=? and (? or c.owner_id=? or exists(select 1 from cases ca where ca.client_id=c.id and ca.owner_id=?))
+            select phone from clients c where c.id=? and (? or c.owner_id=? or exists(select 1 from cases ca where ca.client_id=c.id and ?=any(array[ca.owner_id,ca.backup_id])))
             """, id, a.is("ADMIN", "FINANCEIRO"), a.id(), a.id());
         if (input.optin() && phone(client.get("phone")).isEmpty()) throw bad("Cadastre o celular do cliente com DDD.");
         store.write("update clients set whatsapp_optin=? where id=?", input.optin(), id);
@@ -229,7 +229,7 @@ class WhatsApp {
         // Só quem enxerga o atendimento responde por ele (mesma regra da lista de solicitações; auditoria B4).
         store.row("""
             select r.id from client_requests r join clients c on c.id=r.client_id
-            where r.id=? and (? or c.owner_id=? or exists(select 1 from cases ca where ca.client_id=c.id and ca.owner_id=?))
+            where r.id=? and (? or c.owner_id=? or exists(select 1 from cases ca where ca.client_id=c.id and ?=any(array[ca.owner_id,ca.backup_id])))
             """, id, a.is("ADMIN"), a.id(), a.id());
         if (!configured()) throw bad("O WhatsApp ainda não foi configurado.");
         List<Map<String, Object>> last = store.rows("""

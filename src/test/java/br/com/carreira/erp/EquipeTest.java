@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 class EquipeTest extends ApiTest {
     @org.springframework.beans.factory.annotation.Autowired org.springframework.security.crypto.password.PasswordEncoder passwords;
@@ -72,5 +73,24 @@ class EquipeTest extends ApiTest {
     void editorTrocaAPropriaSenha() throws Exception {  // C-11
         User editor = newUser("EDITOR");
         assertEquals(200, status(editor, "GET", "/api/conta", null));
+    }
+
+    @Autowired Mail mail;
+
+    @Test
+    void substitutoVeOsPrazosERecebeOResumo() throws Exception {  // A-03
+        User owner = newUser("JURIDICO"), backup = newUser("JURIDICO"), other = newUser("JURIDICO");
+        long caseId = newCase(newClient(owner.id()), owner.id(), null);
+        newTask(caseId, "Prazo", Notices.today());
+        assertEquals(404, status(other, "PUT", "/api/cases/" + caseId + "/substituto", Map.of("backupId", other.id())));
+        read(owner, "PUT", "/api/cases/" + caseId + "/substituto", Map.of("backupId", backup.id()));
+        assertEquals(1, read(backup, "GET", "/api/cases/" + caseId, null).get("tasks").size());
+        assertEquals(404, status(other, "GET", "/api/cases/" + caseId, null));
+        assertTrue(mail.digest(backup.id(), false, "Substituta").contains("HOJE (1)"));
+        // removido o substituto, o acesso acaba
+        var none = new HashMap<String, Object>();
+        none.put("backupId", null);
+        read(admin(), "PUT", "/api/cases/" + caseId + "/substituto", none);
+        assertEquals(404, status(backup, "GET", "/api/cases/" + caseId, null));
     }
 }

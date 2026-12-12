@@ -107,6 +107,7 @@ class Access {
                     + " compromisso(s) em aberto e " + monitors + " OAB monitorada(s). Escolha para quem transferir a carteira.");
             }
         }
+        if (!input.enabled()) store.write("update cases set backup_id=null where backup_id=?", id);
         store.write("update accounts set enabled=?,session_version=session_version+1 where id=?", input.enabled(), id);
         store.audit(a, input.enabled() ? "Usuário reativado" : "Usuário desativado", "Equipe", id);
     }
@@ -128,7 +129,8 @@ class Access {
     private Map<String, Integer> handover(Account a, long from, long to) {
         if (from == to) throw bad("Escolha outra pessoa para receber a carteira.");
         store.row("select id from accounts where id=? and enabled and role in ('ADMIN','JURIDICO')", to);
-        int cases = store.write("update cases set owner_id=? where owner_id=?", to, from);
+        int cases = store.write("update cases set owner_id=?, backup_id=case when backup_id=? then null else backup_id end where owner_id=?", to, to, from);
+        store.write("update cases set backup_id=case when owner_id=? then null else ? end where backup_id=?", to, to, from);
         int clients = store.write("update clients set owner_id=? where owner_id=?", to, from);
         int leads = store.write("update leads set owner_id=? where owner_id=?", to, from);
         int monitors = store.write("update oab_monitors set account_id=? where account_id=?", to, from);

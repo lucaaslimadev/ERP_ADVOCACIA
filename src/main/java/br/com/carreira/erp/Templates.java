@@ -105,7 +105,7 @@ class Templates {
         }
         if (clientId == null) throw bad("Selecione o cliente.");
         Map<String, Object> client = store.row("""
-            select * from clients c where c.id=? and (? or c.owner_id=? or exists(select 1 from cases g where g.client_id=c.id and g.owner_id=?))
+            select * from clients c where c.id=? and (? or c.owner_id=? or exists(select 1 from cases g where g.client_id=c.id and ?=any(array[g.owner_id,g.backup_id])))
             """, clientId, a.is("ADMIN"), a.id(), a.id());
         Map<String, Object> contract = input.contractId() == null ? null
             : store.row("""
