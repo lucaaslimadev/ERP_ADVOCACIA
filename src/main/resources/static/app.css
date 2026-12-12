@@ -300,8 +300,9 @@ dialog[open]::backdrop { animation: fade .18s var(--ease); }
 #dialog-body { padding: var(--s5); display: grid; gap: var(--s4); }
 #dialog-body > .details { padding: 0; }
 #dialog-body .panel { border-radius: var(--r); }
-#dialog-body .form-grid > .actions:last-child { position: sticky; bottom: calc(-1 * var(--s5)); z-index: 2; background: var(--surface);
-  margin: 0 calc(-1 * var(--s5)) calc(-1 * var(--s5)); padding: var(--s3) var(--s5); }
+#dialog-body:has(.form-grid > .actions:last-child) { padding-bottom: 0; }
+#dialog-body .form-grid > .actions:last-child { position: sticky; bottom: 0; z-index: 2; background: var(--surface);
+  margin: 0 calc(-1 * var(--s5)); padding: var(--s3) var(--s5); border-top: 1px solid var(--rule); }
 dialog.wide .form-grid { grid-template-columns: 1fr 1fr; column-gap: var(--s4); }
 dialog.wide .form-grid > :is(p, fieldset, .actions, .form-error, .office-problem, .two-cols, h3, input[type=search], div:not(.two-cols)),
 dialog.wide .form-grid > label:has(textarea, select) { grid-column: 1 / -1; }
@@ -473,10 +474,12 @@ dialog.wide .form-grid .pf-only, dialog.wide .form-grid .pj-only { display: cont
 .chip.more:hover { background: var(--stamp-tint); }
 
 /* Central de avisos */
-.office-feed { display: grid; gap: var(--s2); }
-.office-item { display: grid; gap: .3rem; min-width: 0; overflow-wrap: anywhere; padding: var(--s3) var(--s4); border: 1px solid var(--rule); border-radius: var(--r); }
-.office-item.fresh { background: #fbf8ee; border-color: #e7dcbc; }
-.office-item h3 { font-size: var(--t-md); }
+.office-feed { display: grid; gap: 0; border: 1px solid var(--rule); border-radius: var(--r); background: var(--surface); }
+.office-item { position: relative; display: grid; gap: .25rem; min-width: 0; overflow-wrap: anywhere; padding: var(--s3) var(--s4); border-top: 1px solid var(--rule); }
+.office-item:first-child { border-top: 0; }
+.office-item.fresh::before { content: ""; position: absolute; inset: var(--s3) auto var(--s3) 0; width: 3px; background: var(--stamp); }
+.office-item h3 { font-size: var(--t-md); font-weight: 600; }
+.office-item:not(.fresh) h3 { font-weight: 500; color: var(--text-2); }
 .office-item .actions { margin-top: var(--s1); }
 .office-diff { display: grid; gap: .2rem; font-size: var(--t-sm); color: var(--text-2); }
 .office-push { display: grid; gap: var(--s2); padding-top: var(--s4); border-top: 1px solid var(--rule); }
@@ -616,10 +619,10 @@ dialog.wide .form-grid .pf-only, dialog.wide .form-grid .pj-only { display: cont
   .table-wrap td .actions, .table-wrap td[data-label=""] { display: flex; flex-wrap: wrap; gap: var(--s2); justify-content: flex-start; padding-top: var(--s1); }
   .menu-grid button { font-size: var(--t-md); }
   .portal-bill { grid-template-columns: 1fr; }
-  .auth { grid-template-columns: 1fr; }
+  .auth { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
   .auth-brand { padding: calc(var(--s5) + env(safe-area-inset-top)) var(--s5) var(--s5); gap: var(--s5); }
   .auth-label .cnj dd { font-size: var(--t-xl); }
-  .auth-label > div:nth-child(n+3) { display: none; }
+  .auth-label > div:nth-child(n+2), .auth-brand > p { display: none; }
   .auth-main { place-content: start stretch; padding: var(--s6) var(--s5); }
   .pix { flex-direction: column; }
 }
@@ -647,3 +650,32 @@ td .menu-pop { text-align: left; }
 .side-list li > span { min-width: 0; }
 /* Botões do cabeçalho da tela com a mesma altura do principal */
 .page-title .actions :is(.small-button, summary.button) { min-height: var(--control); padding: 0 .9rem; font-size: var(--t-md); }
+@media (max-width: 760px) {
+  #dialog-body .form-grid > .actions:last-child { padding-bottom: calc(var(--s3) + env(safe-area-inset-bottom)); }
+}
+.side-list.parties li { align-items: flex-start; }
+.side-list.parties li > span { display: grid; gap: .25rem; }
+.side-list.parties .meta { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .45rem; color: var(--text-2); }
+.doc-actions { justify-content: flex-end; }
+/* Etapas (contrato): linha de passos com o atual em destaque */
+.stages { display: flex; flex-wrap: wrap; gap: var(--s1); margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.stages li { counter-increment: step; display: flex; align-items: center; gap: .4rem; padding: .3rem .6rem .3rem .35rem;
+  border: 1px solid var(--rule); border-radius: var(--r-sm); font-size: var(--t-sm); color: var(--text-3); }
+.stages li::before { content: counter(step); display: grid; place-items: center; width: 1.15rem; height: 1.15rem; border-radius: 2px;
+  background: var(--sunken); font: 600 var(--t-xs)/1 var(--font-narrow); }
+.stages li.done { color: var(--text-2); }
+.stages li.done::before { content: "✓"; background: var(--green-tint); color: var(--green-text); }
+.stages li.now { border-color: var(--ink-950); color: var(--text); font-weight: 600; }
+.stages li.now::before { background: var(--ink-950); color: #fff; }
+.dialog-foot { justify-content: flex-end; padding-top: var(--s3); border-top: 1px solid var(--rule); }
+#dialog-body .autuacao { grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); }
+.field-list { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.field-list code { display: inline-block; width: auto; margin: 0; }
+@media (max-width: 760px) {
+  /* Fichas: tudo que vem depois do valor (hora, dia, observação) fica na coluna do valor. */
+  .table-wrap td:not(:first-child):not([data-label=""]) > * { grid-column: 2; }
+  .table-wrap td { row-gap: .1rem; }
+  .autuacao .cnj { grid-column: 1 / -1; }
+  .autuacao .cnj dd { white-space: nowrap; }
+  .palette-foot, .palette-input .kbd { display: none; }
+}

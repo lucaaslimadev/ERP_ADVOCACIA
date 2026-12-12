@@ -214,6 +214,8 @@ function bindForm(form, callback) {
       if (problem.conflict && dialog.open) {
         error.insertAdjacentHTML('beforeend',button('Descartar rascunho e atualizar','conflict-refresh'));
       }
+      // Em formulários longos o erro fica fora da área visível; traz para perto do botão.
+      error.scrollIntoView({block:'nearest'});
     } finally {
       submit.disabled = false;
     }
@@ -636,7 +638,7 @@ function hoursView() {
       <div class="actions">${button('Descartar','timer-discard')}${button('Parar e lançar','timer-stop','','')}</div></div>
       <p class="meta">${e(running.case_title || running.client)} · ${e(running.description)}</p></div>` : '') +
     `<div class="panel period"><label>De<input type="date" id="hours-from" value="${e(String(h.from).slice(0,10))}"></label>
-      <label>Até<input type="date" id="hours-until" value="${e(String(h.until).slice(0,10))}"></label>${button('Filtrar período','hours-period')}
+      <label>Até<input type="date" id="hours-until" value="${e(String(h.until).slice(0,10))}"></label>${button('Filtrar','hours-period','','')}
       ${legal && !h.rate && !role('ADMIN') ? '<p class="meta">Seu valor da hora ainda não foi definido pela administração.</p>' : ''}</div>` +
     `<div class="ledger">${metric('Horas no período',duration(sum(entries,t => t.minutes)))}
       ${metric('Horas faturáveis',duration(sum(billable,t => t.minutes)))}${metric('Valor das horas faturáveis',currency(sum(billable,t => t.amount)))}
@@ -648,7 +650,7 @@ function hoursView() {
       date(t.work_date),e(t.lawyer),detail(t.client,t.case_title || 'Sem processo'),e(t.description),duration(t.minutes),
       t.billable ? currency(t.amount) + `<div class="meta">${t.invoice_id ? 'Faturado' : 'A faturar'}</div>` : tag('Não faturável'),
       !t.invoice_id && legal && (role('ADMIN') || t.account_id === state.session.id) ?
-        `<div class="actions">${button('Editar','hours-edit',t.id)}${button('Remover','hours-remove',t.id)}</div>` : ''
+        rowActions(button('Editar','hours-edit',t.id),button('Remover','hours-remove',t.id)) : ''
     ]),'Nenhuma hora lançada no período.')) +
     panel('Resumo por advogado',table(['Advogado','Horas:num','Faturáveis:num','Valor faturável:num'],byLawyer.map(g => [
       e(g.name),duration(g.minutes),duration(g.billable),currency(g.amount)]),'Sem lançamentos no período.'));
@@ -673,10 +675,11 @@ function hoursForm(t = {}, caseId = '') {
 
 const pending = tasks => tasks.filter(task => !task.completed_at);
 const hour = t => t.due_time ? String(t.due_time).slice(0,5) : '';
-function taskTable(tasks) {
-  return table(['Compromisso','Processo','Data','Situação',''], tasks.map(t => [
+function taskTable(tasks, inCase = false) {
+  // Dentro da ficha do processo a coluna Processo só repetiria o título da página.
+  return table(['Compromisso',...(inCase ? [] : ['Processo']),'Data','Situação',''], tasks.map(t => [
     button(t.title,'task-open',t.id,'table-link') + `<div class="meta">${kindTag(t)}${t.location ? ' ' + e(t.location) : ''}</div>`,
-    e(t.case_title || state.currentCase?.case.title),
+    ...(inCase ? [] : [e(t.case_title || state.currentCase?.case.title)]),
     date(t.due_on) + `<div class="meta">${[hour(t), t.completed_at ? '' : relative(t.due_on)].filter(Boolean).join(' · ')}</div>`,
     t.completed_at ? tag('Concluído','good') + (t.completed_by_name ? `<div class="meta">por ${e(t.completed_by_name)}</div>` : '')
       : t.due_on < today() ? tag('Vencido','bad') : tag('Pendente'),
@@ -863,15 +866,16 @@ const views = {
       button('Nova oportunidade','lead-new','','')) +
       panel('Oportunidades',table(['Nome','Origem','Responsável','Retorno','Situação'],state.work.leads.map(l => [
         button(l.name,'open-lead',l.id,'table-link') + `<div class="meta">${e(l.email)}</div>`,
-        detail(l.source,l.requested_service),e(l.owner || 'Sem responsável'),date(l.next_contact_on || l.intake_due),
+        e(l.source) + (l.requested_service ? `<div class="meta">${e(l.requested_service)}</div>` : ''),e(l.owner || 'Sem responsável'),date(l.next_contact_on || l.intake_due),
         tag(l.status,l.converted_at ? 'good' : '')
       ]), 'Nenhuma oportunidade disponível.'));
   },
   support() {
     return titled('Atendimentos do portal','Solicitações enviadas por clientes autenticados.') +
-      panel('Solicitações',table(['Assunto','Cliente','Entrada','Prazo de triagem','Situação',''],state.work.support.map(r => [
-        e(r.subject),e(r.client),date(r.created_at),date(r.intake_due),tag(r.status),
-        button('Abrir solicitação','support',r.id),
+      panel('Solicitações',table(['Assunto','Cliente','Entrada','Prazo de triagem','Situação'],state.work.support.map(r => [
+        button(r.subject,'support',r.id,'table-link'),e(r.client),date(r.created_at),
+        r.intake_due && !['Respondida','Encerrada'].includes(r.status) ? when(r.intake_due) : date(r.intake_due),
+        tag(r.status,{Recebida:'warn','Em atendimento':'info',Respondida:'good'}[r.status] || '')
       ]),'Nenhuma solicitação disponível.'));
   },
   team() {
@@ -929,7 +933,7 @@ const views = {
         ${field('Portal do cliente', tag(c.shared ? 'Visível' : 'Privado', c.shared ? 'good' : ''))}
       </dl></div>
       <div class="record-grid"><div>
-      ${panel('Compromissos',taskTable(data.tasks),button('Novo compromisso','task',c.id),open.length ? open.length + ' em aberto' : '')}
+      ${panel('Compromissos',taskTable(data.tasks,true),button('Novo compromisso','task',c.id),open.length ? open.length + ' em aberto' : '')}
       ${panel('Andamentos',data.updates.length ? `<ul class="timeline">${data.updates.map(u => `<li>
         <div class="actions"><span class="meta">${date(u.created_at)}</span>${tag(u.shared ? 'Compartilhado no portal' : 'Interno', u.shared ? 'good' : '')}</div>
         <p class="preline">${e(u.description)}</p></li>`).join('')}</ul>` : empty('Nenhum andamento registrado. Use "Registrar andamento" para anotar o que aconteceu no processo.'),
@@ -942,9 +946,11 @@ const views = {
       ${movementsPanel(c, data.movements)}
       </div><div>
       ${panel('Anotações internas',`<div class="details"><p class="preline">${e(c.notes || 'Sem anotações internas.')}</p></div>`,button('Editar','case-edit',c.id))}
-      ${panel('Partes',table(['Nome','Participação','Advogado',''],data.parties.map(p => [
-        detail(p.name, formatDocument(p.document)),tag(p.kind,p.kind === 'Parte contrária' ? 'warn' : ''),e(p.lawyer || '—'),
-        button('Remover','party-remove',p.id)]),'Cadastre a parte contrária para o controle de conflito de interesses.'),
+      ${panel('Partes',data.parties.length ? `<ul class="side-list parties">${data.parties.map(p => `<li><span>
+        <strong>${e(p.name)}</strong><span class="meta">${tag(p.kind,p.kind === 'Parte contrária' ? 'warn' : '')}
+        ${[e(formatDocument(p.document)), p.lawyer && 'Adv. ' + e(p.lawyer)].filter(Boolean).join(' · ')}</span></span>
+        ${button('Remover','party-remove',p.id,'small-button secondary')}</li>`).join('')}</ul>`
+        : empty('Cadastre a parte contrária para o controle de conflito de interesses.'),
         button('Adicionar parte','party-new',c.id),data.parties.length || '')}
       ${state.caseSignatures?.length ? panel('Assinaturas eletrônicas',signatureTable(state.caseSignatures)) : ''}
       </div></div>`;
@@ -1055,9 +1061,15 @@ function documentDialog(result) {
       ${e(result.missing.join(', '))}. Complete o cadastro ou ajuste o texto abaixo.</p></div>` : ''}
     <p class="muted">Revise o texto antes de usar. Você pode editar aqui mesmo.</p>
     <label>Texto do documento<textarea class="document-text" name="text">${e(result.text)}</textarea></label>
-    <div class="actions">${button('Imprimir / salvar PDF','doc-print','','')}${button('Baixar Word','doc-word')}
-      ${result.caseId && !result.contractId ? button('Salvar no processo','doc-save',result.caseId) + button('Salvar como PDF no processo','doc-pdf',result.caseId) : ''}
-      ${(result.caseId || result.contractId) && state.integrations?.zapsign?.configured ? button('Enviar para assinatura eletrônica','doc-esign','','') : ''}</div>
+    <div class="actions doc-actions">${(() => {
+      // Uma ação principal: guardar no processo quando há processo; senão, imprimir.
+      const inCase = result.caseId && !result.contractId;
+      const esign = (result.caseId || result.contractId) && state.integrations?.zapsign?.configured;
+      return button('Baixar Word','doc-word','','secondary')
+        + (inCase ? button('Imprimir / salvar PDF','doc-print','','secondary') + button('Salvar texto no processo','doc-save',result.caseId,'secondary') : '')
+        + (esign ? button('Enviar para assinatura eletrônica','doc-esign','','secondary') : '')
+        + (inCase ? button('Salvar como PDF no processo','doc-pdf',result.caseId,'') : button('Imprimir / salvar PDF','doc-print','',''));
+    })()}</div>
     ${(result.caseId || result.contractId) && !state.integrations?.zapsign?.configured ? '<p class="meta">Assinatura eletrônica pelo celular: peça ao suporte para conectar a conta da ZapSign.</p>' : ''}</div>`);
   state.generated = result;
 }
@@ -1070,14 +1082,14 @@ function templatesView() {
   return titled('Modelos de documentos','Procurações, contratos e declarações preenchidos com os dados do cadastro.',
       role('ADMIN') ? button('Novo modelo','template-edit','','') : '') +
     panel('Modelos',table(['Modelo','Atualizado em',''],templates.map(t => [
-      e(t.name),date(t.updated_at),role('ADMIN') ? `<div class="actions">${button('Editar','template-edit',t.id)}
-        ${button('Remover','template-remove',t.id)}</div>` : ''])),'') +
+      role('ADMIN') ? button(t.name,'template-edit',t.id,'table-link') : e(t.name),date(t.updated_at),
+      role('ADMIN') ? rowActions(button('Editar','template-edit',t.id),button('Remover','template-remove',t.id)) : ''])),'') +
     panel('Dados do escritório (usados nos documentos)',`<dl class="facts details">${[['Nome',office.name],['CNPJ',office.document],
       ['Endereço',office.address],['Cidade',[office.city,office.state].filter(Boolean).join('/')],['E-mail',office.email],['Telefone',office.phone]]
       .map(([k,v]) => `<dt>${e(k)}</dt><dd>${e(v || '—')}</dd>`).join('')}</dl>`,
       role('ADMIN') ? button('Editar dados','office-edit') : '') +
     panel('Campos disponíveis',`<p class="muted">Use no texto do modelo entre chaves duplas. A OAB do advogado vem do cadastro
-      de OABs monitoradas (menu Intimações).</p><div class="details actions">${fields.map(f => `<code>{{${e(f)}}}</code>`).join(' ')}</div>`);
+      de OABs monitoradas (menu Intimações).</p><div class="details field-list">${fields.map(f => `<code>{{${e(f)}}}</code>`).join('')}</div>`);
 }
 
 function emailsPanel(emails, box) {
@@ -1128,8 +1140,8 @@ function noticeDialog(id) {
   const info = `<div class="details">
     <div class="actions">${noticeStatus(n)}${n.case_id ? button('Abrir processo','open-case',n.case_id) : ''}
       ${n.link ? `<a class="button secondary small-button" href="${e(n.link)}" target="_blank" rel="noopener noreferrer">Abrir diário</a>` : ''}</div>
-    <p><strong>${e([n.court,n.organ].filter(Boolean).join(' · '))}</strong><br>
-      <span class="meta">${e([n.notice_type,n.class_name].filter(Boolean).join(' · '))}</span></p>
+    ${n.court || n.organ || n.notice_type || n.class_name ? `<p><strong>${e([n.court,n.organ].filter(Boolean).join(' · '))}</strong><br>
+      <span class="meta">${e([n.notice_type,n.class_name].filter(Boolean).join(' · '))}</span></p>` : ''}
     <p>Disponibilizada em ${date(n.made_available_on)} · Publicada em ${date(n.published_on)} ·
       <strong>Prazo começa em ${date(n.term_starts_on)}</strong></p>
     ${n.parties ? `<p class="meta">Partes: ${e(n.parties)}</p>` : ''}
@@ -1149,7 +1161,7 @@ function noticeDialog(id) {
     modal(n.cnj, info + `<form class="form-grid"><h3>Vincular a um processo do ERP</h3>
       <p class="muted">Se o processo ainda não está cadastrado, cadastre-o com este número CNJ: a intimação é vinculada automaticamente.</p>
       ${select('caseId','Processo',options)}<p class="form-error" role="alert"></p>
-      <div class="actions"><button type="submit">Vincular ao processo</button>${button('Descartar intimação','notice-discard',id)}</div></form>`);
+      <div class="actions">${button('Descartar intimação','notice-discard',id,'secondary')}<button type="submit">Vincular ao processo</button></div></form>`);
     bindForm(content.querySelector('form'), async data => {
       await post(`/api/intimacoes/${id}/vinculo`,{caseId:Number(data.get('caseId'))},'PUT');
       await refresh();
@@ -1172,8 +1184,8 @@ function noticeDialog(id) {
     ${input('title','Descrição do prazo',{optional:true,extra:'placeholder="Ex.: Contestação, manifestação sobre laudo…"'})}
     ${textarea('notes','Observações internas')}
     <p class="form-error" role="alert"></p>
-    <div class="actions"><button type="submit">Lançar prazo na agenda</button>
-      ${button('Ciente, sem prazo','notice-aware',id)}${button('Descartar','notice-discard',id)}</div></form>`);
+    <div class="actions">${button('Descartar','notice-discard',id,'secondary')}${button('Ciente, sem prazo','notice-aware',id,'secondary')}
+      <button type="submit">Lançar prazo na agenda</button></div></form>`);
   const form = content.querySelector('form');
   const preview = form.querySelector('.deadline-preview');
   const update = async () => {
@@ -1235,7 +1247,7 @@ function renderPortal(data) {
       const updates = data.updates.filter(u => u.case_id === c.id);
       const docs = data.documents.filter(d => d.case_id === c.id);
       return `<details class="portal-case"><summary>${e(c.title)} ${tag(c.status,c.status === 'Encerrado' ? 'good' : '')}</summary><div class="details">
-        <div class="actions">${tag(c.status)}<span class="meta">${e(c.cnj || c.area)}</span></div>
+        <p class="meta">${e(c.cnj ? 'Processo nº ' + c.cnj : c.area)}</p>
         <h3>Andamentos compartilhados</h3>
         ${updates.length ? updates.map(u => `<div><span class="meta">${date(u.created_at)}</span>
           <p class="preline">${e(u.description)}</p></div>`).join('') : '<p class="muted">Nenhum andamento disponível.</p>'}
@@ -1485,8 +1497,8 @@ function officeItem(item,history) {
   }).join('');
   const fresh = !history && !item.read_at;
   return `<article class="office-item ${fresh ? 'fresh' : ''}">
-    <div class="meta">${fresh ? '<strong>Não lido · </strong>' : ''}${e(item.actor || 'Sistema')} · ${e(new Date(item.created_at).toLocaleString('pt-BR'))}</div>
-    ${item.reminder_day && fresh ? tag('Vencimento ou audiência','warn') : ''}<h3>${e(item.message)}</h3>${item.case_title ? `<p>${e(item.case_title)}</p>` : ''}
+    <div class="meta">${item.reminder_day && fresh ? tag('Lembrete','warn') + ' ' : ''}${fresh ? '<strong>Não lido</strong> · ' : ''}${e(item.actor || 'Sistema')} · ${e(new Date(item.created_at).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}))}</div>
+    <h3>${e(item.message)}</h3>${item.case_title ? `<p class="meta">${e(item.case_title)}</p>` : ''}
     ${details ? `<div class="office-diff">${details}</div>` : ''}
     ${history ? '' : `<div class="actions">${button(item.case_id ? 'Abrir processo' : item.invoice_id ? 'Abrir parcela' :
       item.contract_id ? 'Abrir contrato' : 'Ver intimações','inbox-open',item.id)}
@@ -2016,18 +2028,27 @@ const actions = {
     const choice = state.work.contracts.find(c => c.id === id) || state.selectedContract;
     const signatures = await api('/api/assinaturas?contractId=' + id).catch(() => []);
     const esign = state.integrations?.zapsign?.configured && role('ADMIN') && ['Rascunho','Aguardando assinatura'].includes(choice.status)
-      && !signatures.some(r => r.status === 'Enviado') ? button('Enviar para assinatura eletrônica','esign-contract',id,'') : '';
+      && !signatures.some(r => r.status === 'Enviado') ? button('Enviar para assinatura eletrônica','esign-contract',id,'secondary') : '';
     const action = choice.status === 'Rascunho' ? button('Marcar para assinatura','contract-send',id,'') :
       choice.status === 'Aguardando assinatura' ? button('Registrar assinatura externa','contract-sign',id,'') :
       choice.status === 'Assinado' && role('ADMIN') ? button('Aprovar e gerar parcelas','contract-activate',id,'') :
-      choice.status === 'Ativo' && role('ADMIN') ? button(choice.portal_visible ? 'Retirar do portal' : 'Liberar no portal','contract-publish',id) : '';
-    const charges = choice.status === 'Ativo' && state.integrations?.asaas?.configured ? button('Gerar boletos e Pix das parcelas','contract-charges',id) : '';
-    modal(choice.description,`<div class="details"><p>${e(choice.client)} · ${currency(choice.total)}</p>
-      <div class="actions">${tag(choice.status)}${action}${charges}</div>
-      ${esign ? `<div class="actions">${esign}</div>` : ''}
-      ${choice.signed_on ? `<p>Assinatura registrada em ${date(choice.signed_on)}.</p><p>${e(choice.signature_reference)}</p>` : ''}
-      ${choice.has_signed_pdf ? `<a class="button secondary small-button" href="${route('/api/contracts/' + id + '/contrato-assinado')}">Baixar contrato assinado (PDF)</a>` : ''}
-      </div>${signatures.length ? panel('Assinatura eletrônica',signatureTable(signatures)) : ''}`);
+      choice.status === 'Ativo' && role('ADMIN') ? button(choice.portal_visible ? 'Retirar do portal' : 'Liberar no portal','contract-publish',id,'') : '';
+    const charges = choice.status === 'Ativo' && state.integrations?.asaas?.configured ? button('Gerar boletos e Pix das parcelas','contract-charges',id,'secondary') : '';
+    // Etapas do contrato em linha: o que já passou, onde está e o que falta.
+    const steps = ['Rascunho','Aguardando assinatura','Assinado','Ativo'];
+    const at = steps.indexOf(choice.status);
+    const field = (label, value, cls = '') => `<div class="${cls}"><dt>${e(label)}</dt><dd>${value}</dd></div>`;
+    const tone = choice.status === 'Ativo' ? 'good' : choice.status === 'Assinado' ? 'info' : at >= 0 ? 'warn' : '';
+    modal(choice.description,`<dl class="autuacao">
+        ${field('Cliente', e(choice.client))}${field('Valor total', currency(choice.total))}
+        ${field('Situação', tag(choice.status, tone))}
+        ${field('Assinatura', choice.signed_on ? date(choice.signed_on) + (choice.signature_reference ? `<div class="meta">${e(choice.signature_reference)}</div>` : '') : '—')}
+      </dl>
+      ${at >= 0 ? `<ol class="stages">${steps.map((step, i) => `<li class="${i < at ? 'done' : i === at ? 'now' : ''}"${i === at ? ' aria-current="step"' : ''}>${e(step)}</li>`).join('')}</ol>` : ''}
+      ${signatures.length ? panel('Assinatura eletrônica',signatureTable(signatures)) : ''}
+      ${action || charges || esign || choice.has_signed_pdf ? `<div class="actions dialog-foot">
+        ${choice.has_signed_pdf ? `<a class="button secondary" href="${route('/api/contracts/' + id + '/contrato-assinado')}">Baixar contrato assinado (PDF)</a>` : ''}
+        ${charges}${esign}${action}</div>` : ''}`);
   },
   'contract-send': id => formDialog('Marcar contrato para assinatura','<p>Registre aqui a etapa. A assinatura é realizada fora do ERP.</p>',
     () => post('/api/contracts/' + id + '/send',{},'PUT'),'Confirmar etapa'),
@@ -2188,7 +2209,7 @@ const actions = {
     }),
   'totp-on': async () => {
     const setup = await post('/api/conta/2fa/inicio',{});
-    formDialog('Ativar verificação em duas etapas',`<ol class="steps">
+    formDialog('Ativar verificação em duas etapas',`<ol class="stages">
       <li>Instale no celular um aplicativo autenticador (Google Authenticator, Microsoft Authenticator ou Authy).</li>
       <li>No aplicativo, toque em adicionar conta e leia o QR code:</li></ol>
       <img class="qr" src="${setup.qr}" alt="QR code para o aplicativo autenticador">
@@ -2324,6 +2345,16 @@ const actions = {
       + checkbox('published','Publicar no feed do site',Boolean(article.published_at)),
       (data, values) => post('/api/editorial/articles' + (id ? '/' + id : ''),
         {...values,published:data.has('published')},id ? 'PUT' : 'POST'));
+    // Endereço sugerido a partir do título enquanto a pessoa não edita o campo à mão.
+    const form = content.querySelector('form');
+    if (!article.slug) {
+      let touched = false;
+      form.slug.addEventListener('input', () => { touched = true; });
+      form.title.addEventListener('input', () => {
+        if (!touched) form.slug.value = form.title.value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+          .replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,80).replace(/-+$/,'');
+      });
+    }
   },
   install: async () => {
     if (installPrompt) {
