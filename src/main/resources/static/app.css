@@ -85,7 +85,7 @@ td strong,.table-link { font-weight: 700; }
 .tag.bad { background: #f7e8e7; color: var(--red); }
 .tag.warn { background: #f5eedf; color: #765520; }
 label { display: grid; gap: .3rem; font-size: .87rem; font-weight: 650; }
-input,select,textarea { min-width: 0; width: 100%; border: 1px solid #c4cdd5; border-radius: 6px; min-height: 2.75rem; padding: .56rem .68rem; color: var(--ink); background: white; }
+input,select,textarea { min-width: 0; width: 100%; border: 1px solid #7d8a97; border-radius: 6px; min-height: 2.75rem; padding: .56rem .68rem; color: var(--ink); background: white; }
 input[type=checkbox] { width: 1.14rem; min-height: 1.14rem; margin: 0; }
 label.check { display: flex; align-items: center; gap: .5rem; }
 textarea { min-height: 7rem; resize: vertical; }
