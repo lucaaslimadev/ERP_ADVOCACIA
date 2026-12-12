@@ -24,6 +24,13 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    # /api/health consulta o banco: "unhealthy" quando o app ou a conexão caem (auditoria D8).
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8080/rp-juridico/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 120s
     environment:
       DATABASE_URL: jdbc:postgresql://db:5432/carreira
       DATABASE_USER: carreira
