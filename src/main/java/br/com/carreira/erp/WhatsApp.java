@@ -143,16 +143,21 @@ class WhatsApp {
         }
     }
 
-    /** Lembretes diários: audiência no dia seguinte e parcela que vence em 3 dias ou hoje. */
-    @Scheduled(cron = "${WHATSAPP_LEMBRETES_CRON:0 0 8 * * *}", zone = "America/Sao_Paulo")
+    /**
+     * Lembretes: audiência no dia seguinte e parcela nos 3 dias antes do vencimento e no dia. Roda de hora em hora
+     * no horário comercial e cada lembrete sai uma vez só (chave por etapa). Assim, se o app estava fora às 8h,
+     * o lembrete sai na execução seguinte em vez de se perder (auditoria F8).
+     */
+    @Scheduled(cron = "${WHATSAPP_LEMBRETES_CRON:0 0 8-18 * * *}", zone = "America/Sao_Paulo")
     void reminders() {
         if (!configured()) return;
         LocalDate today = Notices.today();
         for (Map<String, Object> t : store.rows("""
                 select t.id,t.due_on,t.due_time,t.location,c.title,p.id as client_id,p.name,p.phone from tasks t
                 join cases c on c.id=t.case_id join clients p on p.id=c.client_id
-                where t.kind='Audiência' and t.completed_at is null and t.due_on=?::date + 1 and p.whatsapp_optin
-                """, today)) {
+                where t.kind='Audiência' and t.completed_at is null and t.due_on between ?::date and ?::date + 1 and p.whatsapp_optin
+                  and (t.due_on > ?::date or t.due_time is null or t.due_time > (now() at time zone 'America/Sao_Paulo')::time)
+                """, today, today, today)) {
             String time = t.get("due_time") == null ? "horário a confirmar" : String.valueOf(t.get("due_time")).substring(0, 5);
             queue(id(t.get("client_id")), t.get("phone"), hearingTemplate,
                 List.of(first(t.get("name")), DAY.format(date(t.get("due_on"))), time,
@@ -161,12 +166,13 @@ class WhatsApp {
         }
         for (Map<String, Object> i : store.rows("""
                 select b.id,b.amount-b.paid as balance,b.due_on,b.payment_url,p.id as client_id,p.name,p.phone from invoice_balances b
-                join clients p on p.id=b.client_id where b.amount > b.paid and p.whatsapp_optin and b.due_on in (?::date, ?::date + 3)
+                join clients p on p.id=b.client_id where b.amount > b.paid and p.whatsapp_optin and b.due_on between ?::date and ?::date + 3
                 """, today, today)) {
+            String stage = date(i.get("due_on")).isEqual(today) ? "dia" : "antes";
             String link = i.get("payment_url") == null ? portalUrl : i.get("payment_url").toString();
             queue(id(i.get("client_id")), i.get("phone"), invoiceTemplate,
                 List.of(first(i.get("name")), money((BigDecimal) i.get("balance")), DAY.format(date(i.get("due_on"))), link),
-                "Lembrete de parcela de " + money((BigDecimal) i.get("balance")), "parc-" + i.get("id") + "-" + today);
+                "Lembrete de parcela de " + money((BigDecimal) i.get("balance")), "parc-" + i.get("id") + "-" + i.get("due_on") + "-" + stage);
         }
     }
 
