@@ -30,13 +30,20 @@ const iconPaths = {
   money: '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6.5 9.5v5m11-5v5"/>',
   contract: '<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8Z"/><path d="M14 3v5h5M8.5 16.5c1-1.5 2-2.5 2.5-1s1 1.5 2 .5 1.5-.5 2.5 0"/>',
   userPlus: '<circle cx="10" cy="8" r="3.5"/><path d="M3 20v-1a6 6 0 0 1 6-6h2c1.2 0 2.3.3 3.2.9M18 14v6m-3-3h6"/>',
-  external: '<path d="M14 4h6v6m0-6-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>'
+  external: '<path d="M14 4h6v6m0-6-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  close: '<path d="m6 6 12 12M18 6 6 18"/>',
+  back: '<path d="M15 18l-6-6 6-6"/>',
+  next: '<path d="m9 18 6-6-6-6"/>',
+  dots: '<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>',
+  enter: '<path d="M20 5v7a3 3 0 0 1-3 3H5m4-4-4 4 4 4"/>',
+  check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>'
 };
 const icon = (name, size = 20) =>
   `<svg class="icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${iconPaths[name] || ''}</svg>`;
 const ibutton = (name, text, action, cls = '') =>
   `<button type="button" class="${cls}" data-action="${action}" data-id="">${icon(name, 18)}<span>${e(text)}</span></button>`;
-const logo = `<img class="brand" src="${route('/logo.png')}" alt="Danilo Carreira Advogados">`;
+const logo = `<span class="lockup"><img src="${route('/mark.png')}" alt="" width="139" height="160"><span>Danilo Carreira<small>Advogados</small></span></span>`;
 const areas = ['Criminal', 'Civil', 'Trabalhista', 'Previdenciário', 'Imobiliário', 'Outro'];
 const roles = {ADMIN:'Administração', JURIDICO:'Jurídico', FINANCEIRO:'Financeiro', EDITOR:'Editorial', CLIENTE:'Cliente'};
 const money = new Intl.NumberFormat('pt-BR', {style:'currency', currency:'BRL'});
@@ -51,17 +58,44 @@ const role = (...allowed) => allowed.includes(state.session.role);
 const button = (text, action, id = '', cls = 'secondary small-button') =>
   `<button type="button" class="${cls}" data-action="${action}" data-id="${id}">${e(text)}</button>`;
 const tag = (text, style = '') => `<span class="tag ${style}">${e(text)}</span>`;
-const titled = (title, text, action = '') => `<div class="page-title"><div><h1>${e(title)}</h1>
-  ${text ? `<p class="muted">${e(text)}</p>` : ''}</div><div class="actions">${action}</div></div>`;
+const titled = (title, text, action = '', crumb = '') => `<div class="page-title"><div>${crumb}<h1>${e(title)}</h1>
+  ${text ? `<p>${e(text)}</p>` : ''}</div><div class="actions">${action}</div></div>`;
 const empty = text => `<p class="empty">${e(text)}</p>`;
-const panel = (title, html, action = '') => `<section class="panel"><div class="section-head">
-  <h2>${e(title)}</h2>${action}</div>${html}</section>`;
-const table = (columns, rows, message = 'Nenhum registro encontrado.') => rows.length
-  ? `<div class="table-wrap"><table><thead><tr>${columns.map(label => `<th scope="col">${label ? e(label) : '<span class="sr-only">Ações</span>'}</th>`).join('')}</tr></thead>
-     <tbody>${rows.map(row => `<tr>${row.map((cell,i) => `<td data-label="${e(columns[i] || '')}">${cell}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
-  : empty(message);
+const panel = (title, html, action = '', count = '') => `<section class="panel"><div class="section-head">
+  <h2>${e(title)}${count !== '' ? ` <span class="count">${e(count)}</span>` : ''}</h2>${action ? `<div class="actions">${action}</div>` : ''}</div>${html}</section>`;
+// Coluna terminada em ':num' alinha à direita com numerais tabulares (valores, horas).
+const table = (columns, rows, message = 'Nenhum registro encontrado.') => {
+  if (!rows.length) return empty(message);
+  const cols = columns.map(c => { const [label, kind] = String(c ?? '').split(':'); return {label, cls:kind === 'num' ? ' class="num"' : ''}; });
+  return `<div class="table-wrap"><table><thead><tr>${cols.map(c => `<th scope="col"${c.cls}>${c.label ? e(c.label) : '<span class="sr-only">Ações</span>'}</th>`).join('')}</tr></thead>
+     <tbody>${rows.map(row => `<tr>${row.map((cell,i) => `<td data-label="${e(cols[i]?.label || '')}"${cols[i]?.cls || ''}>${cell}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+};
+const rowActions = (...items) => {
+  const list = items.filter(Boolean);
+  if (list.length <= 1) return `<div class="actions">${list.join('')}</div>`;
+  return `<div class="actions">${list[0]}<details class="menu"><summary class="button secondary small-button" aria-label="Mais ações">${icon('dots',16)}</summary>
+    <div class="menu-pop">${list.slice(1).join('')}</div></details></div>`;
+};
 const detail = (main, info) => `<strong>${e(main)}</strong><div class="meta">${e(info)}</div>`;
-const metric = (label, value) => `<div class="metric"><span class="meta">${e(label)}</span><strong>${e(value)}</strong></div>`;
+// Campo da faixa-etiqueta. Com destino, vira atalho para o módulo.
+const count = new Intl.NumberFormat('pt-BR');
+const metric = (label, raw, target = '', tone = '') => (value => target
+  ? `<button type="button" class="ledger-cell ${tone}" data-action="nav" data-id="${target}"><span>${e(label)}</span><strong>${e(value)}</strong></button>`
+  : `<div class="ledger-cell ${tone}"><span>${e(label)}</span><strong>${e(value)}</strong></div>`)(typeof raw === 'number' ? count.format(raw) : raw ?? '—');
+// Data relativa ("hoje", "amanhã", "há 3 dias") para quem lê prazo, não calendário.
+const weekday = new Intl.DateTimeFormat('pt-BR',{weekday:'short',timeZone:'UTC'});
+const daysFrom = value => Math.round((Date.parse(String(value).slice(0,10)) - Date.parse(today())) / 864e5);
+const relative = value => {
+  if (!value) return '';
+  const d = daysFrom(value);
+  if (d === 0) return 'hoje';
+  if (d === 1) return 'amanhã';
+  if (d === -1) return 'ontem';
+  if (d < 0) return `há ${-d} dias`;
+  if (d < 7) return weekday.format(new Date(String(value).slice(0,10) + 'T12:00:00Z')).replace('.','');
+  return `em ${d} dias`;
+};
+const when = value => `${date(value)}${value ? `<div class="meta">${relative(value)}</div>` : ''}`;
 const download = id => `<a class="button secondary small-button" href="${route('/api/documents/')}${id}/download">Baixar</a>`;
 const dueStatus = invoice => {
   if (Number(invoice.paid) >= Number(invoice.amount)) return tag('Quitada', 'good');
@@ -69,16 +103,25 @@ const dueStatus = invoice => {
   return Number(invoice.paid) > 0 ? tag('Parcial', 'warn') : tag('A vencer');
 };
 
+let inFlight = 0;
+const busy = delta => {
+  inFlight = Math.max(0, inFlight + delta);
+  document.documentElement.toggleAttribute('data-busy', inFlight > 0);
+};
 async function api(path, options = {}) {
   const headers = new Headers(options.headers);
   if (options.method && options.method !== 'GET') headers.set('X-XSRF-TOKEN', state.session.csrf);
   if (options.body && typeof options.body === 'string') headers.set('Content-Type', 'application/json');
   let response;
+  const quiet = path.endsWith('/summary');
+  if (!quiet) busy(1);
   try {
     response = await fetch(route(path), {...options, headers, cache:'no-store'});
   } catch {
     // "Failed to fetch" cru, em inglês, derrubava a tela (auditoria C-05).
     throw new Error('Não foi possível conectar ao servidor. Verifique a internet e tente de novo.');
+  } finally {
+    if (!quiet) busy(-1);
   }
   if (response.status >= 500 && response.status !== 502 && response.status !== 503) {
     const error = await response.json().catch(() => ({}));
@@ -133,6 +176,7 @@ const caseOptions = () => state.options.cases.map(c => [c.id, c.title + (c.cnj ?
 function modal(title, html) {
   document.querySelector('#dialog-title').textContent = title;
   content.innerHTML = html;
+  dialog.classList.toggle('wide', content.querySelectorAll('form label').length > 7);
   for (const field of content.querySelectorAll('select')) {
     if (field.options.length < 30) continue;
     const choices = Array.from(field.options);
@@ -219,19 +263,29 @@ async function init() {
   }
 }
 
+// Painel de marca da entrada: a etiqueta de autuação do escritório, com as tarjas de situação.
+function authBrand(title, text) {
+  return `<section class="auth-brand">${logo}<div class="auth-label-wrap">
+    <div class="auth-tarjas" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+    <dl class="auth-label"><div class="cnj"><dt>Ambiente</dt><dd><h1>${e(title)}</h1></dd></div>
+      <div><dt>Escritório</dt><dd>Danilo Carreira Advogados</dd></div>
+      <div><dt>Comarca</dt><dd>Botucatu · SP</dd></div></dl></div>
+    <p>${e(text)}</p></section>`;
+}
+
 function login(prefill = '', activate = Boolean(invite)) {
   const activation = portal && activate && invite;
   const entry = portal ? 'Área do cliente' : editorial ? 'Painel editorial' : 'Gestão do escritório';
-  app.innerHTML = `<main class="auth"><section class="auth-brand">${logo}<div>
-    <h1>${entry}</h1><p>${portal ? 'Processos, documentos e pagamentos em um só lugar.' :
-      'Danilo Carreira Advogados · Botucatu, SP'}</p></div></section>
+  app.innerHTML = `<main class="auth">${authBrand(entry, portal ? 'Processos, documentos e pagamentos em um só lugar.' :
+      editorial ? 'Artigos e conteúdo institucional do site.' : 'Prazos, processos, clientes e financeiro do escritório.')}
     <section class="auth-main"><div class="auth-form"><h2>${activation ? 'Ative seu acesso' : 'Entre na sua conta'}</h2>
     <form>${activation ? '<p class="muted">Crie uma senha com pelo menos 12 caracteres.</p>' :
       input('username',portal ? 'E-mail' : 'Usuário ou e-mail',
         {type:portal ? 'email' : 'text',value:prefill,extra:'autocomplete="username" autocapitalize="none"'})}
     ${input('password','Senha',{type:'password',extra:activation ? 'minlength="12" autocomplete="new-password"' : 'autocomplete="current-password"'})}
     <p class="form-error" role="alert"></p><button class="gold" type="submit">${activation ? 'Ativar acesso' : 'Entrar'}</button></form>
-    <a class="nav-link" href="${route(portal ? '/' : '/portal/')}">${portal ? 'Acesso da equipe' : 'Área do cliente'}</a></div></section></main>`;
+    <div class="switch"><span class="meta">${portal ? 'Faz parte da equipe?' : 'É cliente do escritório?'}</span>
+    <a class="nav-link" href="${route(portal ? '/' : '/portal/')}">${portal ? 'Acesso da equipe' : 'Área do cliente'}</a></div></div></section></main>`;
   bindForm(app.querySelector('form'), async data => {
     if (activation) {
       const result = await post('/api/activate', {token:invite, password:data.get('password')});
@@ -254,7 +308,7 @@ function login(prefill = '', activate = Boolean(invite)) {
     location.reload();
   });
   if (!activation) {
-    app.querySelector('.auth-form').insertAdjacentHTML('beforeend','<button type="button" class="link-button" data-action="forgot">Esqueci minha senha</button>');
+    app.querySelector('.auth-form form').insertAdjacentHTML('beforeend','<button type="button" class="link-button" data-action="forgot">Esqueci minha senha</button>');
   }
 }
 
@@ -270,8 +324,7 @@ function forgotPassword() {
 }
 
 function resetPassword() {
-  app.innerHTML = `<main class="auth"><section class="auth-brand">${logo}<div><h1>Nova senha</h1>
-    <p>Danilo Carreira Advogados · Botucatu, SP</p></div></section>
+  app.innerHTML = `<main class="auth">${authBrand('Nova senha','O link vale por 1 hora e só pode ser usado uma vez.')}
     <section class="auth-main"><div class="auth-form"><h2>Crie sua nova senha</h2><form>
     <p class="muted">Use pelo menos 12 caracteres. Uma frase fácil de lembrar funciona bem.</p>
     ${input('password','Nova senha',{type:'password',extra:'minlength="12" autocomplete="new-password"'})}
@@ -334,7 +387,7 @@ function listTools() {
     <label>${labels[key]}<input type="search" maxlength="150" name="q" value="${e(f.q || '')}"></label>
     ${key === 'invoices' ? input('due','Vencimento até',{type:'date',optional:true,value:f.due || ''}) : ''}
     ${['invoices','tasks'].includes(key) ? checkbox('pending','Só pendentes',f.pending) : ''}
-    <button type="submit">Filtrar</button>${button('Limpar','list-clear')}
+    <button type="submit">Filtrar</button>${button('Limpar','list-clear','','secondary')}
     </form><div class="actions">${page > 1 ? button('Anterior','list-page',page-1) : ''}
     <span class="meta">Página ${page} · ${state.work[key].length} registro(s)</span>
     ${state.work.hasNext ? button('Próxima','list-page',page+1) : ''}</div>`;
@@ -478,36 +531,44 @@ async function syncNotices(silent = false) {
   }
 }
 
+// [chave, rótulo, ícone, perfis, rótulo curto (celular), grupo]. A ordem é a do uso diário.
 const navs = [
-  ['home','Visão geral','home','ADMIN JURIDICO FINANCEIRO','Início'],
-  ['cases','Processos','folder','ADMIN JURIDICO','Processos'],
-  ['agenda','Prazos e agenda','calendar','ADMIN JURIDICO','Agenda'],
-  ['hours','Controle de horas','clock','ADMIN JURIDICO FINANCEIRO','Horas'],
-  ['notices','Intimações','scale','ADMIN JURIDICO','Intimações'],
-  ['templates','Modelos','document','ADMIN JURIDICO','Modelos'],
-  ['clients','Clientes','user','ADMIN JURIDICO FINANCEIRO','Clientes'],
-  ['finance','Financeiro','money','ADMIN FINANCEIRO','Financeiro'],
-  ['contracts','Contratos','contract','ADMIN FINANCEIRO','Contratos'],
-  ['leads','Interessados','userPlus','ADMIN JURIDICO','Interessados'],
-  ['support','Atendimentos do portal','message','ADMIN JURIDICO','Atendimentos'],
-  ['team','Equipe e acessos','team','ADMIN','Equipe']
+  ['home','Visão geral','home','ADMIN JURIDICO FINANCEIRO','Início','Trabalho'],
+  ['agenda','Prazos e agenda','calendar','ADMIN JURIDICO','Agenda','Trabalho'],
+  ['notices','Intimações','scale','ADMIN JURIDICO','Intimações','Trabalho'],
+  ['cases','Processos','folder','ADMIN JURIDICO','Processos','Trabalho'],
+  ['hours','Controle de horas','clock','ADMIN JURIDICO FINANCEIRO','Horas','Trabalho'],
+  ['clients','Clientes','user','ADMIN JURIDICO FINANCEIRO','Clientes','Pessoas'],
+  ['leads','Interessados','userPlus','ADMIN JURIDICO','Interessados','Pessoas'],
+  ['support','Atendimentos do portal','message','ADMIN JURIDICO','Atendimentos','Pessoas'],
+  ['finance','Financeiro','money','ADMIN FINANCEIRO','Financeiro','Financeiro'],
+  ['contracts','Contratos','contract','ADMIN FINANCEIRO','Contratos','Financeiro'],
+  ['templates','Modelos','document','ADMIN JURIDICO','Modelos','Escritório'],
+  ['team','Equipe e acessos','team','ADMIN','Equipe','Escritório']
 ];
 
 function renderWork() {
   const view = state.view;
   const active = view === 'case' ? 'cases' : view;
   const initials = state.session.name.split(/\s+/).slice(0,2).map(p => p[0]).join('').toUpperCase();
+  const pendingNotices = Number(state.work.pending_notices || 0);
+  const groups = [...new Set(allowedNavs().map(n => n[5]))];
   app.innerHTML = `<div class="layout"><aside class="sidebar">${logo}
-    <nav aria-label="Módulos">${navs.filter(n => n[3].split(' ').includes(state.session.role)).map(([key,label,glyph]) =>
-      `<button data-action="nav" data-id="${key}" ${active === key ? 'aria-current="page"' : ''}>
-      <span class="side-icon">${icon(glyph)}</span>${label}</button>`).join('')}</nav>
-    <div class="sidebar-footer">${role('ADMIN') ? `<a class="button" href="${route('/editorial')}">${icon('edit',18)}<span>Painel editorial</span></a>` : ''}
-    ${ibutton('user','Minha conta','account')}${installed() ? '' : ibutton('install','Instalar ERP','install')}${ibutton('exit','Sair','logout')}</div></aside>
-    <main class="main"><div class="topbar"><span class="mobile-brand">${logo}</span><div class="actions"><span class="org-name">Danilo Carreira Advogados</span>
-      <button type="button" class="office-bell secondary" data-action="inbox" title="Notificações">${icon('bell')}<span></span></button>
-      ${ibutton('search','Buscar no ERP','search','secondary')}${timerBadge()}</div><div class="account">
-      <span class="avatar" aria-hidden="true">${e(initials)}</span><div><strong>${e(state.session.name)}</strong>
-      <div class="meta">${roles[state.session.role]}</div></div></div></div>
+    <nav aria-label="Módulos">${groups.map(group => `<div class="nav-group"><span>${e(group)}</span>
+      ${allowedNavs().filter(n => n[5] === group).map(([key,label,glyph]) =>
+      `<button type="button" data-action="nav" data-id="${key}" ${active === key ? 'aria-current="page"' : ''}>
+      <span class="side-icon">${icon(glyph,18)}</span>${label}${key === 'notices' && pendingNotices ?
+        `<span class="nav-count" aria-label="${pendingNotices} a analisar">${pendingNotices > 99 ? '99+' : pendingNotices}</span>` : ''}</button>`).join('')}</div>`).join('')}</nav>
+    <div class="sidebar-footer">${role('ADMIN') ? `<a class="button" href="${route('/editorial')}"><span class="side-icon">${icon('edit',18)}</span><span>Painel editorial</span></a>` : ''}
+    ${installed() ? '' : `<button type="button" data-action="install"><span class="side-icon">${icon('install',18)}</span><span>Instalar no celular</span></button>`}
+    <button type="button" data-action="logout"><span class="side-icon">${icon('exit',18)}</span><span>Sair</span></button>
+    <button type="button" class="side-user" data-action="account" aria-label="Minha conta"><span class="avatar" aria-hidden="true">${e(initials)}</span>
+      <span><b>${e(state.session.name)}</b><small>${roles[state.session.role]} · Minha conta</small></span></button></div></aside>
+    <main class="main"><div class="topbar"><span class="mobile-brand">${logo}</span><div class="actions">
+      <button type="button" class="search-trigger" data-action="palette" aria-label="Buscar e ir para (Ctrl+K)">${icon('search',17)}
+        <span>Buscar processo, cliente, ação…</span><span class="kbd">${/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'} K</span></button>
+      <div class="topbar-end">${timerBadge()}
+      <button type="button" class="office-bell" data-action="inbox" title="Notificações">${icon('bell',19)}<span></span></button></div></div></div>
       <div class="content">${views[view]()}</div></main>${island(active)}</div>`;
   paintBell();
   if (lastSeen===undefined) checkInbox();
@@ -535,7 +596,7 @@ function moreMenu() {
   modal('Menu', `<div class="menu-grid">${allowedNavs().map(([key,label,glyph]) =>
     `<button type="button" class="secondary" data-action="nav" data-id="${key}" ${active === key ? 'aria-current="page"' : ''}>
       <span class="side-icon">${icon(glyph)}</span>${e(label)}</button>`).join('')}</div>
-    <div class="menu-actions">${role('ADMIN') ? `<a class="button secondary" href="${route('/editorial')}">${icon('edit',18)}<span>Painel editorial</span></a>` : ''}
+    <div class="menu-actions">${ibutton('search','Buscar','palette','secondary')}${role('ADMIN') ? `<a class="button secondary" href="${route('/editorial')}">${icon('edit',18)}<span>Painel editorial</span></a>` : ''}
     ${ibutton('user','Minha conta','account','secondary')}${installed() ? '' : ibutton('install','Instalar ERP','install','secondary')}
     ${ibutton('exit','Sair','logout','secondary')}</div>`);
 }
@@ -577,19 +638,19 @@ function hoursView() {
     `<div class="panel period"><label>De<input type="date" id="hours-from" value="${e(String(h.from).slice(0,10))}"></label>
       <label>Até<input type="date" id="hours-until" value="${e(String(h.until).slice(0,10))}"></label>${button('Filtrar período','hours-period')}
       ${legal && !h.rate && !role('ADMIN') ? '<p class="meta">Seu valor da hora ainda não foi definido pela administração.</p>' : ''}</div>` +
-    `<div class="metric-strip">${metric('Horas no período',duration(sum(entries,t => t.minutes)))}
+    `<div class="ledger">${metric('Horas no período',duration(sum(entries,t => t.minutes)))}
       ${metric('Horas faturáveis',duration(sum(billable,t => t.minutes)))}${metric('Valor das horas faturáveis',currency(sum(billable,t => t.amount)))}
       ${finance ? metric('A faturar (todos os períodos)',currency(sum(h.unbilled,c => c.amount))) : ''}</div>` +
-    (finance ? panel('Horas a faturar por cliente',table(['Cliente','Horas','Valor',''],h.unbilled.map(c => [
+    (finance ? panel('Horas a faturar por cliente',table(['Cliente','Horas:num','Valor:num',''],h.unbilled.map(c => [
       e(c.client),duration(Number(c.minutes)),currency(c.amount) + (c.missing_rate ? `<div class="meta">Há advogado sem valor da hora</div>` : ''),
       button('Faturar','hours-bill',c.client_id)]),'Nenhuma hora pendente de faturamento.')) : '') +
-    panel('Lançamentos do período',table(['Data','Advogado','Cliente e processo','Atividade','Duração','Valor',''],entries.map(t => [
+    panel('Lançamentos do período',table(['Data','Advogado','Cliente e processo','Atividade','Duração:num','Valor:num',''],entries.map(t => [
       date(t.work_date),e(t.lawyer),detail(t.client,t.case_title || 'Sem processo'),e(t.description),duration(t.minutes),
       t.billable ? currency(t.amount) + `<div class="meta">${t.invoice_id ? 'Faturado' : 'A faturar'}</div>` : tag('Não faturável'),
       !t.invoice_id && legal && (role('ADMIN') || t.account_id === state.session.id) ?
         `<div class="actions">${button('Editar','hours-edit',t.id)}${button('Remover','hours-remove',t.id)}</div>` : ''
     ]),'Nenhuma hora lançada no período.')) +
-    panel('Resumo por advogado',table(['Advogado','Horas','Faturáveis','Valor faturável'],byLawyer.map(g => [
+    panel('Resumo por advogado',table(['Advogado','Horas:num','Faturáveis:num','Valor faturável:num'],byLawyer.map(g => [
       e(g.name),duration(g.minutes),duration(g.billable),currency(g.amount)]),'Sem lançamentos no período.'));
 }
 function hoursForm(t = {}, caseId = '') {
@@ -614,13 +675,35 @@ const pending = tasks => tasks.filter(task => !task.completed_at);
 const hour = t => t.due_time ? String(t.due_time).slice(0,5) : '';
 function taskTable(tasks) {
   return table(['Compromisso','Processo','Data','Situação',''], tasks.map(t => [
-    button(t.title,'task-open',t.id,'table-link') + `<div class="meta">${e([t.kind,t.location].filter(Boolean).join(' · '))}</div>`,
+    button(t.title,'task-open',t.id,'table-link') + `<div class="meta">${kindTag(t)}${t.location ? ' ' + e(t.location) : ''}</div>`,
     e(t.case_title || state.currentCase?.case.title),
-    date(t.due_on) + (hour(t) ? `<div class="meta">${hour(t)}</div>` : ''),
+    date(t.due_on) + `<div class="meta">${[hour(t), t.completed_at ? '' : relative(t.due_on)].filter(Boolean).join(' · ')}</div>`,
     t.completed_at ? tag('Concluído','good') + (t.completed_by_name ? `<div class="meta">por ${e(t.completed_by_name)}</div>` : '')
       : t.due_on < today() ? tag('Vencido','bad') : tag('Pendente'),
     t.completed_at ? button('Reabrir','reopen',t.id) : button('Concluir','complete',t.id)
   ]), 'Nenhum compromisso cadastrado.');
+}
+
+// Compromissos agrupados por dia: vencidos primeiro, depois hoje, amanhã e os próximos.
+const kindTag = t => tag(t.kind, t.kind === 'Prazo' ? 'warn' : t.kind === 'Audiência' ? 'info' : '');
+function dayList(tasks) {
+  if (!tasks.length) return empty('Nenhum compromisso em aberto. Prazos lançados pelas intimações aparecem aqui.');
+  const groups = [];
+  for (const t of tasks) {
+    const d = daysFrom(t.due_on);
+    const key = d < 0 ? 'late' : String(t.due_on).slice(0,10);
+    let g = groups.find(item => item.key === key);
+    if (!g) groups.push(g = {key, d, items:[]});
+    g.items.push(t);
+  }
+  const title = g => g.key === 'late' ? 'Vencidos' : g.d === 0 ? 'Hoje' : g.d === 1 ? 'Amanhã'
+    : new Intl.DateTimeFormat('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit',timeZone:'UTC'}).format(new Date(g.key + 'T12:00:00Z'));
+  return `<ul class="day-list">${groups.map(g => `<li><div class="day-head ${g.key === 'late' ? 'late' : g.d === 0 ? 'now' : ''}">
+      ${e(title(g))}<span class="count">${g.items.length}</span></div>
+    ${g.items.map(t => `<div class="task-row"><span class="task-time ${hour(t) ? '' : 'none'}">${hour(t) || (g.key === 'late' ? date(t.due_on).slice(0,5) : 'dia')}</span>
+      <div class="task-main">${button(t.title,'task-open',t.id,'table-link')}
+        <span class="meta">${kindTag(t)}${e(t.case_title || '')}${t.location ? ' · ' + e(t.location) : ''}</span></div>
+      ${button('Concluir','complete',t.id)}</div>`).join('')}</li>`).join('')}</ul>`;
 }
 
 function calendarView(tasks) {
@@ -673,23 +756,29 @@ const views = {
     const {tasks,expenses,totals} = state.work;
     const finance = role('ADMIN','FINANCEIRO');
     const legal = role('ADMIN','JURIDICO');
-    const upcoming = pending(tasks);
     const received = Number(totals?.paid || 0);
     const outstanding = Number(totals?.total || 0) - received;
-    return `<section class="hero"><div><h1>Visão geral</h1><p>${legal ? 'Acompanhe os prazos e os processos do escritório.' :
-      'Acompanhe honorários, recebimentos e despesas do escritório.'}</p></div>
-      ${legal ? button('Novo processo','case-new','','gold') : button('Novo contrato','contract','','gold')}</section>
-      <div class="metric-strip">${legal ? metric('Processos em andamento',state.work.activeCases) +
-      metric('Compromissos em aberto',state.work.openTasks) + metric('Intimações a analisar',state.work.pending_notices)
-      : metric('Clientes cadastrados',state.work.clientCount)}
-      ${finance ? metric('Honorários a receber',currency(outstanding)) + metric('Total recebido',currency(received)) : ''}</div>
-      ${(state.work.alerts || []).length ? `<div class="panel alert-panel integration-alerts" role="alert"><h2>Integrações com problema</h2>
+    const pendingNotices = Number(state.work.pending_notices || 0);
+    const longDate = new Intl.DateTimeFormat('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'America/Sao_Paulo'}).format(new Date());
+    const ledger = `<div class="ledger">${legal ? metric('Compromissos em aberto',state.work.openTasks,'agenda')
+        + metric('Intimações a analisar',pendingNotices,'notices',pendingNotices ? 'attention' : '')
+        + metric('Processos em andamento',state.work.activeCases,'cases')
+      : metric('Clientes cadastrados',state.work.clientCount,'clients')}
+      ${finance ? metric('Honorários a receber',currency(outstanding),'finance') + metric('Total recebido',currency(received),'finance') : ''}</div>`;
+    const alerts = (state.work.alerts || []).length ? `<div class="panel alert-panel integration-alerts" role="alert"><h2>Integrações com problema</h2>
         <p class="meta">Enquanto isso, intimações, movimentações ou avisos podem não estar chegando.</p>
-        <ul>${state.work.alerts.map(a => `<li>${e(a)}</li>`).join('')}</ul></div>` : ''}
-      ${legal && state.work.pending_notices ? `<div class="panel alert-panel"><div class="section-head"><h2>Há ${state.work.pending_notices}
-        intimaç${state.work.pending_notices > 1 ? 'ões' : 'ão'} do DJEN aguardando análise</h2>${button('Ver intimações','nav','notices','')}</div></div>` : ''}
-      ${legal ? panel('Próximos compromissos',taskTable(upcoming.slice(0,6)),button('Ver agenda','nav','agenda')) :
-        panel('Despesas a pagar',expenseTable(expenses.filter(row => !row.paid_on).slice(0,6)),button('Abrir financeiro','nav','finance'))}`;
+        <ul>${state.work.alerts.map(a => `<li>${e(a)}</li>`).join('')}</ul></div>` : '';
+    const pendencias = legal ? panel('Intimações do DJEN',`<ul class="side-list">
+        <li><span>${pendingNotices ? `<strong>${count.format(pendingNotices)}</strong> aguardando análise` : 'Nenhuma intimação aguardando análise.'}</span>
+          ${button(pendingNotices ? 'Analisar' : 'Abrir','nav','notices',pendingNotices ? 'small-button' : 'secondary small-button')}</li>
+        <li><span class="meta">O prazo lançado a partir da intimação já entra na agenda, contado em dias úteis.</span></li></ul>`) : '';
+    const main = legal
+      ? panel('Próximos compromissos',dayList(pending(tasks)),button('Abrir agenda','nav','agenda'))
+      : panel('Despesas a pagar',expenseTable(expenses.filter(row => !row.paid_on)),button('Abrir financeiro','nav','finance'));
+    return titled('Visão geral',longDate[0].toUpperCase() + longDate.slice(1),
+        legal ? button('Novo compromisso','task') + button('Novo processo','case-new','','') : button('Nova despesa','expense') + button('Novo contrato','contract','',''))
+      + ledger + alerts
+      + (legal ? `<div class="today"><div>${main}</div><div>${pendencias}</div></div>` : main);
   },
   cases() {
     return titled('Processos','Carteira de casos judiciais e extrajudiciais.',button('Novo processo','case-new','','')) +
@@ -752,20 +841,21 @@ const views = {
     const {total,paid,spent} = state.work.totals;
     return titled('Financeiro','Honorários, parcelas, recebimentos e despesas.',
        button('Nova despesa','expense') + button('Novo contrato','contract','','')) +
-      `<div class="metric-strip">${metric('A receber',currency(total-paid))}${metric('Recebido',currency(paid))}
+      `<div class="ledger">${metric('A receber',currency(total-paid))}${metric('Recebido',currency(paid))}
        ${metric('Despesas pagas',currency(spent))}${metric('Entradas menos saídas',currency(paid-spent))}</div>` +
-      listTools() + panel('Parcelas de honorários',table(['Honorários','Vencimento','Valor','Saldo','Situação',''],invoices.map(i => [
-        detail(i.description,`${i.client} · Parcela ${i.installment}`),date(i.due_on),currency(i.amount),
-        currency(Number(i.amount)-Number(i.paid)),dueStatus(i),`<div class="actions">${button('Abrir parcela','invoice',i.id)}
-          ${Number(i.amount) > Number(i.paid) ? button('Registrar baixa','receipt',i.id) : ''}</div>`
-      ]))) + panel('Despesas e repasses',expenseTable(expenses));
+      listTools() + panel('Parcelas de honorários',table(['Honorários','Vencimento','Valor:num','Saldo:num','Situação',''],invoices.map(i => [
+        button(i.description,'invoice',i.id,'table-link') + `<div class="meta">${e(i.client)} · Parcela ${i.installment}</div>`,
+        Number(i.amount) > Number(i.paid) ? when(i.due_on) : date(i.due_on),currency(i.amount),
+        currency(Number(i.amount)-Number(i.paid)),dueStatus(i),
+        Number(i.amount) > Number(i.paid) ? button('Registrar baixa','receipt',i.id) : ''
+      ]),'Nenhuma parcela encontrada com esses filtros.')) + panel('Despesas e repasses',expenseTable(expenses));
   },
   contracts() {
     return titled('Contratos','Formalização externa e aprovação antes da geração de parcelas.',
       button('Novo contrato','contract','','')) +
-      listTools() + panel('Contratos de honorários',table(['Contrato','Cliente','Valor','Situação',''],state.work.contracts.map(c => [
-        detail(c.description,'Contrato #' + c.id),e(c.client),currency(c.total),tag(c.status,c.status === 'Ativo' ? 'good' : ''),
-        button('Abrir contrato','contract-detail',c.id)
+      listTools() + panel('Contratos de honorários',table(['Contrato','Cliente','Valor:num','Situação'],state.work.contracts.map(c => [
+        button(c.description,'contract-detail',c.id,'table-link') + `<div class="meta">Contrato nº ${c.id}</div>`,e(c.client),currency(c.total),
+        tag(c.status,c.status === 'Ativo' ? 'good' : c.status === 'Assinado' ? 'info' : ['Rascunho','Aguardando assinatura'].includes(c.status) ? 'warn' : '')
       ]),'Nenhum contrato cadastrado.'));
   },
   leads() {
@@ -787,14 +877,16 @@ const views = {
   team() {
     return titled('Equipe e acessos','Perfis internos e histórico de alterações.',
       button('Novo usuário','team','','')) +
-      panel('Usuários',table(['Pessoa','Perfil','Acesso','Segurança','Valor da hora',''],state.work.team.map(a => [
+      panel('Usuários',table(['Pessoa','Perfil','Acesso','Segurança','Valor da hora:num',''],state.work.team.map(a => [
         detail(a.name,a.email),e(roles[a.role]),tag(a.enabled ? 'Ativo' : 'Suspenso',a.enabled ? 'good' : ''),
         (a.totp_enabled ? tag('2 etapas','good') : tag('Só senha')) + (a.locked ? ' ' + tag('Bloqueado','bad') : '')
           + (a.last_login_at ? `<div class="meta">Último acesso ${date(a.last_login_at)}</div>` : ''),
         a.hourly_rate ? currency(a.hourly_rate) : '—',
-        `<div class="actions">${button('Valor da hora','team-rate',a.id)}${button(a.enabled ? 'Suspender' : 'Reativar','team-toggle',a.id)}
-          ${['ADMIN','JURIDICO'].includes(a.role) ? button('Transferir carteira','team-handover',a.id) : ''}
-          ${a.locked ? button('Desbloquear','team-unlock',a.id) : ''}${a.totp_enabled ? button('Redefinir 2 etapas','team-2fa',a.id) : ''}</div>`
+        rowActions(a.locked ? button('Desbloquear','team-unlock',a.id) : button('Valor da hora','team-rate',a.id),
+          a.locked ? button('Valor da hora','team-rate',a.id) : '',
+          ['ADMIN','JURIDICO'].includes(a.role) ? button('Transferir carteira','team-handover',a.id) : '',
+          a.totp_enabled ? button('Redefinir 2 etapas','team-2fa',a.id) : '',
+          button(a.enabled ? 'Suspender acesso' : 'Reativar acesso','team-toggle',a.id))
       ]))) + integrationsPanel() + panel('Atividade recente',table(['Data','Responsável','Ação','Registro'],state.work.audit.map(a => [
         date(a.created_at),e(a.actor || 'Portal / integração'),e(a.action),e(a.entity + ' #' + a.entity_id)
       ])));
@@ -802,30 +894,60 @@ const views = {
   case() {
     const data = state.currentCase;
     const c = data.case;
-    return titled(c.title,(c.cnj ? c.cnj + ' · ' : '') + c.area,
-      button('Voltar à carteira','nav','cases') + (courtPortal(c.cnj) ? button('Protocolar','protocol',c.id) : '') + (state.work.running_timer ? '' : button('Cronômetro','timer-start',c.id)) + button('Lançar horas','hours-case',c.id) + button('Gerar documento','template-case',c.id)
-        + button('Histórico','case-history',c.id) + button('Editar processo','case-edit',c.id,'')) +
-      panel('Ficha do processo',`<div class="details"><div class="actions">${tag(c.status)}
-        ${tag(c.shared ? 'Visível no portal' : 'Privado',c.shared ? 'good' : '')}</div>
-        <p class="meta">Responsável: <strong>${e(data.people?.owner || '—')}</strong> · Substituto: <strong>${e(data.people?.backup || 'nenhum')}</strong>
-          ${role('ADMIN') || c.owner_id === state.session.id ? button(data.people?.backup ? 'Trocar substituto' : 'Definir substituto','case-backup',c.id) : ''}</p>
-        <p class="preline">${e(c.notes || 'Sem anotações internas.')}</p></div>`) +
-      panel('Andamentos',data.updates.length ? `<ul class="timeline">${data.updates.map(u => `<li>
-        <div class="actions"><span class="meta">${date(u.created_at)}</span>${tag(u.shared ? 'Compartilhado' : 'Privado')}</div>
-        <p class="preline">${e(u.description)}</p></li>`).join('')}</ul>` : empty('Nenhum andamento registrado.'),
-        button('Registrar andamento','update',c.id)) +
-      panel('Compromissos',taskTable(data.tasks),button('Novo compromisso','task',c.id)) +
-      panel('Partes',table(['Nome','Participação','Advogado',''],data.parties.map(p => [
+    const open = data.tasks.filter(t => !t.completed_at);
+    const late = open.filter(t => String(t.due_on).slice(0,10) < today()).length;
+    const dueToday = open.filter(t => String(t.due_on).slice(0,10) === today()).length;
+    const canBackup = role('ADMIN') || c.owner_id === state.session.id;
+    const tarjas = [
+      late ? `<span class="bad">${late} compromisso${late > 1 ? 's' : ''} vencido${late > 1 ? 's' : ''}</span>` : '',
+      dueToday ? `<span class="warn">Compromisso vence hoje</span>` : '',
+      c.status === 'Suspenso' ? '<span class="info">Processo suspenso</span>' : '',
+      c.status === 'Encerrado' ? '<span class="good">Processo encerrado</span>' : ''].join('');
+    const field = (label, value, cls = '') => `<div class="${cls}"><dt>${e(label)}</dt><dd>${value}</dd></div>`;
+    const more = [
+      courtPortal(c.cnj) ? ['Protocolar no tribunal','protocol'] : null,
+      state.work.running_timer ? null : ['Iniciar cronômetro','timer-start'],
+      ['Lançar horas','hours-case'],
+      ['Anexar documento','upload'],
+      c.cnj ? ['Atualizar pelo DataJud','datajud'] : null,
+      canBackup ? [data.people?.backup ? 'Trocar substituto' : 'Definir substituto','case-backup'] : null,
+      ['Histórico de alterações','case-history'],
+      ['Editar processo','case-edit']
+    ].filter(Boolean);
+    const menu = `<details class="menu"><summary class="button secondary">${icon('dots',18)}<span>Mais ações</span></summary>
+      <div class="menu-pop">${more.map(([label, action]) => `<button type="button" data-action="${action}" data-id="${c.id}">${e(label)}</button>`).join('')}</div></details>`;
+    return `<div class="record">${titled(c.title,'',menu + button('Gerar documento','template-case',c.id) + button('Registrar andamento','update',c.id,''),
+        `<button type="button" class="crumb" data-action="nav" data-id="cases">${icon('back',14)}Processos</button>`)}
+      ${tarjas ? `<div class="tarjas" role="status">${tarjas}</div>` : ''}
+      <dl class="autuacao">
+        ${field('Número CNJ', c.cnj ? e(c.cnj) : '<span class="muted">Sem número CNJ</span>', 'cnj span-2')}
+        ${field('Cliente', data.people?.client ? button(data.people.client,'client-profile',c.client_id,'table-link') : '—')}
+        ${field('Área', e(c.area))}
+        ${field('Situação', tag(c.status, c.status === 'Encerrado' ? 'good' : c.status === 'Suspenso' ? 'info' : ''))}
+        ${field('Responsável', e(data.people?.owner || '—'))}
+        ${field('Substituto', e(data.people?.backup || 'Nenhum'))}
+        ${field('Portal do cliente', tag(c.shared ? 'Visível' : 'Privado', c.shared ? 'good' : ''))}
+      </dl></div>
+      <div class="record-grid"><div>
+      ${panel('Compromissos',taskTable(data.tasks),button('Novo compromisso','task',c.id),open.length ? open.length + ' em aberto' : '')}
+      ${panel('Andamentos',data.updates.length ? `<ul class="timeline">${data.updates.map(u => `<li>
+        <div class="actions"><span class="meta">${date(u.created_at)}</span>${tag(u.shared ? 'Compartilhado no portal' : 'Interno', u.shared ? 'good' : '')}</div>
+        <p class="preline">${e(u.description)}</p></li>`).join('')}</ul>` : empty('Nenhum andamento registrado. Use "Registrar andamento" para anotar o que aconteceu no processo.'),
+        button('Registrar andamento','update',c.id),data.updates.length || '')}
+      ${panel('Documentos',table(['Arquivo','Versão','Visibilidade',''],data.documents.map(d => [
+        `<strong>${e(d.name)}</strong>`,e(d.version),tag(d.shared ? 'Compartilhado' : 'Privado',d.shared ? 'good' : ''),
+        rowActions(download(d.id),button('Nova versão','version',d.id),button('Assinar com certificado','doc-a1',d.id),
+          button(d.shared ? 'Revogar acesso no portal' : 'Compartilhar no portal','sharing',d.id))
+      ]),'Nenhum documento anexado.'),button('Anexar documento','upload',c.id),data.documents.length || '')}
+      ${movementsPanel(c, data.movements)}
+      </div><div>
+      ${panel('Anotações internas',`<div class="details"><p class="preline">${e(c.notes || 'Sem anotações internas.')}</p></div>`,button('Editar','case-edit',c.id))}
+      ${panel('Partes',table(['Nome','Participação','Advogado',''],data.parties.map(p => [
         detail(p.name, formatDocument(p.document)),tag(p.kind,p.kind === 'Parte contrária' ? 'warn' : ''),e(p.lawyer || '—'),
         button('Remover','party-remove',p.id)]),'Cadastre a parte contrária para o controle de conflito de interesses.'),
-        button('Adicionar parte','party-new',c.id)) +
-      movementsPanel(c, data.movements) +
-      (state.caseSignatures?.length ? panel('Assinaturas eletrônicas',signatureTable(state.caseSignatures)) : '') +
-      panel('Documentos',table(['Arquivo','Versão','Visibilidade',''],data.documents.map(d => [
-        e(d.name),e(d.version),tag(d.shared ? 'Compartilhado' : 'Privado',d.shared ? 'good' : ''),
-        `<div class="actions">${download(d.id)}${button('Nova versão','version',d.id)}${button('Assinar com certificado','doc-a1',d.id)}
-        ${button(d.shared ? 'Revogar acesso' : 'Compartilhar','sharing',d.id)}</div>`
-      ])),button('Anexar documento','upload',c.id));
+        button('Adicionar parte','party-new',c.id),data.parties.length || '')}
+      ${state.caseSignatures?.length ? panel('Assinaturas eletrônicas',signatureTable(state.caseSignatures)) : ''}
+      </div></div>`;
   }
 };
 
@@ -1077,8 +1199,8 @@ function noticeDialog(id) {
 }
 
 function expenseTable(expenses) {
-  return table(['Despesa','Vencimento','Valor','Situação',''],expenses.map(x => [
-    detail(x.description,x.category),date(x.due_on),currency(x.amount),
+  return table(['Despesa','Vencimento','Valor:num','Situação',''],expenses.map(x => [
+    detail(x.description,x.category),x.paid_on ? date(x.due_on) : when(x.due_on),currency(x.amount),
     x.paid_on ? tag('Paga em ' + date(x.paid_on),'good') : tag(x.due_on < today() ? 'Vencida' : 'Em aberto',x.due_on < today() ? 'bad' : ''),
     x.paid_on ? '' : button('Registrar pagamento','expense-pay',x.id)
   ]), 'Nenhuma despesa a exibir.');
@@ -1105,14 +1227,14 @@ function renderPortal(data) {
   const open = data.invoices.reduce((sum,i) => sum + Number(i.amount) - Number(i.paid),0);
   const paid = data.receipts.reduce((sum,r) => sum + Number(r.amount),0);
   app.innerHTML = `<main class="portal"><header>${logo}<div class="actions">
-    ${ibutton('install','Instalar portal','install','gold')}${ibutton('user','Minha conta','account','secondary')}${ibutton('exit','Sair','logout','secondary')}</div></header>
+    ${installed() ? '' : ibutton('install','Instalar no celular','install','gold')}${ibutton('user','Minha conta','account','secondary')}${ibutton('exit','Sair','logout','secondary')}</div></header>
     <div class="content">${titled('Área do cliente','Olá, ' + state.session.name + '.')}
-    <div class="metric-strip">${metric('Processos compartilhados',data.cases.length)}${metric('Saldo a pagar',currency(open))}
+    <div class="ledger">${metric('Processos compartilhados',data.cases.length)}${metric('Saldo a pagar',currency(open))}
     ${metric('Pagamentos registrados',currency(paid))}</div>
     ${panel('Meus processos',data.cases.length ? data.cases.map(c => {
       const updates = data.updates.filter(u => u.case_id === c.id);
       const docs = data.documents.filter(d => d.case_id === c.id);
-      return `<details class="portal-case"><summary>${e(c.title)}</summary><div class="details">
+      return `<details class="portal-case"><summary>${e(c.title)} ${tag(c.status,c.status === 'Encerrado' ? 'good' : '')}</summary><div class="details">
         <div class="actions">${tag(c.status)}<span class="meta">${e(c.cnj || c.area)}</span></div>
         <h3>Andamentos compartilhados</h3>
         ${updates.length ? updates.map(u => `<div><span class="meta">${date(u.created_at)}</span>
@@ -1245,11 +1367,11 @@ async function invoiceDialog(id) {
 function renderEditorial(articles) {
   state.articles = articles;
   app.innerHTML = `<main class="portal"><header>${logo}<div class="actions">
-    ${role('ADMIN') ? `<a href="${route('/')}">Voltar ao ERP</a>` : ''}${ibutton('user','Minha conta','account','secondary')}${button('Sair','logout')}</div></header>
+    ${role('ADMIN') ? `<a class="button secondary" href="${route('/')}">${icon('back',16)}<span>Voltar ao ERP</span></a>` : ''}${ibutton('user','Minha conta','account','secondary')}${ibutton('exit','Sair','logout','secondary')}</div></header>
     <div class="content">${titled('Painel editorial','Prepare, revise e publique os artigos do escritório.',
       button('Editar conteúdo institucional','site-content') + button('Novo artigo','article','',''))}
     ${panel('Artigos',table(['Título','Situação','Atualização',''],articles.map(a => [
-      `<strong>${e(a.title)}</strong>`,tag(a.published_at ? 'Publicado' : 'Rascunho',a.published_at ? 'good' : ''),
+      button(a.title,'article',a.id,'table-link'),tag(a.published_at ? 'Publicado' : 'Rascunho',a.published_at ? 'good' : 'warn'),
       date(a.updated_at),button('Editar','article',a.id)
     ]),'Crie o primeiro artigo do escritório.'))}</div></main>`;
 }
@@ -1436,6 +1558,98 @@ async function preferences() {
   };
 }
 
+
+// Paleta de comandos (Ctrl+K ou "/"): ir para um módulo, criar um registro ou achar qualquer coisa no ERP sem tirar a mão do teclado.
+const palette = document.createElement('dialog');
+palette.id = 'palette';
+palette.setAttribute('aria-label','Buscar e ir para');
+palette.innerHTML = `<div class="palette-input">${icon('search',18)}<input type="text" role="combobox" aria-expanded="true" aria-controls="palette-list"
+    aria-autocomplete="list" aria-label="Buscar processo, cliente, documento ou ação" placeholder="Buscar processo, cliente, documento ou ação" maxlength="120" autocomplete="off">
+    <span class="kbd">Esc</span></div><div class="palette-list" id="palette-list" role="listbox" aria-label="Resultados"></div>
+  <div class="palette-foot"><span><span class="kbd">↑</span><span class="kbd">↓</span> escolher</span><span><span class="kbd">Enter</span> abrir</span><span><span class="kbd">Esc</span> fechar</span></div>`;
+document.body.append(palette);
+const paletteInput = palette.querySelector('input');
+const paletteList = palette.querySelector('.palette-list');
+const plain = text => String(text).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const quickActions = () => [
+  ['Novo compromisso','task','calendar','ADMIN JURIDICO'],
+  ['Novo processo','case-new','folder','ADMIN JURIDICO'],
+  ['Novo cliente','client','userPlus','ADMIN JURIDICO FINANCEIRO'],
+  ['Lançar horas','hours-new','clock','ADMIN JURIDICO'],
+  ['Iniciar cronômetro','timer-start','clock','ADMIN JURIDICO'],
+  ['Verificar conflito de interesses','conflict','scale','ADMIN JURIDICO'],
+  ['Buscar intimações no DJEN agora','notices-sync','scale','ADMIN JURIDICO'],
+  ['Novo contrato de honorários','contract','contract','ADMIN FINANCEIRO'],
+  ['Nova despesa','expense','money','ADMIN FINANCEIRO'],
+  ['Minha conta','account','user','ADMIN JURIDICO FINANCEIRO']
+].filter(item => item[3].split(' ').includes(state.session.role));
+let paletteTimer, paletteSeq = 0, paletteIndex = 0;
+const paletteItem = (glyph, label, note, action, id, kind) => `<button type="button" class="palette-item" role="option" tabindex="-1"
+  data-action="${e(action)}" data-id="${e(id)}">${icon(glyph,18)}<span>${e(label)}${note ? `<small>${e(note)}</small>` : ''}</span><span class="kind">${e(kind)}</span></button>`;
+function paintPalette(found = null) {
+  const term = plain(paletteInput.value.trim());
+  const match = text => !term || plain(text).includes(term);
+  const modules = allowedNavs().filter(n => match(n[1])).map(([key,label,glyph]) => paletteItem(glyph,label,'',`nav`,key,'Ir para'));
+  const create = quickActions().filter(a => match(a[0])).map(([label,action,glyph]) => paletteItem(glyph,label,'',action,'','Ação'));
+  const results = (found || []).map(item => paletteItem({Clientes:'user',Processos:'folder',Documentos:'document',Agenda:'calendar',
+    Oportunidades:'userPlus',Contratos:'contract'}[item.category] || 'search', item.label, item.description, item.action, item.id, item.category));
+  const block = (title, items) => items.length ? `<div class="palette-group" role="presentation">${title}</div>${items.join('')}` : '';
+  paletteList.innerHTML = block('No ERP', results) + block('Ir para', modules.slice(0, term ? 6 : 12)) + block('Criar', create)
+    || `<p class="palette-empty">${term.length >= 2 && found === null ? 'Buscando…' : 'Nada encontrado para essa busca.'}</p>`;
+  paletteIndex = 0;
+  selectPalette(0);
+}
+function selectPalette(delta) {
+  const items = [...paletteList.querySelectorAll('.palette-item')];
+  if (!items.length) return;
+  paletteIndex = (paletteIndex + delta + items.length) % items.length;
+  items.forEach((item, i) => { item.id = 'palette-' + i; item.setAttribute('aria-selected', String(i === paletteIndex)); });
+  items[paletteIndex].scrollIntoView({block:'nearest'});
+  paletteInput.setAttribute('aria-activedescendant', items[paletteIndex].id);
+}
+paletteInput.addEventListener('input', () => {
+  clearTimeout(paletteTimer);
+  const query = paletteInput.value.trim();
+  if (query.length < 2) return paintPalette([]);
+  paintPalette(null);
+  const seq = ++paletteSeq;
+  paletteTimer = setTimeout(async () => {
+    const result = await api('/api/search?' + new URLSearchParams({q:query,category:'Todos',page:0})).catch(() => ({items:[]}));
+    if (seq === paletteSeq && palette.open) paintPalette(result.items);
+  }, 220);
+});
+paletteInput.addEventListener('keydown', event => {
+  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    event.preventDefault();
+    selectPalette(event.key === 'ArrowDown' ? 1 : -1);
+  } else if (event.key === 'Enter') {
+    event.preventDefault();
+    paletteList.querySelector('[aria-selected="true"]')?.click();
+  }
+});
+palette.addEventListener('click', event => {
+  if (event.target === palette) palette.close();
+  if (event.target.closest('.palette-item')) palette.close();
+});
+function openPalette() {
+  if (!document.querySelector('.layout')) return;
+  if (dialog.open) dialog.close();
+  paletteInput.value = '';
+  paintPalette([]);
+  palette.showModal();
+  paletteInput.focus();
+}
+document.addEventListener('keydown', event => {
+  const typing = event.target.closest?.('input, textarea, select, [contenteditable]');
+  if ((event.key === 'k' || event.key === 'K') && (event.metaKey || event.ctrlKey)) {
+    event.preventDefault();
+    palette.open ? palette.close() : openPalette();
+  } else if (event.key === '/' && !typing && !dialog.open && !palette.open) {
+    event.preventDefault();
+    openPalette();
+  }
+});
+
 const actions = {
   'conflict-refresh': async () => {
     await refresh();
@@ -1483,6 +1697,7 @@ const actions = {
     await refresh();
   },
   search: () => searchDialog(),
+  palette: () => openPalette(),
   'timer-start': caseId => formDialog('Iniciar cronômetro',
     optionalSelect('caseId','Processo',caseOptions(),caseId || '','Sem processo (só cliente)')
       + optionalSelect('clientId','Cliente (quando não há processo)',clientOptions(),'','Selecione')
@@ -2072,7 +2287,7 @@ const actions = {
         ${role('ADMIN','JURIDICO') ? button('Registrar atendimento','interaction-client',id) + button('Gerar documento','template-pick',id) : ''}</div>
       </div>
       ${role('ADMIN','JURIDICO') ? panel('Processos',table(['Processo','Área','Situação'],data.cases.map(item => [
-        e(item.title),e(item.area),tag(item.status)]))) + interactionHistory(data.interactions) : ''}
+        button(item.title,'open-case',item.id,'table-link'),e(item.area),tag(item.status,item.status === 'Encerrado' ? 'good' : '')]),'Nenhum processo deste cliente.')) + interactionHistory(data.interactions) : ''}
       ${role('ADMIN','FINANCEIRO') ? panel('Honorários',table(['Parcela','Vencimento','Valor','Situação'],data.invoices.map(i => [
         detail(i.description,i.installment),date(i.due_on),currency(i.amount),dueStatus(i)]))) : ''}`);
   },
@@ -2125,7 +2340,24 @@ const actions = {
   }
 };
 
+// Menu "Mais ações" escapa da tabela rolável: posição fixa calculada a partir do botão, abrindo para cima perto do rodapé.
+document.addEventListener('toggle', event => {
+  const menu = event.target;
+  if (!menu.matches?.('details.menu') || !menu.open) return;
+  const pop = menu.querySelector('.menu-pop');
+  const box = menu.querySelector('summary').getBoundingClientRect();
+  pop.style.position = 'fixed';
+  pop.style.right = Math.max(8, innerWidth - box.right) + 'px';
+  pop.style.left = 'auto';
+  const below = innerHeight - box.bottom;
+  if (below < 260 && box.top > below) { pop.style.top = 'auto'; pop.style.bottom = (innerHeight - box.top + 4) + 'px'; }
+  else { pop.style.bottom = 'auto'; pop.style.top = (box.bottom + 4) + 'px'; }
+}, true);
+window.addEventListener('scroll', () => document.querySelectorAll('details.menu[open]').forEach(m => m.removeAttribute('open')), {passive:true});
 document.addEventListener('click', async event => {
+  for (const menu of document.querySelectorAll('details.menu[open]')) {
+    if (!menu.contains(event.target) || event.target.closest('.menu-pop [data-action]')) menu.removeAttribute('open');
+  }
   const target = event.target.closest('[data-action]');
   const action = target && actions[target.dataset.action];
   if (!action || target.disabled) return;
@@ -2151,4 +2383,3 @@ document.addEventListener('click', async event => {
 });
 
 init();
-

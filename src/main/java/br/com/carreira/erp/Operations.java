@@ -278,8 +278,8 @@ class Operations {
         a.require("ADMIN", "JURIDICO");
         return Map.of("case", store.accessibleCase(a, id),
             "people", store.row("""
-                select o.name as owner, b.name as backup from cases c join accounts o on o.id=c.owner_id
-                left join accounts b on b.id=c.backup_id where c.id=?
+                select o.name as owner, b.name as backup, p.name as client from cases c join accounts o on o.id=c.owner_id
+                join clients p on p.id=c.client_id left join accounts b on b.id=c.backup_id where c.id=?
                 """, id),
             "lawyers", store.rows("select id,name from accounts where enabled and role in ('ADMIN','JURIDICO') order by name"),
             "updates", store.rows("select * from updates where case_id=? order by id desc", id),

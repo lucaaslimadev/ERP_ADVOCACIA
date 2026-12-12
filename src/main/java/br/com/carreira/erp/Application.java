@@ -72,7 +72,7 @@ public class Application {
         return http.authenticationManager(new org.springframework.security.authentication.ProviderManager(guard))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/", "/index.html", "/app.css", "/app.js", "/editorial", "/portal/**",
-                    "/logo.png", "/manifest.webmanifest", "/sw.js", "/login", "/api/session", "/api/activate", "/api/public/**", "/api/site/leads", "/api/health").permitAll()
+                    "/logo.png", "/mark.png", "/fonts/**", "/manifest.webmanifest", "/sw.js", "/login", "/api/session", "/api/activate", "/api/public/**", "/api/site/leads", "/api/health").permitAll()
                 .anyRequest().authenticated())
             .addFilterBefore(new OncePerRequestFilter() {
                 @Override
