@@ -51,4 +51,17 @@ class TarefasTest extends ApiTest {
         assertEquals(400, status(admin(), "POST", "/api/expenses", java.util.Map.of("description", "Custas", "category", "Operacional",
             "amount", 10, "dueOn", "2099-01-01")));
     }
+
+    @Test
+    void duploEnvioNaoDuplicaProcessoSemCnj() throws Exception {  // A-10
+        User legal = newUser("JURIDICO");
+        long client = newClient(legal.id());
+        var body = java.util.Map.<String, Object>of("clientId", client, "title", "Ação de cobrança", "cnj", "", "area", "Cível",
+            "notes", "", "shared", false);
+        var pool = java.util.concurrent.Executors.newFixedThreadPool(2);
+        var a = pool.submit(() -> read(legal, "POST", "/api/cases", body).get("id").asLong());
+        var b = pool.submit(() -> read(legal, "POST", "/api/cases", body).get("id").asLong());
+        assertEquals(a.get(), b.get());
+        assertEquals(1, db.sql("select count(*) from cases where client_id=?").param(client).query(Long.class).single());
+    }
 }

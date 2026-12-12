@@ -109,6 +109,13 @@ class Operations {
         }
         store.row("select id from accounts where id=? and enabled and role in ('ADMIN','JURIDICO')", owner);
         String number = cnj(input.cnj());
+        // Duplo envio (dois cliques, duas abas): com o cliente travado, um processo idêntico criado há instantes
+        // é devolvido em vez de duplicado (auditoria A-10). Com CNJ, o índice único já impede.
+        store.row("select id from clients where id=? for update", input.clientId());
+        var twin = store.rows("""
+            select id from cases where client_id=? and owner_id=? and title=? and cnj=? and created_at > now() - interval '15 seconds'
+            """, input.clientId(), owner, required(input.title(), 180), number);
+        if (!twin.isEmpty()) return Map.of("id", ((Number) twin.getFirst().get("id")).longValue());
         long id = store.insert("""
             insert into cases(client_id,owner_id,title,cnj,area,notes,shared) values(?,?,?,?,?,?,?)
             """, input.clientId(), owner, required(input.title(), 180), number,
