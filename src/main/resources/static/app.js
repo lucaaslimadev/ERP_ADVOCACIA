@@ -1321,7 +1321,7 @@ const actions = {
           setTimeout(() => modal('Possível conflito de interesses',`<div class="details"><div class="panel alert-panel">
             <p>A parte contrária tem o mesmo nome ou documento de cliente(s) do escritório. Revise antes de seguir.</p></div>
             ${table(['Cliente','CPF/CNPJ',''],result.conflicts.map(c => [e(c.name),e(formatDocument(c.document) || '—'),
-              button('Abrir ficha','client-profile',c.id)]))}</div>`), 50);
+              c.id ? button('Abrir ficha','client-profile',c.id) : '<span class="meta">Na carteira de outro advogado: consulte a administração.</span>']))}</div>`), 50);
         }
       });
   },

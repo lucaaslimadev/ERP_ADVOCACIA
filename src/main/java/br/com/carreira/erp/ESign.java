@@ -148,7 +148,11 @@ class ESign {
     Map<String, Object> refresh(Principal principal, @PathVariable long id) {
         Account a = store.account(principal.getName());
         a.require("ADMIN", "JURIDICO", "FINANCEIRO");
-        Map<String, Object> request = store.row("select external_id from esign_requests where id=?", id);
+        // Contrato: ADMIN e FINANCEIRO. Documento de processo: ADMIN ou o responsável pelo processo (auditoria B5).
+        Map<String, Object> request = store.row("""
+            select r.external_id from esign_requests r left join documents d on d.id=r.document_id left join cases c on c.id=d.case_id
+            where r.id=? and (? or (r.contract_id is not null and ?) or (r.document_id is not null and c.owner_id=?))
+            """, id, a.is("ADMIN"), a.is("FINANCEIRO"), a.id());
         if (!configured() || request.get("external_id") == null) throw bad("Envio sem identificação na ZapSign.");
         apply(JsonHttp.call(json, "ZapSign", "GET", baseUrl + "/docs/" + request.get("external_id") + "/", headers(), null));
         return request(id);

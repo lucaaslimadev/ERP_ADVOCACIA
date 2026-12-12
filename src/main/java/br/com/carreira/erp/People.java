@@ -128,7 +128,7 @@ class People {
         store.audit(a, "Parte cadastrada no processo", "Processo", id);
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("id", party);
-        result.put("conflicts", "Parte contrária".equals(kind) ? clientMatches(name, document) : List.of());
+        result.put("conflicts", "Parte contrária".equals(kind) ? clientMatches(a, name, document) : List.of());
         return result;
     }
 
@@ -162,24 +162,39 @@ class People {
         List<Map<String, Object>> found = new ArrayList<>();
         found.addAll(store.rows("""
             select 'Cliente do escritório' as relation, c.id as client_id, null::bigint as case_id, c.name, c.document,
-                   '' as case_title, '' as detail
+                   '' as case_title, '' as detail,
+                   (c.owner_id=? or exists(select 1 from cases g where g.client_id=c.id and g.owner_id=?)) as mine
             from clients c where (? and c.document=?) or (not ? and plain_name(c.name) like plain_name(?))
             order by c.name limit 50
-            """, byDocument, digits, byDocument, like));
+            """, a.id(), a.id(), byDocument, digits, byDocument, like));
         found.addAll(store.rows("""
             select p.kind as relation, cl.id as client_id, ca.id as case_id, p.name, p.document, ca.title as case_title,
-                   'Cliente do processo: ' || cl.name as detail
+                   'Cliente do processo: ' || cl.name as detail, ca.owner_id=? as mine
             from case_parties p join cases ca on ca.id=p.case_id join clients cl on cl.id=ca.client_id
             where (? and p.document=?) or (not ? and plain_name(p.name) like plain_name(?))
             order by p.name limit 50
-            """, byDocument, digits, byDocument, like));
+            """, a.id(), byDocument, digits, byDocument, like));
         if (!byDocument) {
             found.addAll(store.rows("""
                 select 'Interessado (contato do site/CRM)' as relation, l.client_id, null::bigint as case_id, l.name, '' as document,
-                       '' as case_title, l.status as detail
+                       '' as case_title, l.status as detail, coalesce(l.owner_id=?, false) as mine
                 from leads l where plain_name(l.name) like plain_name(?) and l.client_id is null order by l.name limit 30
-                """, like));
+                """, a.id(), like));
         }
+        // Conflito é do escritório inteiro, então a ocorrência aparece; mas, na carteira de outro advogado, sem
+        // revelar cliente, processo nem documento (auditoria B3). O ADMIN vê tudo.
+        boolean admin = a.is("ADMIN");
+        found.replaceAll(row -> {
+            Map<String, Object> r = new LinkedHashMap<>(row);
+            boolean mine = Boolean.TRUE.equals(r.remove("mine"));
+            if (admin || mine) return r;
+            r.put("client_id", null);
+            r.put("case_id", null);
+            r.put("case_title", "");
+            r.put("document", "");
+            r.put("detail", "Na carteira de outro advogado: consulte a administração.");
+            return r;
+        });
         boolean opposing = found.stream().anyMatch(r -> "Parte contrária".equals(r.get("relation")));
         boolean client = found.stream().anyMatch(r -> "Cliente do escritório".equals(r.get("relation")));
         Map<String, Object> result = new LinkedHashMap<>();
@@ -190,11 +205,14 @@ class People {
         return result;
     }
 
-    private List<Map<String, Object>> clientMatches(String name, String document) {
+    private List<Map<String, Object>> clientMatches(Account a, String name, String document) {
+        // Cliente de outro advogado: avisa do possível conflito sem devolver id nem documento (B3).
         return store.rows("""
-            select id,name,document from clients
+            select case when mine then id end as id, name, case when mine then document else '' end as document, mine
+            from (select c.*, (? or c.owner_id=? or exists(select 1 from cases g where g.client_id=c.id and g.owner_id=?)) as mine
+                  from clients c) c
             where (?<>'' and document=?) or plain_name(name)=plain_name(?) order by name limit 10
-            """, document, document, name);
+            """, a.is("ADMIN"), a.id(), a.id(), document, document, name);
     }
 
     // ---------- CPF/CNPJ ----------
