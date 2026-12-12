@@ -164,7 +164,7 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 4
 .weekday { padding: .4rem .5rem; font-size: .78rem; font-weight: 700; color: var(--muted); text-transform: uppercase; border-bottom: 1px solid var(--line); }
 .day { min-height: 6.5rem; padding: .3rem; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: .2rem; min-width: 0; }
 .day:nth-child(7n) { border-right: 0; }
-.day.other { background: #fafaf8; color: #9aa3ab; }
+.day.other { background: #fafaf8; color: #5f6b77; }
 .day.today { background: #fbf7ec; }
 .day.today .day-number { background: var(--navy); color: var(--gold); border-radius: 999px; padding: 0 .4rem; }
 .day-number { font-size: .8rem; font-weight: 700; align-self: flex-start; }
