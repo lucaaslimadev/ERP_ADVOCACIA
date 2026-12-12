@@ -72,7 +72,17 @@ async function api(path, options = {}) {
   const headers = new Headers(options.headers);
   if (options.method && options.method !== 'GET') headers.set('X-XSRF-TOKEN', state.session.csrf);
   if (options.body && typeof options.body === 'string') headers.set('Content-Type', 'application/json');
-  const response = await fetch(route(path), {...options, headers, cache:'no-store'});
+  let response;
+  try {
+    response = await fetch(route(path), {...options, headers, cache:'no-store'});
+  } catch {
+    // "Failed to fetch" cru, em inglês, derrubava a tela (auditoria C-05).
+    throw new Error('Não foi possível conectar ao servidor. Verifique a internet e tente de novo.');
+  }
+  if (response.status >= 500 && response.status !== 502 && response.status !== 503) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(error.message || 'O servidor encontrou um problema. Tente de novo em instantes.');
+  }
   // Diferença entre o relógio do servidor e o do computador (o cronômetro usa a hora do servidor).
   const serverDate = Date.parse(response.headers.get('Date') || '');
   if (!Number.isNaN(serverDate)) state.clockSkew = serverDate + 500 - Date.now();
@@ -170,7 +180,17 @@ async function init() {
     if (!editorial && role('EDITOR')) return location.assign(route('/editorial'));
     await refresh();
   } catch (error) {
-    app.innerHTML = `<p class="loading" role="alert">${e(error.message)} <a href="${route('/')}" >Voltar à entrada</a></p>`;
+    // Com a tela já carregada, mantém os dados e só avisa; na primeira carga, oferece tentar de novo.
+    if (state.work || state.notices) {
+      notify(error.message);
+      return;
+    }
+    app.innerHTML = `<div class="loading" role="alert"><p>${e(error.message)}</p>
+      <div class="actions"><button type="button" id="retry">Tentar novamente</button><a href="${route('/')}">Voltar à entrada</a></div></div>`;
+    document.querySelector('#retry').onclick = () => {
+      app.innerHTML = '<p class="loading">Carregando…</p>';
+      init();
+    };
   }
 }
 
