@@ -77,4 +77,20 @@ class IntimacoesTest extends ApiTest {
         long key = day.getYear() * 10000L + day.getMonthValue() * 100L + day.getDayOfMonth();
         assertEquals(2, db.sql("select count(*) from audit where entity='Feriado' and entity_id=?").param(key).query(Long.class).single());
     }
+
+    @Test
+    void primeiraBuscaDeOabNovaCobre30Dias() throws Exception {  // F7
+        User admin = admin();
+        User lawyer = newUser("JURIDICO");
+        String oab = String.valueOf(1_000_000 + System.nanoTime() % 8_999_999);
+        long id = read(admin, "POST", "/api/intimacoes/monitores",
+            java.util.Map.of("accountId", lawyer.id(), "oabNumber", oab, "oabUf", "SP")).get("id").asLong();
+        for (JsonNode m : read(admin, "GET", "/api/intimacoes", null).get("monitors")) {
+            if (m.get("id").asLong() == id) {
+                assertEquals(Notices.today().minusDays(30).toString(), m.get("sync_from").asText().substring(0, 10));
+                return;
+            }
+        }
+        fail("monitor não listado");
+    }
 }

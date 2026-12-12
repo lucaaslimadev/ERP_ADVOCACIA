@@ -1226,13 +1226,16 @@ const actions = {
     '<p>Use para publicações que não dizem respeito ao escritório. Ela continua registrada no histórico.</p>' + textarea('notes','Motivo'),
     (_, values) => post(`/api/intimacoes/${id}/tratamento`,{action:'descartar',notes:values.notes},'PUT'),'Descartar'),
   'monitor-new': () => formDialog('Monitorar OAB no DJEN',
-    '<p class="muted">O ERP busca as intimações dessa OAB nos horários programados e sempre que a equipe abre o sistema.</p>'
+    `<p class="muted">O ERP busca as intimações dessa OAB nos horários programados e sempre que a equipe abre o sistema.
+      A primeira busca traz as disponibilizadas nos últimos 30 dias (desde ${date(new Date(Date.parse(today()) - 30 * 864e5).toISOString())}).
+      Intimações mais antigas precisam ser conferidas no DJEN e lançadas à mão.</p>`
       + select('accountId','Advogado',state.notices.lawyers.map(a => [a.id,a.name]))
       + input('oabNumber','Número da OAB',{extra:'inputmode="numeric" pattern="[0-9]{1,7}" placeholder="123456"'})
       + input('oabUf','UF da OAB',{value:'SP',extra:'maxlength="2" pattern="[A-Za-z]{2}"'}),
     async (_, values) => {
       await post('/api/intimacoes/monitores',{...values,accountId:Number(values.accountId)});
       state.autoSynced = false;
+      notify('OAB cadastrada. A primeira busca traz as intimações dos últimos 30 dias.');
     }),
   'monitor-toggle': id => {
     const m = state.notices.monitors.find(item => item.id === id);

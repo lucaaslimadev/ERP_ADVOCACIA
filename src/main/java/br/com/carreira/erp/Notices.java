@@ -45,7 +45,8 @@ class Notices {
     private static final Logger LOG = Logger.getLogger(Notices.class.getName());
     static final ZoneId ZONE = ZoneId.of("America/Sao_Paulo");
     private static final DateTimeFormatter BR = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-    private static final int FIRST_WINDOW_DAYS = 15;
+    /** Primeira busca de uma OAB nova: o mesmo limite das buscas seguintes (30 dias), para não perder prazos em curso. */
+    static final int FIRST_WINDOW_DAYS = 30;
     private static final int MAX_WINDOW_DAYS = 30;
 
     private final Store store;
