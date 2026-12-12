@@ -77,9 +77,11 @@ services:
       PUBLIC_BASE_URL: https://www.rpcaconde.com.br/rp-juridico
       SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: 5
       SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE: 1
-      JAVA_TOOL_OPTIONS: "-Xms32m -Xmx112m -XX:+UseSerialGC -XX:ActiveProcessorCount=2 -XX:ReservedCodeCacheSize=32m"
+      # 112 MB de heap estourava com 5 painéis ou 10 downloads ao mesmo tempo (auditoria D2). Com OOM, o processo
+      # sai e o Docker reinicia, em vez de seguir instável.
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx320m -XX:+UseSerialGC -XX:ActiveProcessorCount=2 -XX:ReservedCodeCacheSize=32m -XX:+ExitOnOutOfMemoryError"
     ports: ["127.0.0.1:4185:8080"]
-    mem_limit: 256m
+    mem_limit: 512m
     restart: unless-stopped
   site:
     image: rp-juridico/site:homolog-20261209-r3
