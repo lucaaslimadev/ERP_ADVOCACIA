@@ -233,12 +233,10 @@ Cantos retos ou quase: tarja 2px, controles 5px, painéis 8px, diálogos 8px (s�
 - **Don't** empilhar mais de uma ação visível por linha de tabela além da principal; o resto vai no menu "…".
 
 
-## Atualização (dez/2026): paleta viva
+## Atualização (dez/2026): preto e branco refinado e movimento
 
-- Cor de ação `--accent #2f54eb` (azul-carimbo vivo, 5,5:1 com branco): botão principal, item ativo do menu, foco, links, dia de hoje. `--stamp` aponta para ela.
-- Status mais saturados: vermelho `#e02d1f`, âmbar `#f5a000`, verde `#12a05a`, azul `#2f54eb`, violeta `#7a4cf0` (processos, horas). Textos de status escuros mantêm 4,5:1 sobre as tintas.
-- Papel frio `#f3f5f9`, réguas `#e3e7ee`, raios 4/7/12px, sombra leve `--shadow-card` em painéis e faixas.
-- Indicadores (`.ledger-cell`) ganham barra lateral e ícone na cor do assunto e seta "›" quando abrem uma tela.
-- Tarjas (`.tag`) passam a pílula com ponto redondo.
-- Entrada: painel nanquim com frase de valor, três benefícios com ícone, focos de luz azul/dourado; formulário com mostrar senha e aviso de Caps Lock.
-- Visão geral: saudação pelo nome e resumo em frase ("Você tem N vencidos, N para hoje e N intimações para analisar").
+- A paleta viva (azul de ação) foi revertida: ação em nanquim (`--accent` = `--ink-900`), papel e status voltam aos valores originais; o carimbo `#2f3f96` segue só para foco, links e seleção.
+- Menu ativo: fundo nanquim, ícone dourado e filete dourado à esquerda que cresce ao selecionar.
+- Indicadores: ícone neutro e seta "›"; cor só em alerta (vermelho) e atenção (âmbar).
+- Entrada: luz neutra/dourada sobre o nanquim, benefícios com ícone dourado.
+- Movimento (`--spring: cubic-bezier(.32,.72,0,1)`): troca de tela com entrada curta; menus e busca abrem com escala; diálogos sobem e descem ao fechar (no celular, folha que sobe da base); aba ativa da barra inferior dá um pequeno salto; detalhes do portal abrem com altura animada. Tudo some com "reduzir movimento".

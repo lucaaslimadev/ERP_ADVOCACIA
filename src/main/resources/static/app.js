@@ -183,6 +183,7 @@ const clientOptions = () => state.options.clients.map(c => [c.id, c.name]);
 const caseOptions = () => state.options.cases.map(c => [c.id, c.title + (c.cnj ? ' · ' + c.cnj : '')]);
 
 function modal(title, html) {
+  cancelSoftClose(dialog);
   document.querySelector('#dialog-title').textContent = title;
   content.innerHTML = html;
   dialog.classList.toggle('wide', content.querySelectorAll('form label').length > 7);
@@ -207,6 +208,23 @@ function modal(title, html) {
   const first = content.querySelector('input:not([type=hidden]):not([disabled]), select, textarea');
   if (first) first.focus();
 }
+// Fechamento suave: a janela desce/some antes de fechar. Se outra janela abrir no meio, a saída é cancelada.
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+function softClose(d) {
+  const close = HTMLDialogElement.prototype.close.bind(d);
+  d.close = value => {
+    if (!d.open || reduceMotion.matches) return close(value);
+    if (d.closeTimer) return;
+    d.dataset.closing = '';
+    d.closeTimer = setTimeout(() => { d.closeTimer = null; delete d.dataset.closing; close(value); }, 160);
+  };
+  d.addEventListener('cancel', event => { event.preventDefault(); d.close(); });
+}
+function cancelSoftClose(d) {
+  if (!d.closeTimer) return;
+  clearTimeout(d.closeTimer); d.closeTimer = null; delete d.dataset.closing;
+}
+softClose(dialog);
 document.querySelector('#close-dialog').onclick = () => dialog.close();
 
 function bindForm(form, callback) {
@@ -449,6 +467,7 @@ document.addEventListener('submit', async event => {
 });
 
 let workRequest = 0;
+let lastView;
 async function refresh() {
   if (portal) {
     if (!role('CLIENTE')) {
@@ -616,7 +635,8 @@ function renderWork() {
         <span>Buscar processo, cliente, ação…</span><span class="kbd">${/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'} K</span></button>
       <div class="topbar-end">${timerBadge()}
       <button type="button" class="office-bell" data-action="inbox" title="Notificações">${icon('bell',19)}<span></span></button></div></div></div>
-      <div class="content">${views[view]()}</div></main>${island(active)}</div>`;
+      <div class="content${view !== lastView ? ' view-enter' : ''}">${views[view]()}</div></main>${island(active)}</div>`;
+  lastView = view;
   paintBell();
   if (lastSeen===undefined) checkInbox();
   if (location.hash==='#avisos') {
@@ -686,7 +706,7 @@ function hoursView() {
       <label>Até<input type="date" id="hours-until" value="${e(String(h.until).slice(0,10))}"></label>${button('Filtrar','hours-period','','')}
       ${legal && !h.rate && !role('ADMIN') ? '<p class="meta">Seu valor da hora ainda não foi definido pela administração.</p>' : ''}</div>` +
     `<div class="ledger">${metric('Horas no período',duration(sum(entries,t => t.minutes)))}
-      ${metric('Horas faturáveis',duration(sum(billable,t => t.minutes)),'','violet')}${metric('Valor das horas faturáveis',currency(sum(billable,t => t.amount)),'','good')}
+      ${metric('Horas faturáveis',duration(sum(billable,t => t.minutes)))}${metric('Valor das horas faturáveis',currency(sum(billable,t => t.amount)))}
       ${finance ? metric('A faturar (todos os períodos)',currency(sum(h.unbilled,c => c.amount))) : ''}</div>` +
     (finance ? panel('Horas a faturar por cliente',table(['Cliente','Horas:num','Valor:num',''],h.unbilled.map(c => [
       e(c.client),duration(Number(c.minutes)),currency(c.amount) + (c.missing_rate ? `<div class="meta">Há advogado sem valor da hora</div>` : ''),
@@ -810,9 +830,9 @@ const views = {
     const longDate = new Intl.DateTimeFormat('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'America/Sao_Paulo'}).format(new Date());
     const ledger = `<div class="ledger">${legal ? metric('Compromissos em aberto',state.work.openTasks,'agenda')
         + metric('Intimações a analisar',pendingNotices,'notices',pendingNotices ? 'attention' : '')
-        + metric('Processos em andamento',state.work.activeCases,'cases','violet')
+        + metric('Processos em andamento',state.work.activeCases,'cases')
       : metric('Clientes cadastrados',state.work.clientCount,'clients')}
-      ${finance ? metric('Honorários a receber',currency(outstanding),'finance') + metric('Total recebido',currency(received),'finance','good') : ''}</div>`;
+      ${finance ? metric('Honorários a receber',currency(outstanding),'finance') + metric('Total recebido',currency(received),'finance') : ''}</div>`;
     const alerts = (state.work.alerts || []).length ? `<div class="panel alert-panel integration-alerts" role="alert"><h2>Integrações com problema</h2>
         <p class="meta">Enquanto isso, intimações, movimentações ou avisos podem não estar chegando.</p>
         <ul>${state.work.alerts.map(a => `<li>${e(a)}</li>`).join('')}</ul></div>` : '';
@@ -898,8 +918,8 @@ const views = {
     const {total,paid,spent} = state.work.totals;
     return titled('Financeiro','Honorários, parcelas, recebimentos e despesas.',
        button('Nova despesa','expense') + button('Novo contrato','contract','','')) +
-      `<div class="ledger">${metric('A receber',currency(total-paid))}${metric('Recebido',currency(paid),'','good')}
-       ${metric('Despesas pagas',currency(spent),'','violet')}${metric('Entradas menos saídas',currency(paid-spent))}</div>` +
+      `<div class="ledger">${metric('A receber',currency(total-paid))}${metric('Recebido',currency(paid))}
+       ${metric('Despesas pagas',currency(spent))}${metric('Entradas menos saídas',currency(paid-spent))}</div>` +
       listTools() + panel('Parcelas de honorários',table(['Honorários','Vencimento','Valor:num','Saldo:num','Situação',''],invoices.map(i => [
         button(i.description,'invoice',i.id,'table-link') + `<div class="meta">${e(i.client)} · Parcela ${i.installment}</div>`,
         Number(i.amount) > Number(i.paid) ? when(i.due_on) : date(i.due_on),currency(i.amount),
@@ -1295,8 +1315,8 @@ function renderPortal(data) {
   app.innerHTML = `<main class="portal"><header>${logo}<div class="actions">
     ${installed() ? '' : ibutton('install','Instalar no celular','install','gold')}${ibutton('user','Minha conta','account','secondary')}${ibutton('exit','Sair','logout','secondary')}</div></header>
     <div class="content">${titled('Área do cliente','Olá, ' + state.session.name + '.')}
-    <div class="ledger">${metric('Processos compartilhados',data.cases.length)}${metric('Saldo a pagar',currency(open),'',open > 0 ? 'attention' : 'good')}
-    ${metric('Pagamentos registrados',currency(paid),'','good')}</div>
+    <div class="ledger">${metric('Processos compartilhados',data.cases.length)}${metric('Saldo a pagar',currency(open))}
+    ${metric('Pagamentos registrados',currency(paid))}</div>
     ${panel('Meus processos',data.cases.length ? data.cases.map(c => {
       const updates = data.updates.filter(u => u.case_id === c.id);
       const docs = data.documents.filter(d => d.case_id === c.id);
@@ -1634,6 +1654,7 @@ palette.innerHTML = `<div class="palette-input">${icon('search',18)}<input type=
     <span class="kbd">Esc</span></div><div class="palette-list" id="palette-list" role="listbox" aria-label="Resultados"></div>
   <div class="palette-foot"><span><span class="kbd">↑</span><span class="kbd">↓</span> escolher</span><span><span class="kbd">Enter</span> abrir</span><span><span class="kbd">Esc</span> fechar</span></div>`;
 document.body.append(palette);
+softClose(palette);
 const paletteInput = palette.querySelector('input');
 const paletteList = palette.querySelector('.palette-list');
 const plain = text => String(text).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
@@ -1700,9 +1721,10 @@ palette.addEventListener('click', event => {
 function openPalette() {
   if (!document.querySelector('.layout')) return;
   if (dialog.open) dialog.close();
+  cancelSoftClose(palette);
   paletteInput.value = '';
   paintPalette([]);
-  palette.showModal();
+  if (!palette.open) palette.showModal();
   paletteInput.focus();
 }
 document.addEventListener('keydown', event => {
