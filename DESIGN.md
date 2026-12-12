@@ -231,3 +231,14 @@ Cantos retos ou quase: tarja 2px, controles 5px, painéis 8px, diálogos 8px (s�
 - **Don't** criar banners de boas-vindas, cartões de ícone+título em grade ou rótulos acima de títulos.
 - **Don't** usar caracteres (×, ›, emoji) no lugar de ícones; usar os SVGs de traço 1,65 do `iconPaths`.
 - **Don't** empilhar mais de uma ação visível por linha de tabela além da principal; o resto vai no menu "…".
+
+
+## Atualização (dez/2026): paleta viva
+
+- Cor de ação `--accent #2f54eb` (azul-carimbo vivo, 5,5:1 com branco): botão principal, item ativo do menu, foco, links, dia de hoje. `--stamp` aponta para ela.
+- Status mais saturados: vermelho `#e02d1f`, âmbar `#f5a000`, verde `#12a05a`, azul `#2f54eb`, violeta `#7a4cf0` (processos, horas). Textos de status escuros mantêm 4,5:1 sobre as tintas.
+- Papel frio `#f3f5f9`, réguas `#e3e7ee`, raios 4/7/12px, sombra leve `--shadow-card` em painéis e faixas.
+- Indicadores (`.ledger-cell`) ganham barra lateral e ícone na cor do assunto e seta "›" quando abrem uma tela.
+- Tarjas (`.tag`) passam a pílula com ponto redondo.
+- Entrada: painel nanquim com frase de valor, três benefícios com ícone, focos de luz azul/dourado; formulário com mostrar senha e aviso de Caps Lock.
+- Visão geral: saudação pelo nome e resumo em frase ("Você tem N vencidos, N para hoje e N intimações para analisar").

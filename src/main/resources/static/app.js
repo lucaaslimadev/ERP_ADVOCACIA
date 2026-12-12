@@ -37,7 +37,11 @@ const iconPaths = {
   next: '<path d="m9 18 6-6-6-6"/>',
   dots: '<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>',
   enter: '<path d="M20 5v7a3 3 0 0 1-3 3H5m4-4-4 4 4 4"/>',
-  check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>'
+  check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>',
+  eyeOff: '<path d="M3 3l18 18M10.6 6a9.7 9.7 0 0 1 1.4-.1c6 0 9.5 6.1 9.5 6.1a17 17 0 0 1-2.9 3.6M6.6 6.7C4 8.4 2.5 12 2.5 12S6 18.5 12 18.5c1.8 0 3.3-.5 4.6-1.2M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+  shield: '<path d="M12 3 5 6v5.5c0 4.3 3 7.8 7 9.5 4-1.7 7-5.2 7-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>',
+  arrow: '<path d="M5 12h14m-5-5 5 5-5 5"/>'
 };
 const icon = (name, size = 20) =>
   `<svg class="icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${iconPaths[name] || ''}</svg>`;
@@ -79,9 +83,14 @@ const rowActions = (...items) => {
 const detail = (main, info) => `<strong>${e(main)}</strong><div class="meta">${e(info)}</div>`;
 // Campo da faixa-etiqueta. Com destino, vira atalho para o módulo.
 const count = new Intl.NumberFormat('pt-BR');
-const metric = (label, raw, target = '', tone = '') => (value => target
-  ? `<button type="button" class="ledger-cell ${tone}" data-action="nav" data-id="${target}"><span>${e(label)}</span><strong>${e(value)}</strong></button>`
-  : `<div class="ledger-cell ${tone}"><span>${e(label)}</span><strong>${e(value)}</strong></div>`)(typeof raw === 'number' ? count.format(raw) : raw ?? '—');
+// Ícone do assunto do indicador: ajuda a achar o número certo sem ler o rótulo inteiro.
+const metricIcons = {agenda:'calendar', notices:'scale', cases:'folder', finance:'money', clients:'user', hours:'clock'};
+const metric = (label, raw, target = '', tone = '') => (value => {
+  const glyph = metricIcons[target] ? `<i class="ledger-icon" aria-hidden="true">${icon(metricIcons[target],16)}</i>` : '';
+  return target
+    ? `<button type="button" class="ledger-cell ${tone}" data-action="nav" data-id="${target}"><span>${glyph}${e(label)}</span><strong>${e(value)}</strong></button>`
+    : `<div class="ledger-cell ${tone}"><span>${e(label)}</span><strong>${e(value)}</strong></div>`;
+})(typeof raw === 'number' ? count.format(raw) : raw ?? '—');
 // Data relativa ("hoje", "amanhã", "há 3 dias") para quem lê prazo, não calendário.
 const weekday = new Intl.DateTimeFormat('pt-BR',{weekday:'short',timeZone:'UTC'});
 const daysFrom = value => Math.round((Date.parse(String(value).slice(0,10)) - Date.parse(today())) / 864e5);
@@ -265,14 +274,47 @@ async function init() {
   }
 }
 
-// Painel de marca da entrada: a etiqueta de autuação do escritório, com as tarjas de situação.
+// Painel de marca da entrada: promessa do produto em uma frase e o que ele resolve, sobre o nanquim do escritório.
+const authCopy = {
+  erp: {title:'O escritório inteiro, em um só lugar.', items:[['calendar','Prazos do DJEN calculados e lançados na agenda'],
+    ['user','Clientes acompanham o processo pelo portal'],['money','Honorários, cobranças e horas sem planilha']]},
+  portal: {title:'Seu processo, sem precisar ligar.', items:[['folder','Veja as novidades do seu processo'],
+    ['money','Boletos e Pix das parcelas em um clique'],['message','Fale com o escritório por aqui']]},
+  editorial: {title:'Conteúdo do site, publicado com calma.', items:[['edit','Escreva e revise artigos'],
+    ['document','Rascunho fica oculto até publicar'],['external','Atualize o site institucional']]}
+};
 function authBrand(title, text) {
-  return `<section class="auth-brand">${logo}<div class="auth-label-wrap">
-    <div class="auth-tarjas" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
-    <dl class="auth-label"><div class="cnj"><dt>Ambiente</dt><dd><h1>${e(title)}</h1></dd></div>
-      <div><dt>Escritório</dt><dd>Danilo Carreira Advogados</dd></div>
-      <div><dt>Comarca</dt><dd>Botucatu · SP</dd></div></dl></div>
-    <p>${e(text)}</p></section>`;
+  const copy = authCopy[portal ? 'portal' : editorial ? 'editorial' : 'erp'];
+  return `<section class="auth-brand"><img class="auth-watermark" src="${route('/mark.png')}" alt="" aria-hidden="true">
+    ${logo}
+    <div class="auth-pitch"><span class="auth-kicker">${e(title)}</span><h1>${e(copy.title)}</h1>
+      <ul class="auth-points">${copy.items.map(([glyph, label]) => `<li><i aria-hidden="true">${icon(glyph,18)}</i>${e(label)}</li>`).join('')}</ul></div>
+    <div class="auth-foot"><span>${icon('shield',16)}Conexão segura · seus dados ficam com o escritório</span><span>Botucatu · SP</span></div></section>`;
+}
+
+// Mostrar/ocultar senha e aviso de Caps Lock: os dois erros mais comuns na entrada.
+function passwordHelpers(root) {
+  root.querySelectorAll('input[type=password]').forEach(field => {
+    const wrap = document.createElement('span');
+    wrap.className = 'password-field';
+    field.replaceWith(wrap);
+    wrap.append(field);
+    wrap.insertAdjacentHTML('beforeend',`<button type="button" class="pw-toggle" aria-label="Mostrar senha" aria-pressed="false">${icon('eye',18)}</button>`);
+    const toggle = wrap.querySelector('.pw-toggle');
+    toggle.addEventListener('click', () => {
+      const show = field.type === 'password';
+      field.type = show ? 'text' : 'password';
+      toggle.setAttribute('aria-pressed', String(show));
+      toggle.setAttribute('aria-label', show ? 'Ocultar senha' : 'Mostrar senha');
+      toggle.innerHTML = icon(show ? 'eyeOff' : 'eye',18);
+      field.focus();
+    });
+    const caps = document.createElement('span');
+    caps.className = 'caps-hint'; caps.hidden = true; caps.textContent = 'Caps Lock está ligado.';
+    wrap.after(caps);
+    const check = event => { if (event.getModifierState) caps.hidden = !event.getModifierState('CapsLock'); };
+    field.addEventListener('keyup', check); field.addEventListener('keydown', check);
+  });
 }
 
 function login(prefill = '', activate = Boolean(invite)) {
@@ -280,12 +322,13 @@ function login(prefill = '', activate = Boolean(invite)) {
   const entry = portal ? 'Área do cliente' : editorial ? 'Painel editorial' : 'Gestão do escritório';
   app.innerHTML = `<main class="auth">${authBrand(entry, portal ? 'Processos, documentos e pagamentos em um só lugar.' :
       editorial ? 'Artigos e conteúdo institucional do site.' : 'Prazos, processos, clientes e financeiro do escritório.')}
-    <section class="auth-main"><div class="auth-form"><h2>${activation ? 'Ative seu acesso' : 'Entre na sua conta'}</h2>
+    <section class="auth-main"><div class="auth-form"><div class="auth-head"><h2>${activation ? 'Ative seu acesso' : 'Bem-vindo de volta'}</h2>
+    <p class="muted">${activation ? 'Falta só criar sua senha.' : portal ? 'Entre com o e-mail cadastrado no escritório.' : 'Entre para ver os prazos e o trabalho de hoje.'}</p></div>
     <form>${activation ? '<p class="muted">Crie uma senha com pelo menos 12 caracteres.</p>' :
       input('username',portal ? 'E-mail' : 'Usuário ou e-mail',
         {type:portal ? 'email' : 'text',value:prefill,extra:'autocomplete="username" autocapitalize="none"'})}
     ${input('password','Senha',{type:'password',extra:activation ? 'minlength="12" autocomplete="new-password"' : 'autocomplete="current-password"'})}
-    <p class="form-error" role="alert"></p><button class="gold" type="submit">${activation ? 'Ativar acesso' : 'Entrar'}</button></form>
+    <p class="form-error" role="alert"></p><button class="gold" type="submit">${activation ? 'Ativar acesso' : 'Entrar'}${icon('arrow',18)}</button></form>
     <div class="switch"><span class="meta">${portal ? 'Faz parte da equipe?' : 'É cliente do escritório?'}</span>
     <a class="nav-link" href="${route(portal ? '/' : '/portal/')}">${portal ? 'Acesso da equipe' : 'Área do cliente'}</a></div></div></section></main>`;
   bindForm(app.querySelector('form'), async data => {
@@ -312,6 +355,7 @@ function login(prefill = '', activate = Boolean(invite)) {
   if (!activation) {
     app.querySelector('.auth-form form').insertAdjacentHTML('beforeend','<button type="button" class="link-button" data-action="forgot">Esqueci minha senha</button>');
   }
+  passwordHelpers(app.querySelector('.auth-form'));
 }
 
 function forgotPassword() {
@@ -332,6 +376,7 @@ function resetPassword() {
     ${input('password','Nova senha',{type:'password',extra:'minlength="12" autocomplete="new-password"'})}
     ${input('confirm','Repita a nova senha',{type:'password',extra:'minlength="12" autocomplete="new-password"'})}
     <p class="form-error" role="alert"></p><button class="gold" type="submit">Salvar nova senha</button></form></div></section></main>`;
+  passwordHelpers(app.querySelector('.auth-form'));
   bindForm(app.querySelector('form'), async data => {
     if (data.get('password') !== data.get('confirm')) throw new Error('As senhas não são iguais.');
     const result = await post('/api/public/senha/redefinir',{token:resetToken,password:data.get('password')});
@@ -641,7 +686,7 @@ function hoursView() {
       <label>Até<input type="date" id="hours-until" value="${e(String(h.until).slice(0,10))}"></label>${button('Filtrar','hours-period','','')}
       ${legal && !h.rate && !role('ADMIN') ? '<p class="meta">Seu valor da hora ainda não foi definido pela administração.</p>' : ''}</div>` +
     `<div class="ledger">${metric('Horas no período',duration(sum(entries,t => t.minutes)))}
-      ${metric('Horas faturáveis',duration(sum(billable,t => t.minutes)))}${metric('Valor das horas faturáveis',currency(sum(billable,t => t.amount)))}
+      ${metric('Horas faturáveis',duration(sum(billable,t => t.minutes)),'','violet')}${metric('Valor das horas faturáveis',currency(sum(billable,t => t.amount)),'','good')}
       ${finance ? metric('A faturar (todos os períodos)',currency(sum(h.unbilled,c => c.amount))) : ''}</div>` +
     (finance ? panel('Horas a faturar por cliente',table(['Cliente','Horas:num','Valor:num',''],h.unbilled.map(c => [
       e(c.client),duration(Number(c.minutes)),currency(c.amount) + (c.missing_rate ? `<div class="meta">Há advogado sem valor da hora</div>` : ''),
@@ -765,9 +810,9 @@ const views = {
     const longDate = new Intl.DateTimeFormat('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'America/Sao_Paulo'}).format(new Date());
     const ledger = `<div class="ledger">${legal ? metric('Compromissos em aberto',state.work.openTasks,'agenda')
         + metric('Intimações a analisar',pendingNotices,'notices',pendingNotices ? 'attention' : '')
-        + metric('Processos em andamento',state.work.activeCases,'cases')
+        + metric('Processos em andamento',state.work.activeCases,'cases','violet')
       : metric('Clientes cadastrados',state.work.clientCount,'clients')}
-      ${finance ? metric('Honorários a receber',currency(outstanding),'finance') + metric('Total recebido',currency(received),'finance') : ''}</div>`;
+      ${finance ? metric('Honorários a receber',currency(outstanding),'finance') + metric('Total recebido',currency(received),'finance','good') : ''}</div>`;
     const alerts = (state.work.alerts || []).length ? `<div class="panel alert-panel integration-alerts" role="alert"><h2>Integrações com problema</h2>
         <p class="meta">Enquanto isso, intimações, movimentações ou avisos podem não estar chegando.</p>
         <ul>${state.work.alerts.map(a => `<li>${e(a)}</li>`).join('')}</ul></div>` : '';
@@ -778,7 +823,16 @@ const views = {
     const main = legal
       ? panel('Próximos compromissos',dayList(pending(tasks)),button('Abrir agenda','nav','agenda'))
       : panel('Despesas a pagar',expenseTable(expenses.filter(row => !row.paid_on)),button('Abrir financeiro','nav','finance'));
-    return titled('Visão geral',longDate[0].toUpperCase() + longDate.slice(1),
+    // Resumo em uma frase do que pede atenção hoje, em vez de deixar a pessoa somar os números.
+    const overdue = Number(state.work.overdueTasks || 0);
+    const dueToday = Number(state.work.todayTasks || 0);
+    const hour = Number(new Intl.DateTimeFormat('pt-BR',{hour:'numeric',hourCycle:'h23',timeZone:'America/Sao_Paulo'}).format(new Date()));
+    const greeting = (hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite') + ', ' + String(state.session.name || '').split(' ')[0];
+    const plural = (n, one, many) => `${count.format(n)} ${n === 1 ? one : many}`;
+    const todo = legal ? [overdue && plural(overdue,'compromisso vencido','compromissos vencidos'),
+      dueToday && plural(dueToday,'para hoje','para hoje'), pendingNotices && plural(pendingNotices,'intimação para analisar','intimações para analisar')].filter(Boolean) : [];
+    const summary = longDate[0].toUpperCase() + longDate.slice(1) + ' · ' + (todo.length ? 'Você tem ' + todo.join(', ').replace(/, ([^,]*)$/,' e $1') + '.' : 'Nada pendente para hoje.');
+    return titled(greeting,summary,
         legal ? button('Novo compromisso','task') + button('Novo processo','case-new','','') : button('Nova despesa','expense') + button('Novo contrato','contract','',''))
       + ledger + alerts
       + (legal ? `<div class="today"><div>${main}</div><div>${pendencias}</div></div>` : main);
@@ -844,8 +898,8 @@ const views = {
     const {total,paid,spent} = state.work.totals;
     return titled('Financeiro','Honorários, parcelas, recebimentos e despesas.',
        button('Nova despesa','expense') + button('Novo contrato','contract','','')) +
-      `<div class="ledger">${metric('A receber',currency(total-paid))}${metric('Recebido',currency(paid))}
-       ${metric('Despesas pagas',currency(spent))}${metric('Entradas menos saídas',currency(paid-spent))}</div>` +
+      `<div class="ledger">${metric('A receber',currency(total-paid))}${metric('Recebido',currency(paid),'','good')}
+       ${metric('Despesas pagas',currency(spent),'','violet')}${metric('Entradas menos saídas',currency(paid-spent))}</div>` +
       listTools() + panel('Parcelas de honorários',table(['Honorários','Vencimento','Valor:num','Saldo:num','Situação',''],invoices.map(i => [
         button(i.description,'invoice',i.id,'table-link') + `<div class="meta">${e(i.client)} · Parcela ${i.installment}</div>`,
         Number(i.amount) > Number(i.paid) ? when(i.due_on) : date(i.due_on),currency(i.amount),
@@ -1241,8 +1295,8 @@ function renderPortal(data) {
   app.innerHTML = `<main class="portal"><header>${logo}<div class="actions">
     ${installed() ? '' : ibutton('install','Instalar no celular','install','gold')}${ibutton('user','Minha conta','account','secondary')}${ibutton('exit','Sair','logout','secondary')}</div></header>
     <div class="content">${titled('Área do cliente','Olá, ' + state.session.name + '.')}
-    <div class="ledger">${metric('Processos compartilhados',data.cases.length)}${metric('Saldo a pagar',currency(open))}
-    ${metric('Pagamentos registrados',currency(paid))}</div>
+    <div class="ledger">${metric('Processos compartilhados',data.cases.length)}${metric('Saldo a pagar',currency(open),'',open > 0 ? 'attention' : 'good')}
+    ${metric('Pagamentos registrados',currency(paid),'','good')}</div>
     ${panel('Meus processos',data.cases.length ? data.cases.map(c => {
       const updates = data.updates.filter(u => u.case_id === c.id);
       const docs = data.documents.filter(d => d.case_id === c.id);
@@ -1256,7 +1310,7 @@ function renderPortal(data) {
     }).join('') : empty('O escritório ainda não compartilhou processos com você.'))}
     ${panel('Minhas parcelas',data.invoices.length ? data.invoices.map(i => `<div class="portal-bill">
       <div>${detail(i.description,`Parcela ${i.installment} · Vencimento ${date(i.due_on)}`)}</div>
-      <div class="actions"><strong>${currency(Number(i.amount)-Number(i.paid))}</strong>${dueStatus(i)}
+      <div class="actions"><strong>${currency(Number(i.amount) - Number(i.paid) > 0 ? Number(i.amount) - Number(i.paid) : Number(i.amount))}</strong>${dueStatus(i)}
       ${i.payment_url ? `<a class="button" href="${e(i.payment_url)}" target="_blank" rel="noopener noreferrer">Abrir cobrança</a>` : ''}</div>
       </div>`).join('') : empty('Nenhuma parcela cadastrada.'))}
     ${panel('Contratos disponibilizados',table(['Contrato','Assinatura registrada','Valor'],

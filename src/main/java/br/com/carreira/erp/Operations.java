@@ -125,10 +125,15 @@ class Operations {
         if (home && legal) {
             work.put("activeCases",store.sql("select count(*) from cases where status='Em andamento' and (? or ?=any(array[owner_id,backup_id]))",
                 admin,a.id()).query(Long.class).single());
-            work.put("openTasks",store.sql("""
-                select count(*) from tasks t join cases c on c.id=t.case_id
+            // Contagens do resumo da Visão geral ("você tem N vencidos e N para hoje").
+            var dueCounts = store.row("""
+                select count(*) as open, count(*) filter (where t.due_on < ?) as overdue, count(*) filter (where t.due_on = ?) as today
+                from tasks t join cases c on c.id=t.case_id
                 where t.completed_at is null and (? or ?=any(array[c.owner_id,c.backup_id]))
-                """,admin,a.id()).query(Long.class).single());
+                """,LocalDate.now(java.time.ZoneId.of("America/Sao_Paulo")),LocalDate.now(java.time.ZoneId.of("America/Sao_Paulo")),admin,a.id());
+            work.put("openTasks",dueCounts.get("open"));
+            work.put("overdueTasks",dueCounts.get("overdue"));
+            work.put("todayTasks",dueCounts.get("today"));
         }
         if (home && !legal) work.put("clientCount",store.sql("select count(*) from clients").query(Long.class).single());
         if (finance && (home || view.equals("finance"))) work.put("totals",store.row("""
