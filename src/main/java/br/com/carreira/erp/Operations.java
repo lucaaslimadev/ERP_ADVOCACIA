@@ -53,18 +53,27 @@ class Operations {
             select c.id,c.title,c.cnj,c.area,c.status,c.shared,p.name as client,a.name as owner from cases c
             join clients p on p.id=c.client_id join accounts a on a.id=c.owner_id
             where (? or ?=any(array[c.owner_id,c.backup_id]))
-            and (strpos(lower(concat_ws(' ',c.title,c.cnj,p.name)), lower(?))>0
+            and (strpos(sem_acento(concat_ws(' ',c.title,c.cnj,p.name)),sem_acento(?))>0
               or strpos(regexp_replace(c.cnj,'[^0-9]','','g'),?)>0)
             order by c.id desc limit 51 offset ?
             """, admin,a.id(),term,term,offset) : List.of();
-        List<Map<String, Object>> tasks = legal && (home || view.equals("agenda")) ? store.rows("""
+        // Visão geral: até 5 vencidos (últimos 30 dias) e até 7 de hoje em diante, para os vencidos não esconderem o dia.
+        List<Map<String, Object>> tasks = legal && home ? store.rows("""
+            select * from (select t.*,c.title as case_title,null as completed_by_name,
+                row_number() over (partition by t.due_on < ? order by t.due_on, t.due_time nulls last, t.id) as rn
+              from tasks t join cases c on c.id=t.case_id
+              where (? or ?=any(array[c.owner_id,c.backup_id])) and t.completed_at is null and t.due_on >= ?) x
+            where rn <= case when due_on < ? then 5 else 7 end
+            order by due_on, due_time nulls last, id
+            """,todayBr,everyone,a.id(),todayBr.minusDays(30),todayBr)
+            : legal && view.equals("agenda") ? store.rows("""
             select t.*,c.title as case_title,u.name as completed_by_name from tasks t join cases c on c.id=t.case_id
             left join accounts u on u.id=t.completed_by
             where (? or ?=any(array[c.owner_id,c.backup_id]))
               and (not ? or t.completed_at is null)
               and (not ? or t.due_on >= ?)
               and (not ? or (t.due_on >= ? and t.due_on < ?))
-              and strpos(lower(concat_ws(' ',t.title,c.title,c.cnj)),lower(?))>0
+              and strpos(sem_acento(concat_ws(' ',t.title,c.title,c.cnj)),sem_acento(?))>0
             order by t.completed_at nulls first, t.due_on, t.due_time nulls last, t.id
             limit ? offset ?
             """,everyone,a.id(),home || pending,home,todayBr.minusDays(30),calendar,first,first.plusDays(42),term,
@@ -74,14 +83,14 @@ class Operations {
                 select c.id,c.name,c.document,c.email,c.phone,
                   exists(select 1 from accounts a where a.client_id=c.id and a.enabled) as portal_active
                 from clients c where (? or c.owner_id=? or exists(select 1 from cases g where g.client_id=c.id and ?=any(array[g.owner_id,g.backup_id])))
-                and (strpos(lower(concat_ws(' ',c.name,c.document,c.email,c.phone)),lower(?))>0
+                and (strpos(sem_acento(concat_ws(' ',c.name,c.document,c.email,c.phone)),sem_acento(?))>0
                     or (? <> '' and strpos(c.document,?)>0))
                 order by c.name,c.id limit 51 offset ?
                 """,finance,a.id(),a.id(),term,term.replaceAll("[^0-9]",""),term.replaceAll("[^0-9]",""),offset) : List.of(),
             "cases", cases, "tasks", tasks,
             "invoices", finance && view.equals("finance") ? store.rows("""
                 select b.*, p.name as client from invoice_balances b join clients p on p.id=b.client_id
-                where (cast(? as bigint) is null or b.id=?) and (not ? or b.amount>b.paid) and strpos(lower(concat_ws(' ',p.name,b.description)),lower(?))>0
+                where (cast(? as bigint) is null or b.id=?) and (not ? or b.amount>b.paid) and strpos(sem_acento(concat_ws(' ',p.name,b.description)),sem_acento(?))>0
                   and (cast(? as date) is null or b.due_on<=?)
                 order by b.due_on,b.id limit 51 offset ?
                 """,invoiceId,invoiceId,pending,term,due,due,offset) : List.of(),
@@ -124,7 +133,7 @@ class Operations {
             select c.id,c.client_id,c.case_id,c.description,c.total,c.created_at,c.status,c.first_due,c.installment_count,c.signed_on,
                    c.signature_reference,c.activated_at,c.portal_visible,c.signed_pdf is not null as has_signed_pdf, p.name as client
             from contracts c join clients p on p.id=c.client_id
-            where (cast(? as bigint) is null or c.id=?) and strpos(lower(concat_ws(' ',p.name,c.description,c.id)),lower(?))>0
+            where (cast(? as bigint) is null or c.id=?) and strpos(sem_acento(concat_ws(' ',p.name,c.description,c.id)),sem_acento(?))>0
             order by c.id desc limit 51 offset ?
             """,contractId,contractId,term,offset) : List.of());
         if (home && legal) {
