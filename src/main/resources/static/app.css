@@ -226,6 +226,8 @@ ol.steps { margin: 0; padding-left: 1.25rem; }
   .island-icon { display: grid; place-items: center; color: #d3b680; }
   .island button[aria-current="page"] .island-icon { color: var(--gold); }
   dialog { width: min(96vw, 640px); padding: 1rem; }
+  /* O aviso (com o botão Desfazer) ficava atrás da ilha de navegação. */
+  #notice { z-index: 70; left: .6rem; right: .6rem; max-width: none; bottom: calc(4.9rem + env(safe-area-inset-bottom)); }
   .menu-grid button { min-height: 3rem; padding-inline: .7rem; font-size: .9rem; }
   /* Tabelas viram cartões: cada linha um bloco, cada coluna com o seu rótulo. */
   .table-wrap { overflow: visible; }
