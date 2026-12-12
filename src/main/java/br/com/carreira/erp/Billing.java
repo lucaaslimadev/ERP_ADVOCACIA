@@ -246,7 +246,12 @@ class Billing {
         String type = event.path("event").asText();
         JsonNode payment = event.path("payment");
         JsonNode invoice = event.path("invoice");
-        if (type.startsWith("PAYMENT_") && payment.hasNonNull("id")) payment(type, payment);
+        if (type.startsWith("PAYMENT_") && payment.hasNonNull("id")) {
+            // Gravações do pagamento numa transação; a nota fiscal e o cancelamento (chamadas ao Asaas) só depois
+            // do commit, para uma falha de rede não desfazer nem travar a baixa (auditoria D5).
+            Runnable after = transaction.execute(tx -> payment(type, payment));
+            if (after != null) after.run();
+        }
         if (type.startsWith("INVOICE_") && invoice.hasNonNull("id")) {
             store.write("""
                 update fiscal_notes set status=?,number=coalesce(?,number),pdf_url=coalesce(?,pdf_url),xml_url=coalesce(?,xml_url),
@@ -257,16 +262,17 @@ class Billing {
         return Map.of("status", "ok");
     }
 
-    private void payment(String type, JsonNode payment) {
+    /** Grava o evento e devolve o que precisa rodar depois do commit (nota ou cancelamento), ou null. */
+    private Runnable payment(String type, JsonNode payment) {
         String charge = payment.path("id").asText();
         List<Map<String, Object>> rows = store.rows("select id from invoices where charge_id=?", charge);
         if (rows.isEmpty()) {
             // Cobrança que o ERP não chegou a registrar (ex.: queda depois de criar no Asaas): acha a parcela pela
             // referência para o pagamento não ser ignorado (auditoria F10).
             java.util.regex.Matcher ref = java.util.regex.Pattern.compile("parcela-(\\d+)").matcher(payment.path("externalReference").asText(""));
-            if (!ref.matches()) return;
+            if (!ref.matches()) return null;
             rows = store.rows("select id from invoices where id=?", Long.parseLong(ref.group(1)));
-            if (rows.isEmpty()) return;
+            if (rows.isEmpty()) return null;
             store.write("update invoices set charge_id=? where id=? and charge_id is null", charge, rows.get(0).get("id"));
             store.audit(null, "Pagamento de cobrança não registrada no ERP (" + charge + ")", "Parcela", ((Number) rows.get(0).get("id")).longValue());
         }
@@ -274,7 +280,7 @@ class Billing {
         store.write("update invoices set charge_status=? where id=?", text(payment, "status"), invoiceId);
         if (type.equals("PAYMENT_RECEIVED") || type.equals("PAYMENT_CONFIRMED") || type.equals("PAYMENT_RECEIVED_IN_CASH")) {
             BigDecimal value = payment.path("value").decimalValue();
-            if (value.signum() <= 0) return;
+            if (value.signum() <= 0) return null;
             String date = firstNonNull(text(payment, "clientPaymentDate"), text(payment, "paymentDate"), text(payment, "confirmedDate"));
             int inserted = store.write("""
                 insert into receipts(invoice_id,amount,method,paid_on,external_id) values(?,?,?,?,?) on conflict (external_id) do nothing
@@ -285,11 +291,13 @@ class Billing {
                 boolean settled = store.sql("select paid >= amount from invoice_balances where id=?", invoiceId).query(Boolean.class).single();
                 if (automaticNote && settled && notesConfigured()
                         && store.rows("select id from fiscal_notes where invoice_id=? and status not in ('Cancelada','Erro')", invoiceId).isEmpty()) {
-                    try {
-                        issueNote(invoiceId, null);
-                    } catch (RuntimeException e) {
-                        LOG.log(Level.WARNING, "Falha ao emitir nota automática da parcela " + invoiceId, e);
-                    }
+                    return () -> {
+                        try {
+                            issueNote(invoiceId, null);
+                        } catch (RuntimeException e) {
+                            LOG.log(Level.WARNING, "Falha ao emitir nota automática da parcela " + invoiceId, e);
+                        }
+                    };
                 }
             }
         } else if (type.equals("PAYMENT_REFUNDED") || type.equals("PAYMENT_CHARGEBACK_DONE")) {
@@ -297,9 +305,10 @@ class Billing {
                     update receipts set reversed_at=now(),reversal_reason='Estorno informado pelo Asaas' where external_id=? and reversed_at is null
                     """, charge) == 1) {
                 store.audit(null, "Estorno informado pelo Asaas", "Parcela", invoiceId);
-                cancelNotes(invoiceId);
+                return () -> cancelNotes(invoiceId);
             }
         }
+        return null;
     }
 
     /** Estorno: pede ao Asaas o cancelamento da nota da parcela; se falhar, a nota fica marcada para cancelar à mão (F5). */

@@ -37,8 +37,9 @@ class ESign {
     private final String token;
     private final String baseUrl;
     private final String webhookToken;
+    private final org.springframework.transaction.support.TransactionTemplate transaction;
 
-    ESign(Store store, ObjectMapper json,
+    ESign(Store store, ObjectMapper json, org.springframework.transaction.PlatformTransactionManager manager,
           @Value("${ZAPSIGN_API_TOKEN:}") String token,
           @Value("${ZAPSIGN_URL:https://sandbox.api.zapsign.com.br/api/v1}") String baseUrl,
           @Value("${ZAPSIGN_WEBHOOK_TOKEN:}") String webhookToken) {
@@ -47,6 +48,7 @@ class ESign {
         this.token = token.strip();
         this.baseUrl = baseUrl.replaceFirst("/+$", "");
         this.webhookToken = webhookToken.strip();
+        this.transaction = new org.springframework.transaction.support.TransactionTemplate(manager);
     }
 
     /** Maior PDF assinado aceito da ZapSign. */
@@ -220,6 +222,13 @@ class ESign {
             store.write("update esign_requests set last_error='Falha ao baixar o PDF assinado' where id=?", id);
             return;
         }
+        // PDF já baixado (fora da transação). As gravações vão juntas: se uma falhar, nada fica marcado como
+        // assinado e o próximo aviso ou "Atualizar" refaz tudo (auditoria D5).
+        final byte[] pdf = signed;
+        transaction.executeWithoutResult(tx -> saveSigned(request, id, external, pdf));
+    }
+
+    private void saveSigned(Map<String, Object> request, long id, String external, byte[] signed) {
         if (store.write("update esign_requests set status='Assinado',signed_at=now(),last_error=null where id=? and signed_at is null", id) != 1) return;
         Long contract = request.get("contract_id") == null ? null : ((Number) request.get("contract_id")).longValue();
         Long document = request.get("document_id") == null ? null : ((Number) request.get("document_id")).longValue();
