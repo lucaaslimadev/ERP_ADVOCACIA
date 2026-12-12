@@ -1,0 +1,4 @@
+.env.auditoria
+evidencias/ux/usuarios.json
+evidencias/**/node_modules/
+evidencias/**/.venv/

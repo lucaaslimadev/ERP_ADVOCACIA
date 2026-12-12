@@ -25,41 +25,71 @@ class Operations {
     }
 
     @GetMapping("/work")
-    Map<String, Object> work(Principal principal) {
+    Map<String, Object> work(Principal principal,
+            @RequestParam(defaultValue="home") String view,
+            @RequestParam(defaultValue="1") int page,
+            @RequestParam(defaultValue="") String q,
+            @RequestParam(defaultValue="false") boolean pending,
+            @RequestParam(required=false) LocalDate start,
+            @RequestParam(required=false) Long invoiceId,
+            @RequestParam(required=false) Long contractId,
+            @RequestParam(required=false) LocalDate due) {
+        if (page < 1 || page > 1000000 || q.length() > 150) throw bad("Filtro inválido.");
+        int offset = (page - 1) * 50;
+        String term = q.strip();
+        boolean home = view.equals("home");
+        boolean calendar = view.equals("agenda") && start != null;
+        LocalDate first = calendar ? start : LocalDate.of(2000, 1, 1);
         Account a = store.account(principal.getName());
         a.require("ADMIN", "JURIDICO", "FINANCEIRO");
         boolean legal = a.is("ADMIN", "JURIDICO");
         boolean finance = a.is("ADMIN", "FINANCEIRO");
         boolean admin = a.is("ADMIN");
-        List<Map<String, Object>> cases = legal ? store.rows("""
-            select c.*, p.name as client, a.name as owner from cases c
+        List<Map<String, Object>> cases = legal && view.equals("cases") ? store.rows("""
+            select c.id,c.title,c.cnj,c.area,c.status,c.shared,p.name as client,a.name as owner from cases c
             join clients p on p.id=c.client_id join accounts a on a.id=c.owner_id
-            where (? or ?=any(array[c.owner_id,c.backup_id])) order by c.id desc
-            """, admin, a.id()) : List.of();
-        List<Map<String, Object>> tasks = legal ? store.rows("""
-            select t.*, c.title as case_title, u.name as completed_by_name from tasks t join cases c on c.id=t.case_id
+            where (? or ?=any(array[c.owner_id,c.backup_id]))
+            and (strpos(lower(concat_ws(' ',c.title,c.cnj,p.name)), lower(?))>0
+              or strpos(regexp_replace(c.cnj,'[^0-9]','','g'),?)>0)
+            order by c.id desc limit 51 offset ?
+            """, admin,a.id(),term,term,offset) : List.of();
+        List<Map<String, Object>> tasks = legal && (home || view.equals("agenda")) ? store.rows("""
+            select t.*,c.title as case_title,u.name as completed_by_name from tasks t join cases c on c.id=t.case_id
             left join accounts u on u.id=t.completed_by
-            where (? or ?=any(array[c.owner_id,c.backup_id])) order by t.completed_at nulls first, t.due_on, t.due_time nulls last, t.id
-            """, admin, a.id()) : List.of();
+            where (? or ?=any(array[c.owner_id,c.backup_id]))
+              and (not ? or t.completed_at is null)
+              and (not ? or (t.due_on >= ? and t.due_on < ?))
+              and strpos(lower(concat_ws(' ',t.title,c.title,c.cnj)),lower(?))>0
+            order by t.completed_at nulls first, t.due_on, t.due_time nulls last, t.id
+            limit ? offset ?
+            """,admin,a.id(),home || pending,calendar,first,first.plusDays(42),term,
+            calendar ? null : Integer.valueOf(home ? 6 : 51),home || calendar ? 0 : offset) : List.of();
         Map<String, Object> work = new java.util.LinkedHashMap<>(Map.of(
-            "clients", store.rows("""
-                select c.*, exists(select 1 from accounts a where a.client_id=c.id and a.enabled) as portal_active
+            "clients", view.equals("clients") ? store.rows("""
+                select c.id,c.name,c.document,c.email,c.phone,
+                  exists(select 1 from accounts a where a.client_id=c.id and a.enabled) as portal_active
                 from clients c where (? or c.owner_id=? or exists(select 1 from cases g where g.client_id=c.id and ?=any(array[g.owner_id,g.backup_id])))
-                order by c.name
-                """, a.is("ADMIN", "FINANCEIRO"), a.id(), a.id()),
+                and (strpos(lower(concat_ws(' ',c.name,c.document,c.email,c.phone)),lower(?))>0
+                    or (? <> '' and strpos(c.document,?)>0))
+                order by c.name,c.id limit 51 offset ?
+                """,finance,a.id(),a.id(),term,term.replaceAll("[^0-9]",""),term.replaceAll("[^0-9]",""),offset) : List.of(),
             "cases", cases, "tasks", tasks,
-            "invoices", finance ? store.rows("""
+            "invoices", finance && view.equals("finance") ? store.rows("""
                 select b.*, p.name as client from invoice_balances b join clients p on p.id=b.client_id
-                order by b.due_on, b.id
-                """) : List.of(),
-            "expenses", finance ? store.rows("select * from expenses order by due_on, id") : List.of(),
-             "leads", legal ? store.rows("""
+                where (cast(? as bigint) is null or b.id=?) and (not ? or b.amount>b.paid) and strpos(lower(concat_ws(' ',p.name,b.description)),lower(?))>0
+                  and (cast(? as date) is null or b.due_on<=?)
+                order by b.due_on,b.id limit 51 offset ?
+                """,invoiceId,invoiceId,pending,term,due,due,offset) : List.of(),
+            "expenses", finance && (view.equals("finance") || (home && !legal)) ? store.rows(
+                home ? "select * from expenses where paid_on is null order by due_on,id limit 6"
+                     : "select * from expenses order by due_on,id") : List.of(),
+             "leads", legal && view.equals("leads") ? store.rows("""
                 select l.*,u.name as owner,t.due_on as intake_due from leads l
                 left join accounts u on u.id=l.owner_id
                 left join intake_tasks t on t.lead_id=l.id and t.completed_at is null
                 where (? or l.owner_id=?) order by l.created_at desc
                 """, admin,a.id()) : List.of(),
-            "support", legal ? store.rows("""
+            "support", legal && view.equals("support") ? store.rows("""
                 select r.*,c.name as client,t.due_on as intake_due,
                        (select w.received_at from whatsapp_inbound w where w.request_id=r.id order by w.id desc limit 1) as whatsapp_at
                 from client_requests r
@@ -71,7 +101,7 @@ class Operations {
             "team", admin ? store.rows("""
                 select id,name,email,role,enabled,totp_enabled,locked_until>now() as locked,last_login_at,hourly_rate from accounts where role<>'CLIENTE' order by name
                 """) : List.of(),
-            "audit", admin ? store.rows("""
+            "audit", admin && view.equals("team") ? store.rows("""
                 select l.*, a.name as actor from audit l left join accounts a on a.id=l.account_id
                 order by l.id desc limit 100
                 """) : List.of()));
@@ -85,15 +115,64 @@ class Operations {
             select t.id,t.started_at,t.description,c.name as client,k.title as case_title from time_entries t
             join clients c on c.id=t.client_id left join cases k on k.id=t.case_id where t.account_id=? and t.minutes is null
             """, a.id()).stream().findFirst().orElse(null) : null);
-        work.put("contracts", finance ? store.rows("""
+        work.put("contracts", finance && view.equals("contracts") ? store.rows("""
             select c.id,c.client_id,c.case_id,c.description,c.total,c.created_at,c.status,c.first_due,c.installment_count,c.signed_on,
                    c.signature_reference,c.activated_at,c.portal_visible,c.signed_pdf is not null as has_signed_pdf, p.name as client
-            from contracts c join clients p on p.id=c.client_id order by c.id desc
-            """) : List.of());
+            from contracts c join clients p on p.id=c.client_id
+            where (cast(? as bigint) is null or c.id=?) and strpos(lower(concat_ws(' ',p.name,c.description,c.id)),lower(?))>0
+            order by c.id desc limit 51 offset ?
+            """,contractId,contractId,term,offset) : List.of());
+        if (home && legal) {
+            work.put("activeCases",store.sql("select count(*) from cases where status='Em andamento' and (? or ?=any(array[owner_id,backup_id]))",
+                admin,a.id()).query(Long.class).single());
+            work.put("openTasks",store.sql("""
+                select count(*) from tasks t join cases c on c.id=t.case_id
+                where t.completed_at is null and (? or ?=any(array[c.owner_id,c.backup_id]))
+                """,admin,a.id()).query(Long.class).single());
+        }
+        if (home && !legal) work.put("clientCount",store.sql("select count(*) from clients").query(Long.class).single());
+        if (finance && (home || view.equals("finance"))) work.put("totals",store.row("""
+            select coalesce(sum(amount),0) as total,coalesce(sum(paid),0) as paid,
+              (select coalesce(sum(amount),0) from expenses where paid_on is not null) as spent
+            from invoice_balances
+            """));
+        String list = switch (view) {
+            case "cases", "clients", "contracts" -> view;
+            case "finance" -> "invoices";
+            case "agenda" -> calendar ? null : "tasks";
+            default -> null;
+        };
+        if (list != null && work.get(list) instanceof List<?> rows) {
+            work.put("hasNext",rows.size() > 50);
+            if (rows.size() > 50) work.put(list,rows.subList(0,50));
+        }
         return work;
     }
 
-    record CaseInput(long clientId, Long ownerId, String title, String cnj, String area, String notes, boolean shared, String status) {}
+    @GetMapping("/work/options")
+    Map<String,Object> options(Principal principal, @RequestParam(required=false) Long clientId) {
+        Account a = store.account(principal.getName());
+        a.require("ADMIN","JURIDICO","FINANCEIRO");
+        boolean finance = a.is("ADMIN","FINANCEIRO");
+        if (clientId != null) return Map.of("contracts",finance ? store.rows(
+            "select id,description,total from contracts where client_id=? order by id desc",clientId) : List.of());
+        return Map.of("clients",store.rows("""
+            select c.id,c.name from clients c where (? or c.owner_id=? or exists(
+                select 1 from cases g where g.client_id=c.id and ?=any(array[g.owner_id,g.backup_id])))
+            order by c.name,c.id
+            """,finance,a.id(),a.id()),
+            "cases",a.is("ADMIN","JURIDICO") ? store.rows("""
+                select id,title,cnj,client_id from cases where (? or ?=any(array[owner_id,backup_id])) order by id desc
+                """,a.is("ADMIN"),a.id()) : List.of());
+    }
+
+    private static void checkRevision(Long expected, Map<String,Object> row) {
+        if (expected != null && expected != ((Number) row.get("revision")).longValue())
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT,
+                "Este registro foi alterado por outra pessoa ou aba. Copie suas alterações e atualize a tela antes de editar novamente.");
+    }
+
+    record CaseInput(long clientId, Long ownerId, String title, String cnj, String area, String notes, boolean shared, String status, Long revision) {}
 
     @PostMapping("/cases")
     @Transactional
@@ -129,8 +208,10 @@ class Operations {
     @Transactional
     void editCase(Principal principal, @PathVariable long id, @RequestBody CaseInput input) {
         Account a = store.account(principal.getName());
-        store.accessibleCase(a, id);
         a.require("ADMIN", "JURIDICO");
+        var locked = store.row("select revision from cases where id=? for update",id);
+        store.accessibleCase(a,id);
+        checkRevision(input.revision(),locked);
         String number = cnj(input.cnj());
         store.write("update cases set title=?,cnj=?,area=?,notes=?,shared=?,status=? where id=?",
             required(input.title(), 180), number, required(input.area(), 60),
@@ -152,7 +233,7 @@ class Operations {
         changeOwner(a, id, input.ownerId());
     }
 
-    record Backup(Long backupId) {}
+    record Backup(Long backupId, Long revision) {}
 
     /** Substituto do processo (férias, licença, audiência simultânea): o ADMIN ou o responsável define (A-03). */
     @PutMapping("/cases/{id}/substituto")
@@ -160,7 +241,8 @@ class Operations {
     void backup(Principal principal, @PathVariable long id, @RequestBody Backup input) {
         Account a = store.account(principal.getName());
         a.require("ADMIN", "JURIDICO");
-        Map<String, Object> c = store.row("select owner_id from cases where id=? and (? or owner_id=?) for update", id, a.is("ADMIN"), a.id());
+        Map<String, Object> c = store.row("select owner_id,revision from cases where id=? and (? or owner_id=?) for update", id, a.is("ADMIN"), a.id());
+        checkRevision(input.revision(),c);
         if (input.backupId() != null) {
             if (input.backupId() == ((Number) c.get("owner_id")).longValue()) throw bad("O substituto precisa ser outra pessoa.");
             store.row("select id from accounts where id=? and enabled and role in ('ADMIN','JURIDICO')", input.backupId());
@@ -226,7 +308,7 @@ class Operations {
         store.audit(a, "Andamento registrado", "Andamento", item);
     }
 
-    record Task(long caseId, String title, LocalDate dueOn, String kind, java.time.LocalTime dueTime, String location) {}
+    record Task(long caseId, String title, LocalDate dueOn, String kind, java.time.LocalTime dueTime, String location, Long revision) {}
 
     @PostMapping("/tasks")
     @Transactional
@@ -247,8 +329,9 @@ class Operations {
     void editTask(Principal principal, @PathVariable long id, @RequestBody Task input) {
         Account a = store.account(principal.getName());
         a.require("ADMIN", "JURIDICO");
-        long caseId = ((Number) store.row("select case_id from tasks where id=? for update", id).get("case_id")).longValue();
-        store.accessibleCase(a, caseId);
+        var locked = store.row("select case_id,revision from tasks where id=? for update",id);
+        store.accessibleCase(a, ((Number) locked.get("case_id")).longValue());
+        checkRevision(input.revision(),locked);
         if (input.dueOn() == null) throw bad("Informe a data.");
         within(input.dueOn(), "Data do compromisso", 2, 5);
         store.write("update tasks set title=?,due_on=?,kind=?,due_time=?,location=? where id=?",
@@ -259,11 +342,12 @@ class Operations {
 
     @PutMapping("/tasks/{id}/complete")
     @Transactional
-    void complete(Principal principal, @PathVariable long id) {
+    void complete(Principal principal, @PathVariable long id, @RequestParam(required=false) Long revision) {
         Account a = store.account(principal.getName());
         a.require("ADMIN", "JURIDICO");
-        long caseId = ((Number) store.row("select case_id from tasks where id=?", id).get("case_id")).longValue();
-        store.accessibleCase(a, caseId);
+        var locked = store.row("select case_id,revision from tasks where id=? for update",id);
+        store.accessibleCase(a, ((Number)locked.get("case_id")).longValue());
+        checkRevision(revision,locked);
         if (store.write("update tasks set completed_at=now(),completed_by=? where id=? and completed_at is null", a.id(), id) == 1) {
             store.audit(a, "Compromisso concluído", "Agenda", id);
         }
@@ -272,11 +356,12 @@ class Operations {
     /** Desfaz a conclusão (prazo concluído por engano volta para a agenda, o painel e os avisos). */
     @PutMapping("/tasks/{id}/reopen")
     @Transactional
-    void reopen(Principal principal, @PathVariable long id) {
+    void reopen(Principal principal, @PathVariable long id, @RequestParam(required=false) Long revision) {
         Account a = store.account(principal.getName());
         a.require("ADMIN", "JURIDICO");
-        long caseId = ((Number) store.row("select case_id from tasks where id=? for update", id).get("case_id")).longValue();
-        store.accessibleCase(a, caseId);
+        var locked = store.row("select case_id,revision from tasks where id=? for update",id);
+        store.accessibleCase(a, ((Number)locked.get("case_id")).longValue());
+        checkRevision(revision,locked);
         if (store.write("update tasks set completed_at=null,completed_by=null where id=? and completed_at is not null", id) == 1) {
             store.audit(a, "Compromisso reaberto", "Agenda", id);
         }

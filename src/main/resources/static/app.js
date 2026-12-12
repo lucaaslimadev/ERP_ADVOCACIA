@@ -11,6 +11,7 @@ const invite = new URLSearchParams(location.hash.slice(1)).get('convite');
 const resetToken = new URLSearchParams(location.hash.slice(1)).get('redefinir');
 // Ícones no mesmo padrão da imobiliária: traço fino (1,65), pontas arredondadas, grade 24×24.
 const iconPaths = {
+  bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',
   home: '<path d="m3 10 9-7 9 7v9h-6v-6H9v6H3z"/>',
   search: '<circle cx="10.6" cy="10.6" r="6.1"/><path d="m15.2 15.2 4.3 4.3"/>',
   message: '<path d="M3 11.5a8.8 8.8 0 1 1 4.2 7.6L3 20l1-4.2a8.8 8.8 0 0 1-1-4.3Z"/><path d="M8 11h8m-8 3h5"/>',
@@ -88,6 +89,11 @@ async function api(path, options = {}) {
   if (!Number.isNaN(serverDate)) state.clockSkew = serverDate + 500 - Date.now();
   if (!response.ok) {
     const error = await response.json().catch(() => ({}));
+    if (response.status === 409) {
+      const conflict = new Error(error.message || 'Registro alterado. Atualize a tela.');
+      conflict.conflict = true;
+      throw conflict;
+    }
     throw new Error(error.message || (response.status === 401 ? 'Confira o e-mail e a senha.' :
       response.status === 403 ? 'Acesso restrito. Entre novamente se sua sessão expirou.' : 'Não foi possível concluir.'));
   }
@@ -121,12 +127,28 @@ const checkbox = (name, label, checked = false) =>
   `<label class="check"><input name="${name}" type="checkbox" ${checked ? 'checked' : ''}> ${e(label)}</label>`;
 const dateInput = (name, text, value = '') => input(name, text, {type:'date', value});
 const amountField = (name, label) => input(name, label, {type:'number', extra:'min="0.01" step="0.01"'});
-const clientOptions = () => state.work.clients.map(c => [c.id, c.name]);
-const caseOptions = () => state.work.cases.map(c => [c.id, c.title]);
+const clientOptions = () => state.options.clients.map(c => [c.id, c.name]);
+const caseOptions = () => state.options.cases.map(c => [c.id, c.title + (c.cnj ? ' · ' + c.cnj : '')]);
 
 function modal(title, html) {
   document.querySelector('#dialog-title').textContent = title;
   content.innerHTML = html;
+  for (const field of content.querySelectorAll('select')) {
+    if (field.options.length < 30) continue;
+    const choices = Array.from(field.options);
+    const search = document.createElement('input');
+    search.type = 'search';
+    search.placeholder = 'Digite para filtrar as opções';
+    search.setAttribute('aria-label','Filtrar opções de ' + field.parentElement.textContent.split(choices[0].text)[0].trim());
+    const normalize = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+    search.oninput = () => {
+      const value = field.value;
+      const term = normalize(search.value.trim());
+      field.replaceChildren(...choices.filter(o => !o.value || o.value === value || normalize(o.text).includes(term)));
+      field.value = value;
+    };
+    field.parentElement.before(search);
+  }
   if (!dialog.open) dialog.showModal();
   // Foco no primeiro campo (antes ia para o "Fechar" e o Enter fechava o formulário).
   const first = content.querySelector('input:not([type=hidden]):not([disabled]), select, textarea');
@@ -145,6 +167,9 @@ function bindForm(form, callback) {
       await callback(new FormData(form));
     } catch (problem) {
       error.textContent = problem.message;
+      if (problem.conflict && dialog.open) {
+        error.insertAdjacentHTML('beforeend',button('Descartar rascunho e atualizar','conflict-refresh'));
+      }
     } finally {
       submit.disabled = false;
     }
@@ -281,6 +306,49 @@ async function accountDialog() {
   });
 }
 
+const pagedLists = {cases:'cases',clients:'clients',finance:'invoices',contracts:'contracts',agenda:'tasks'};
+function listKey() {
+  return state.view === 'agenda' && state.agendaMode !== 'list' ? null : pagedLists[state.view];
+}
+async function loadWork() {
+  const params = new URLSearchParams({view:state.view});
+  const key = listKey();
+  if (key) {
+    params.set('page',state.listPage || 1);
+    for (const [name,value] of Object.entries(state.filters || {})) if (value) params.set(name,value);
+  } else if (state.view === 'agenda') {
+    const first = new Date((state.agendaMonth || today().slice(0,7)) + '-01T00:00:00Z');
+    first.setUTCDate(1 - (first.getUTCDay()+6)%7);
+    params.set('start',first.toISOString().slice(0,10));
+  }
+  return api('/api/work?' + params);
+}
+function listTools() {
+  const key = listKey();
+  if (!key) return '';
+  const labels = {cases:'Processo, CNJ ou cliente',clients:'Nome, documento, e-mail ou telefone',
+    invoices:'Cliente ou honorários',contracts:'Contrato ou cliente',tasks:'Compromisso, processo ou CNJ'};
+  const f = state.filters || {};
+  const page = state.listPage || 1;
+  return `<form id="list-filter" class="list-filter">
+    <label>${labels[key]}<input type="search" maxlength="150" name="q" value="${e(f.q || '')}"></label>
+    ${key === 'invoices' ? input('due','Vencimento até',{type:'date',optional:true,value:f.due || ''}) : ''}
+    ${['invoices','tasks'].includes(key) ? checkbox('pending','Só pendentes',f.pending) : ''}
+    <button type="submit">Filtrar</button>${button('Limpar','list-clear')}
+    </form><div class="actions">${page > 1 ? button('Anterior','list-page',page-1) : ''}
+    <span class="meta">Página ${page} · ${state.work[key].length} registro(s)</span>
+    ${state.work.hasNext ? button('Próxima','list-page',page+1) : ''}</div>`;
+}
+document.addEventListener('submit', async event => {
+  if (event.target.id !== 'list-filter') return;
+  event.preventDefault();
+  const data = new FormData(event.target);
+  state.filters = {q:data.get('q'),due:data.get('due'),pending:data.has('pending')};
+  state.listPage = 1;
+  try { await refresh(); } catch (error) { notify(error.message); }
+});
+
+let workRequest = 0;
 async function refresh() {
   if (portal) {
     if (!role('CLIENTE')) {
@@ -298,16 +366,24 @@ async function refresh() {
     renderEditorial(articles);
     return;
   }
-  state.work = await api('/api/work');
-  state.integrations ??= await api('/api/integracoes').catch(() => ({}));
-  if (state.view === 'case') {
-    state.currentCase = await api('/api/cases/' + state.currentCase.case.id);
-    state.caseSignatures = await api('/api/assinaturas?caseId=' + state.currentCase.case.id).catch(() => []);
+  const request = ++workRequest;
+  const view = state.view;
+  const work = await loadWork();
+  if (request !== workRequest) return;
+  const updates = {work};
+  updates.integrations = state.integrations ?? await api('/api/integracoes').catch(() => ({}));
+  if (request !== workRequest) return;
+  if (view === 'case') {
+    const id = state.currentCase.case.id;
+    updates.currentCase = await api('/api/cases/' + id);
+    updates.caseSignatures = await api('/api/assinaturas?caseId=' + id).catch(() => []);
   }
-  if (state.view === 'notices') state.notices = await api('/api/intimacoes?pagina=' + (state.noticePage || 1));
-  if (state.view === 'templates') state.templates = await api('/api/modelos');
-  if (state.view === 'team' && role('ADMIN')) state.whatsappLog = await api('/api/whatsapp/mensagens').catch(() => null);
-  if (state.view === 'hours') state.hours = await api('/api/horas?' + new URLSearchParams(state.hoursPeriod || {}));
+  if (view === 'notices') updates.notices = await api('/api/intimacoes?pagina=' + (state.noticePage || 1));
+  if (view === 'templates') updates.templates = await api('/api/modelos');
+  if (view === 'team' && role('ADMIN')) updates.whatsappLog = await api('/api/whatsapp/mensagens').catch(() => null);
+  if (view === 'hours') updates.hours = await api('/api/horas?' + new URLSearchParams(state.hoursPeriod || {}));
+  if (request !== workRequest) return;
+  Object.assign(state,updates);
   renderWork();
   if (!state.autoSynced && role('ADMIN','JURIDICO')) {
     state.autoSynced = true;
@@ -319,7 +395,20 @@ async function refresh() {
 // e entrega as comunicações ao ERP, que grava sem duplicar e vincula aos processos pelo número CNJ.
 const DJEN = 'https://comunicaapi.pje.jus.br/api/v1/comunicacao';
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
-async function djenFetch(monitor) {
+async function djenFetch(monitor, deliver) {
+  const start = Date.parse(String(monitor.sync_from).slice(0,10));
+  const end = Date.parse(String(monitor.sync_until).slice(0,10));
+  const day = 86400000;
+  if (end - start > 30 * day) {
+    for (let cursor = start; cursor <= end; cursor += 31 * day) {
+      await djenFetch({...monitor, sync_from:new Date(cursor).toISOString().slice(0,10),
+        sync_until:new Date(Math.min(end, cursor + 30 * day)).toISOString().slice(0,10)}, deliver);
+    }
+    return;
+  }
+  const seen = new Set();
+  let expected;
+  const incomplete = () => new Error('Busca incompleta no DJEN. Confira as publicações e repita a busca.');
   const items = [];
   for (let page = 1; page <= 30; page++) {
     const query = new URLSearchParams({numeroOab:monitor.oab_number, ufOab:monitor.oab_uf,
@@ -334,15 +423,33 @@ async function djenFetch(monitor) {
     if (response.status === 429) throw new Error('Limite de consultas do DJEN atingido. Tente de novo em um minuto.');
     if (!response.ok) throw new Error('O DJEN respondeu com erro ' + response.status + '.');
     const body = await response.json();
-    items.push(...(body.items || []));
-    if (!body.items?.length || items.length >= Number(body.count || 0)) break;
+    if (!Array.isArray(body?.items) || !/^[0-9]{1,9}$/.test(String(body.count))) throw incomplete();
+    const count = Number(body.count);
+    if (expected !== undefined && count !== expected) throw incomplete();
+    expected = count;
+    if (count > 3000) {
+      const from = Date.parse(String(monitor.sync_from).slice(0,10));
+      const until = Date.parse(String(monitor.sync_until).slice(0,10));
+      if (!(from < until)) throw incomplete();
+      const mid = from + Math.floor((until - from) / 172800000) * 86400000;
+      await djenFetch({...monitor, sync_until:new Date(mid).toISOString().slice(0,10)}, deliver);
+      return djenFetch({...monitor, sync_from:new Date(mid + 86400000).toISOString().slice(0,10)}, deliver);
+    }
+    for (const item of body.items) {
+      const id = Number(item?.id);
+      if (!Number.isSafeInteger(id) || id <= 0 || seen.has(id)) throw incomplete();
+      seen.add(id);
+      items.push(item);
+    }
+    if (items.length === count) return deliver(items, String(monitor.sync_until).slice(0,10));
+    if (!body.items.length || items.length > count) throw incomplete();
     await wait(1200);
   }
-  return items;
+  throw incomplete();
 }
 async function syncNotices(silent = false) {
   const data = await api('/api/intimacoes');
-  const stale = monitor => !silent || !monitor.last_sync_at || Date.now() - new Date(monitor.last_sync_at) > 3 * 3600e3;
+  const stale = monitor => !silent || monitor.last_error || !monitor.last_sync_at || Date.now() - new Date(monitor.last_sync_at) > 3 * 3600e3;
   const monitors = data.monitors.filter(monitor => monitor.active && stale(monitor));
   if (!monitors.length) {
     if (!silent) notify(data.monitors.length ? 'Nenhuma OAB ativa para buscar.' : 'Cadastre uma OAB para monitorar.');
@@ -352,20 +459,20 @@ async function syncNotices(silent = false) {
   const errors = [];
   for (const monitor of monitors) {
     try {
-      const items = await djenFetch(monitor);
-      const result = await post(`/api/intimacoes/monitores/${monitor.id}/importacao`,
-        {items, until:String(monitor.sync_until).slice(0,10)});
-      imported += result.imported;
-      linked += result.linked;
+      await djenFetch(monitor, async (items, until) => {
+        const result = await post(`/api/intimacoes/monitores/${monitor.id}/importacao`, {items, until});
+        imported += result.imported;
+        linked += result.linked;
+      });
     } catch (error) {
       errors.push(`OAB ${monitor.oab_number}/${monitor.oab_uf}: ${error.message}`);
-      post(`/api/intimacoes/monitores/${monitor.id}/falha`,{error:error.message},'PUT').catch(() => {});
+      await post(`/api/intimacoes/monitores/${monitor.id}/falha`,{error:error.message},'PUT').catch(() => {});
     }
   }
-  if (imported || !silent) {
+  if (imported || errors.length || !silent) {
     const text = imported
       ? `${imported} nova${imported > 1 ? 's' : ''} intimaç${imported > 1 ? 'ões' : 'ão'} no DJEN` + (linked ? `, ${linked} vinculada${linked > 1 ? 's' : ''} a processos.` : '.')
-      : 'Nenhuma intimação nova no DJEN.';
+      : errors.length ? 'A busca no DJEN ficou incompleta.' : 'Nenhuma intimação nova no DJEN.';
     if (!dialog.open) await refresh();
     notify(errors.length ? text + ' ' + errors.join(' ') : text);
   }
@@ -397,10 +504,17 @@ function renderWork() {
     <div class="sidebar-footer">${role('ADMIN') ? `<a class="button" href="${route('/editorial')}">${icon('edit',18)}<span>Painel editorial</span></a>` : ''}
     ${ibutton('user','Minha conta','account')}${installed() ? '' : ibutton('install','Instalar ERP','install')}${ibutton('exit','Sair','logout')}</div></aside>
     <main class="main"><div class="topbar"><span class="mobile-brand">${logo}</span><div class="actions"><span class="org-name">Danilo Carreira Advogados</span>
+      <button type="button" class="office-bell secondary" data-action="inbox" title="Notificações">${icon('bell')}<span></span></button>
       ${ibutton('search','Buscar no ERP','search','secondary')}${timerBadge()}</div><div class="account">
       <span class="avatar" aria-hidden="true">${e(initials)}</span><div><strong>${e(state.session.name)}</strong>
       <div class="meta">${roles[state.session.role]}</div></div></div></div>
       <div class="content">${views[view]()}</div></main>${island(active)}</div>`;
+  paintBell();
+  if (lastSeen===undefined) checkInbox();
+  if (location.hash==='#avisos') {
+    window.history.replaceState(null,'',location.pathname);
+    openInbox().catch(error=>notify(error.message));
+  }
 }
 
 // Celular: menu em ilha fixo embaixo, com os quatro primeiros módulos e o botão Mais.
@@ -550,24 +664,24 @@ function taskForm(t = {}, caseId = '') {
       + input('location','Local ou link (audiências)',{optional:true,value:t.location}),
     (_, data) => {
       const body = {...data, dueTime:data.dueTime || null, caseId:Number(data.caseId || t.case_id)};
-      return t.id ? post('/api/tasks/' + t.id,body,'PUT') : post('/api/tasks',body);
+      return t.id ? post('/api/tasks/' + t.id,{...body,revision:t.revision},'PUT') : post('/api/tasks',body);
     });
 }
 
 const views = {
   home() {
-    const {cases,tasks,invoices,clients,expenses} = state.work;
+    const {tasks,expenses,totals} = state.work;
     const finance = role('ADMIN','FINANCEIRO');
     const legal = role('ADMIN','JURIDICO');
     const upcoming = pending(tasks);
-    const outstanding = invoices.reduce((sum,i) => sum + Number(i.amount) - Number(i.paid), 0);
-    const received = invoices.reduce((sum,i) => sum + Number(i.paid), 0);
+    const received = Number(totals?.paid || 0);
+    const outstanding = Number(totals?.total || 0) - received;
     return `<section class="hero"><div><h1>Visão geral</h1><p>${legal ? 'Acompanhe os prazos e os processos do escritório.' :
       'Acompanhe honorários, recebimentos e despesas do escritório.'}</p></div>
       ${legal ? button('Novo processo','case-new','','gold') : button('Novo contrato','contract','','gold')}</section>
-      <div class="metric-strip">${legal ? metric('Processos em andamento',cases.filter(c => c.status === 'Em andamento').length) +
-      metric('Compromissos em aberto',upcoming.length) + metric('Intimações a analisar',state.work.pending_notices)
-      : metric('Clientes cadastrados',clients.length)}
+      <div class="metric-strip">${legal ? metric('Processos em andamento',state.work.activeCases) +
+      metric('Compromissos em aberto',state.work.openTasks) + metric('Intimações a analisar',state.work.pending_notices)
+      : metric('Clientes cadastrados',state.work.clientCount)}
       ${finance ? metric('Honorários a receber',currency(outstanding)) + metric('Total recebido',currency(received)) : ''}</div>
       ${(state.work.alerts || []).length ? `<div class="panel alert-panel integration-alerts" role="alert"><h2>Integrações com problema</h2>
         <p class="meta">Enquanto isso, intimações, movimentações ou avisos podem não estar chegando.</p>
@@ -579,7 +693,7 @@ const views = {
   },
   cases() {
     return titled('Processos','Carteira de casos judiciais e extrajudiciais.',button('Novo processo','case-new','','')) +
-      panel('Carteira de processos',table(['Processo','Cliente','Responsável','Situação','Portal'],state.work.cases.map(c => [
+      listTools() + panel('Carteira de processos',table(['Processo','Cliente','Responsável','Situação','Portal'],state.work.cases.map(c => [
         button(c.title,'open-case',c.id,'table-link') + `<div class="meta">${e(c.cnj || c.area)}</div>`,e(c.client),e(c.owner),
         tag(c.status,c.status === 'Encerrado' ? 'good' : ''),tag(c.shared ? 'Disponível' : 'Privado',c.shared ? 'good' : '')
       ]), 'Cadastre o primeiro processo para acompanhar o caso.'));
@@ -588,7 +702,7 @@ const views = {
     const calendarMode = state.agendaMode !== 'list';
     return titled('Prazos e agenda','Prazos, audiências e tarefas da equipe.',
       button(calendarMode ? 'Ver em lista' : 'Ver calendário','agenda-mode') + button('Novo compromisso','task','','')) +
-      (calendarMode ? calendarView(state.work.tasks) : panel('Compromissos',taskTable(state.work.tasks)));
+      (calendarMode ? calendarView(state.work.tasks) : listTools() + panel('Compromissos',taskTable(state.work.tasks)));
   },
   templates: () => templatesView(),
   hours: () => hoursView(),
@@ -627,7 +741,7 @@ const views = {
   clients() {
     return titled('Clientes','Cadastros e acessos individuais ao portal.',
       (role('ADMIN','JURIDICO') ? button('Verificar conflito','conflict') : '') + button('Novo cliente','client','','')) +
-      panel('Carteira de clientes',table(['Cliente','Telefone','Portal',''],state.work.clients.map(c => [
+      listTools() + panel('Carteira de clientes',table(['Cliente','Telefone','Portal',''],state.work.clients.map(c => [
         button(c.name,'client-profile',c.id,'table-link') + `<div class="meta">${e([formatDocument(c.document),c.email].filter(Boolean).join(' · '))}</div>`,e(c.phone || '—'),tag(c.portal_active ? 'Ativo' : 'Sem acesso',c.portal_active ? 'good' : ''),
         role('ADMIN') ? `<div class="actions">${c.portal_active ? button('Revogar','revoke',c.id) :
           button('Gerar convite','invite',c.id)}</div>` : ''
@@ -635,22 +749,21 @@ const views = {
   },
   finance() {
     const {invoices, expenses} = state.work;
-    const total = invoices.reduce((sum,i) => sum + Number(i.amount),0);
-    const paid = invoices.reduce((sum,i) => sum + Number(i.paid),0);
-    const spent = expenses.filter(x => x.paid_on).reduce((sum,x) => sum + Number(x.amount),0);
+    const {total,paid,spent} = state.work.totals;
     return titled('Financeiro','Honorários, parcelas, recebimentos e despesas.',
        button('Nova despesa','expense') + button('Novo contrato','contract','','')) +
       `<div class="metric-strip">${metric('A receber',currency(total-paid))}${metric('Recebido',currency(paid))}
        ${metric('Despesas pagas',currency(spent))}${metric('Entradas menos saídas',currency(paid-spent))}</div>` +
-      panel('Parcelas de honorários',table(['Honorários','Vencimento','Valor','Saldo','Situação',''],invoices.map(i => [
+      listTools() + panel('Parcelas de honorários',table(['Honorários','Vencimento','Valor','Saldo','Situação',''],invoices.map(i => [
         detail(i.description,`${i.client} · Parcela ${i.installment}`),date(i.due_on),currency(i.amount),
-        currency(Number(i.amount)-Number(i.paid)),dueStatus(i),button('Abrir parcela','invoice',i.id)
+        currency(Number(i.amount)-Number(i.paid)),dueStatus(i),`<div class="actions">${button('Abrir parcela','invoice',i.id)}
+          ${Number(i.amount) > Number(i.paid) ? button('Registrar baixa','receipt',i.id) : ''}</div>`
       ]))) + panel('Despesas e repasses',expenseTable(expenses));
   },
   contracts() {
     return titled('Contratos','Formalização externa e aprovação antes da geração de parcelas.',
       button('Novo contrato','contract','','')) +
-      panel('Contratos de honorários',table(['Contrato','Cliente','Valor','Situação',''],state.work.contracts.map(c => [
+      listTools() + panel('Contratos de honorários',table(['Contrato','Cliente','Valor','Situação',''],state.work.contracts.map(c => [
         detail(c.description,'Contrato #' + c.id),e(c.client),currency(c.total),tag(c.status,c.status === 'Ativo' ? 'good' : ''),
         button('Abrir contrato','contract-detail',c.id)
       ]),'Nenhum contrato cadastrado.'));
@@ -691,7 +804,7 @@ const views = {
     const c = data.case;
     return titled(c.title,(c.cnj ? c.cnj + ' · ' : '') + c.area,
       button('Voltar à carteira','nav','cases') + (courtPortal(c.cnj) ? button('Protocolar','protocol',c.id) : '') + (state.work.running_timer ? '' : button('Cronômetro','timer-start',c.id)) + button('Lançar horas','hours-case',c.id) + button('Gerar documento','template-case',c.id)
-        + button('Editar processo','case-edit',c.id,'')) +
+        + button('Histórico','case-history',c.id) + button('Editar processo','case-edit',c.id,'')) +
       panel('Ficha do processo',`<div class="details"><div class="actions">${tag(c.status)}
         ${tag(c.shared ? 'Visível no portal' : 'Privado',c.shared ? 'good' : '')}</div>
         <p class="meta">Responsável: <strong>${e(data.people?.owner || '—')}</strong> · Substituto: <strong>${e(data.people?.backup || 'nenhum')}</strong>
@@ -791,7 +904,7 @@ async function conflictDialog(term = '') {
 // ---------- modelos de documentos ----------
 async function templatePick(clientId, caseId) {
   const data = await api('/api/modelos');
-  const contracts = (state.work.contracts || []).filter(c => c.client_id === clientId);
+  const {contracts} = await api('/api/work/options?clientId=' + clientId);
   formDialog('Gerar documento',
     select('templateId','Modelo',data.templates.map(t => [t.id,t.name]))
       + (contracts.length ? select('contractId','Contrato de honorários (para o modelo de contrato)',contracts.map(c => [c.id,c.description + ' · ' + currency(c.total)]))
@@ -910,7 +1023,7 @@ function noticeDialog(id) {
     return;
   }
   if (!n.case_id) {
-    const options = state.work.cases.map(c => [c.id, c.title + (c.cnj ? ' · ' + c.cnj : '')]);
+    const options = state.options.cases.map(c => [c.id, c.title + (c.cnj ? ' · ' + c.cnj : '')]);
     modal(n.cnj, info + `<form class="form-grid"><h3>Vincular a um processo do ERP</h3>
       <p class="muted">Se o processo ainda não está cadastrado, cadastre-o com este número CNJ: a intimação é vinculada automaticamente.</p>
       ${select('caseId','Processo',options)}<p class="form-error" role="alert"></p>
@@ -1038,7 +1151,7 @@ function caseForm(editing) {
     values.shared = data.has('shared');
     if (editing) {
       if (values.ownerId) values.ownerId = Number(values.ownerId);
-      await post('/api/cases/' + c.id,values,'PUT');
+      await post('/api/cases/' + c.id,{...values,revision:c.revision},'PUT');
       return;
     }
     values.clientId = Number(values.clientId);
@@ -1090,8 +1203,11 @@ function courtPortal(cnj) {
 }
 const chargeStatus = value => ({PENDING:'aguardando pagamento',RECEIVED:'paga',CONFIRMED:'paga',OVERDUE:'vencida',
   REFUNDED:'estornada',RECEIVED_IN_CASH:'paga em dinheiro'})[value] || 'gerada';
+function currentInvoice(id) {
+  return state.work.invoices.find(row => row.id === id) || (state.selectedInvoice?.id === id && state.selectedInvoice);
+}
 async function invoiceDialog(id) {
-  const i = state.work.invoices.find(row => row.id === id);
+  const i = currentInvoice(id);
   const balance = Number(i.amount) - Number(i.paid);
   const [receipts, charge] = await Promise.all([api('/api/invoices/' + id + '/receipts'), api('/api/invoices/' + id + '/cobranca')]);
   state.invoiceReceipts = receipts;
@@ -1180,7 +1296,188 @@ function noticePager() {
     <div class="actions">${page > 1 ? button('Anteriores','notice-page',page - 1) : ''}${page < pages ? button('Próximas','notice-page',page + 1) : ''}</div></div>`;
 }
 
+// Central da equipe. O portal e o editorial não carregam a caixa interna.
+const inboxPath = '/api/notifications';
+const categories = {cases:'Processos e responsáveis',agenda:'Prazos e compromissos',movements:'Andamentos',
+  documents:'Documentos',notices:'Intimações',finance:'Pagamentos e estornos',contracts:'Contratos e assinaturas'};
+const labels = {title:'Título',cnj:'CNJ',area:'Área',status:'Situação',shared:'Portal',owner_id:'Responsável',
+  backup_id:'Substituto',notes:'Anotações',due_on:'Data',due_time:'Hora',kind:'Tipo',location:'Local',
+  completed_at:'Conclusão',case_id:'Processo',cancelled:'Cancelamento',disputed_at:'Divergência',reversed_at:'Estorno'};
+let unreadCount = 0, lastSeen, checking = false, lastInput = Date.now(), inboxState = {};
+for (const event of ['keydown','pointerdown','scroll']) {
+  window.addEventListener(event,()=> { lastInput = Date.now(); },{passive:true});
+}
+function paintBell() {
+  const bell = document.querySelector('.office-bell');
+  if (!bell) return;
+  bell.setAttribute('aria-label', 'Notificações, ' + unreadCount + ' não lidas');
+  bell.querySelector('span').textContent = unreadCount > 99 ? '99+' : unreadCount || '';
+}
+async function checkInbox() {
+  if (checking || document.hidden || !document.querySelector('.office-bell') || Date.now()-lastInput>900000) return;
+  checking = true;
+  try {
+    const summary = await api(inboxPath + '/summary');
+    const changed = lastSeen !== undefined && summary.latest > lastSeen;
+    lastSeen = summary.latest;
+    unreadCount = summary.unread;
+    paintBell();
+    if (changed) {
+      if (dialog.open) {
+        if (content.querySelector('.office-feed') && !inboxState.history && !inboxState.before) await openInbox();
+        else if (!content.querySelector('.office-hint')) {
+          const hint = document.createElement('p');
+          hint.className = 'office-hint';
+          hint.setAttribute('role','status');
+          hint.textContent = 'Há novos avisos. Seu formulário foi mantido.';
+          content.prepend(hint);
+        }
+      } else {
+        const safe = !document.activeElement?.matches('input,select,textarea') && window.scrollY < 40 &&
+          !app.querySelector('form:not(#list-filter)') && !app.querySelector('#list-filter');
+        if (safe) await refresh();
+        notify('Novos avisos da equipe.',{name:'inbox',id:0,label:'Ver avisos'});
+      }
+    }
+  } catch {
+    const badge = document.querySelector('.office-bell span');
+    if (badge) {
+      badge.textContent = '!';
+      badge.parentElement.setAttribute('aria-label','Notificações indisponíveis. Tentar novamente');
+    }
+  } finally { checking = false; }
+}
+setInterval(checkInbox,8000);
+document.addEventListener('visibilitychange',()=> {if (!document.hidden) checkInbox();});
+function changeText(key,value) {
+  if (value == null) return '—';
+  if (typeof value === 'boolean') return value ? 'Sim' : 'Não';
+  if (key === 'due_on') return date(value);
+  if (key.endsWith('_at')) return new Date(value).toLocaleString('pt-BR');
+  return String(value);
+}
+function officeItem(item,history) {
+  const details = Object.entries(JSON.parse(item.changes)).map(([key,values]) => {
+    const diff = Array.isArray(values) ? values.map(v=>e(changeText(key,v))).join(' → ') : 'Alteração registrada';
+    return `<div><strong>${e(labels[key] || key)}</strong> · ${diff}</div>`;
+  }).join('');
+  const fresh = !history && !item.read_at;
+  return `<article class="office-item ${fresh ? 'fresh' : ''}">
+    <div class="meta">${fresh ? '<strong>Não lido · </strong>' : ''}${e(item.actor || 'Sistema')} · ${e(new Date(item.created_at).toLocaleString('pt-BR'))}</div>
+    ${item.reminder_day && fresh ? tag('Vencimento ou audiência','warn') : ''}<h3>${e(item.message)}</h3>${item.case_title ? `<p>${e(item.case_title)}</p>` : ''}
+    ${details ? `<div class="office-diff">${details}</div>` : ''}
+    ${history ? '' : `<div class="actions">${button(item.case_id ? 'Abrir processo' : item.invoice_id ? 'Abrir parcela' :
+      item.contract_id ? 'Abrir contrato' : 'Ver intimações','inbox-open',item.id)}
+      ${fresh ? button('Marcar como lido','inbox-read',item.id) : ''}</div>`}
+  </article>`;
+}
+async function openInbox(history=0,unread=false,before=0) {
+  const data = await api(inboxPath + (history ? '/history/'+history : '') + '?' + new URLSearchParams({before,unread}));
+  inboxState = {...data,history,unread,before};
+  const controls = history ? '' : `<div class="actions">${button(unread?'Ver todos':'Só não lidos','inbox-filter')}
+    ${button('Preferências','inbox-settings')}${!before && data.items.length ? button('Marcar todos como lidos','inbox-all') : ''}</div>`;
+  modal(history?'Histórico do processo':'Notificações', `${controls}<div class="office-feed">
+    ${data.items.map(item=>officeItem(item,history)).join('') || empty(history?'Nenhuma alteração registrada desde a ativação do histórico.':unread?'Nenhum aviso pendente.':'Nenhum aviso nesta página.')}
+    </div><div class="actions">${before ? button('Voltar ao início','inbox-first') : ''}
+    ${data.more ? button('Mais antigos','inbox-next') : ''}</div>`);
+  dialog.scrollTop=0;
+  checkInbox();
+}
+async function markInbox(id,all=false) {
+  await post(inboxPath+'/read',{id,all},'PUT');
+  await checkInbox();
+}
+const pushSupported = () => window.isSecureContext && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+async function pushSettings() {
+  if (!pushSupported()) return;
+  const registration = await navigator.serviceWorker.getRegistration(route('/'));
+  if (!registration?.active) return;
+  const sub = await registration.pushManager.getSubscription();
+  const active = sub && (await post(inboxPath+'/push/status',{endpoint:sub.endpoint})).active;
+  return {registration,sub,active};
+}
+async function preferences() {
+  const muted = await api(inboxPath+'/preferences');
+  const available = Object.entries(categories).filter(([key]) =>
+    ['contracts','finance'].includes(key) ? role('ADMIN','FINANCEIRO') : role('ADMIN','JURIDICO'));
+  const push = await pushSettings().catch(()=>null);
+  formDialog('Preferências de avisos',`<p>Escolha quais alterações de outras pessoas e integrações entram na sua central. O histórico continua disponível. Prazos e compromissos incluem lembretes do dia.</p>
+    ${available.map(([key,label])=>checkbox(key,label,!muted.includes(key))).join('')}
+    <div class="office-push"><strong>Neste dispositivo</strong>
+    ${push ? `<p class="meta">O aviso na tela bloqueada não mostra nomes nem dados do escritório. Ativação por 90 dias.</p>
+      ${button(push.active?'Desativar notificações push':'Ativar notificações push','inbox-push')}` :
+    '<p class="meta">Push indisponível. Use um navegador compatível em HTTPS ou instale o ERP na tela inicial do celular.</p>'}
+    <p role="status" id="push-status"></p></div>`,async form=>{
+      await post(inboxPath+'/preferences',available.filter(([key])=>!form.has(key)).map(([key])=>key),'PUT');
+    });
+  const toggle = content.querySelector('[data-action=inbox-push]');
+  if (!toggle) return;
+  toggle.removeAttribute('data-action');
+  toggle.onclick = async ()=>{
+    toggle.disabled=true;
+    const info=content.querySelector('#push-status');
+    try {
+      if (push.active) {
+        await post(inboxPath+'/push',{endpoint:push.sub.endpoint,enabled:false},'PUT');
+        await push.sub.unsubscribe();
+        push.sub=null;
+      } else {
+        if (await Notification.requestPermission() !== 'granted') throw new Error('Permissão não concedida pelo navegador.');
+        const {key}=await api(inboxPath+'/push');
+        const bytes=Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+        push.sub ??= await push.registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:bytes});
+        await post(inboxPath+'/push',{endpoint:push.sub.endpoint,enabled:true},'PUT');
+      }
+      push.active=!push.active;
+      toggle.textContent=push.active?'Desativar notificações push':'Ativar notificações push';
+      info.textContent=push.active?'Avisos ativados neste dispositivo.':'Avisos desativados neste dispositivo.';
+    } catch (error) { info.textContent=error.message; }
+    finally { toggle.disabled=false; }
+  };
+}
+
 const actions = {
+  'conflict-refresh': async () => {
+    await refresh();
+    dialog.close();
+    notify('Versão atual carregada.');
+  },
+  inbox: () => openInbox(),
+  'case-history': id => openInbox(id),
+  'inbox-filter': () => openInbox(0,!inboxState.unread),
+  'inbox-first': () => openInbox(inboxState.history,inboxState.unread),
+  'inbox-next': () => openInbox(inboxState.history,inboxState.unread,inboxState.items.at(-1).id),
+  'inbox-settings': preferences,
+  'inbox-read': async id => {
+    await markInbox(id);
+    await openInbox(0,inboxState.unread,inboxState.before);
+  },
+  'inbox-all': async () => {
+    await markInbox(inboxState.items[0].id,true);
+    await openInbox(0,inboxState.unread);
+  },
+  'inbox-open': async id => {
+    const item=inboxState.items.find(row=>row.id===id);
+    if (item.case_id) await actions['open-case'](item.case_id);
+    else if (item.invoice_id) {
+      const result=await api('/api/work?view=finance&invoiceId='+item.invoice_id);
+      if (!result.invoices.length) throw new Error('Parcela não encontrada.');
+      state.selectedInvoice=result.invoices[0];
+      await invoiceDialog(item.invoice_id);
+    } else if (item.contract_id) await actions['search-contract'](item.contract_id);
+    else await actions.nav(0,'notices');
+    if (!item.read_at) await markInbox(id);
+  },
+  'list-page': async page => {
+    state.listPage = page;
+    await refresh();
+    window.scrollTo(0,0);
+  },
+  'list-clear': async () => {
+    state.filters = {};
+    state.listPage = 1;
+    await refresh();
+  },
   'notice-page': async page => {
     state.noticePage = page;
     await refresh();
@@ -1235,14 +1532,20 @@ const actions = {
       + input('rate','Valor da hora (R$)',{type:'number',value:a.hourly_rate || '',extra:'min="0" step="0.01"'}),
       (_, v) => post('/api/horas/valor-hora/' + id,{rate:v.rate === '' ? null : Number(v.rate)},'PUT'));
   },
-  'search-contract': id => actions['contract-detail'](id),
+  'search-contract': async id => {
+    const result = await api('/api/work?view=contracts&contractId=' + id);
+    state.selectedContract = result.contracts[0];
+    if (!state.selectedContract) throw new Error('Contrato não encontrado.');
+    await actions['contract-detail'](id);
+  },
   more: async () => moreMenu(),
   nav: async (_, key) => {
     if (dialog.open) dialog.close();
+    state.listPage = 1;
+    state.filters = {};
     state.view = key;
     window.scrollTo(0,0);
-    if (['notices','templates','hours','team'].includes(key)) await refresh();
-    else renderWork();
+    await refresh();
     app.querySelector('main h1')?.setAttribute('tabindex','-1');
     app.querySelector('main h1')?.focus({preventScroll:true});
     window.scrollTo(0,0);
@@ -1317,7 +1620,7 @@ const actions = {
     formDialog('Substituto do processo',`<p class="muted">O substituto vê o processo, os prazos e as intimações como o responsável,
       e recebe os mesmos avisos e o resumo diário. Use em férias, licenças ou audiências no mesmo horário.</p>`
       + optionalSelect('backupId','Substituto',options,c.backup_id || '','Nenhum'),
-      (_, values) => post('/api/cases/' + id + '/substituto',{backupId:values.backupId ? Number(values.backupId) : null},'PUT'));
+      (_, values) => post('/api/cases/' + id + '/substituto',{revision:c.revision,backupId:values.backupId ? Number(values.backupId) : null},'PUT'));
   },
   'case-new': () => caseForm(false),
   'case-edit': () => caseForm(true),
@@ -1428,15 +1731,15 @@ const actions = {
     const list = state.work.tasks.filter(t => String(t.due_on).slice(0,10) === day && (state.agendaDone || !t.completed_at));
     modal('Compromissos de ' + date(day), taskTable(list));
   },
-  'agenda-mode': () => {
+  'agenda-mode': async () => {
     state.agendaMode = state.agendaMode === 'list' ? 'calendar' : 'list';
-    renderWork();
+    await refresh();
   },
-  'agenda-month': offset => {
+  'agenda-month': async offset => {
     const [year, number] = (state.agendaMonth || today().slice(0,7)).split('-').map(Number);
     const target = offset === 0 ? new Date(today() + 'T12:00:00Z') : new Date(Date.UTC(year, number - 1 + offset, 1));
     state.agendaMonth = target.toISOString().slice(0,7);
-    renderWork();
+    await refresh();
   },
   complete: id => {
     const t = [...state.work.tasks, ...(state.currentCase?.tasks || [])].find(item => item.id === id);
@@ -1444,13 +1747,17 @@ const actions = {
     formDialog('Concluir compromisso', `<p>Confirma a conclusão de <strong>${e(t?.title || 'este compromisso')}</strong>
       ${when ? `(${e(t.kind)} de ${when})` : ''}? Ele sai da agenda pendente, do resumo diário e dos lembretes.</p>`,
       async () => {
-        await post('/api/tasks/' + id + '/complete',{},'PUT');
+        await post('/api/tasks/' + id + '/complete?revision=' + t.revision,{},'PUT');
+        state.undoTask={id,revision:t.revision+1};
         notify('Compromisso concluído.', {name:'reopen', id, label:'Desfazer'});
       }, 'Concluir');
   },
   reopen: async id => {
     if (dialog.open) dialog.close();
-    await post('/api/tasks/' + id + '/reopen',{},'PUT');
+    const task = [...state.work.tasks,...(state.currentCase?.tasks || [])].find(row=>row.id===id);
+    const version = task?.completed_at ? task.revision : state.undoTask?.id===id ? state.undoTask.revision : task?.revision;
+    await post('/api/tasks/' + id + '/reopen?revision=' + version,{},'PUT');
+    state.undoTask=null;
     await refresh();
     notify('Compromisso reaberto.');
   },
@@ -1483,7 +1790,7 @@ const actions = {
     const linkedCase = content.querySelector('[name=caseId]');
     if (linkedCase) {
       const updateOptions = () => {
-        linkedCase.replaceChildren(new Option('Sem vínculo',''),...state.work.cases
+        linkedCase.replaceChildren(new Option('Sem vínculo',''),...state.options.cases
           .filter(item => item.client_id === Number(client.value)).map(item => new Option(item.title,item.id)));
       };
       client.addEventListener('change',updateOptions);
@@ -1491,7 +1798,7 @@ const actions = {
     }
   },
   'contract-detail': async id => {
-    const choice = state.work.contracts.find(c => c.id === id);
+    const choice = state.work.contracts.find(c => c.id === id) || state.selectedContract;
     const signatures = await api('/api/assinaturas?contractId=' + id).catch(() => []);
     const esign = state.integrations?.zapsign?.configured && role('ADMIN') && ['Rascunho','Aguardando assinatura'].includes(choice.status)
       && !signatures.some(r => r.status === 'Enviado') ? button('Enviar para assinatura eletrônica','esign-contract',id,'') : '';
@@ -1515,7 +1822,7 @@ const actions = {
   'contract-activate': id => formDialog('Ativar contrato','<p>A aprovação cria as parcelas no financeiro na mesma operação.</p>',
     () => post('/api/contracts/' + id + '/activate',{},'PUT'),'Aprovar e gerar parcelas'),
   'contract-publish': id => {
-    const c = state.work.contracts.find(item => item.id === id);
+    const c = state.work.contracts.find(item => item.id === id) || state.selectedContract;
     formDialog(c.portal_visible ? 'Retirar do portal' : 'Liberar no portal',
       '<p>O cliente terá acesso ao resumo deste contrato conforme a liberação.</p>',
       () => post('/api/contracts/' + id + '/publication',{visible:!c.portal_visible},'PUT'),'Confirmar');
@@ -1578,7 +1885,7 @@ const actions = {
   'support-whatsapp': id => formDialog('Responder pelo WhatsApp',textarea('text','Mensagem','',true),
     (_, v) => post('/api/support/' + id + '/whatsapp',v),'Enviar pelo WhatsApp'),
   'esign-contract': async id => {
-    const c = state.work.contracts.find(item => item.id === id);
+    const c = state.work.contracts.find(item => item.id === id) || state.selectedContract;
     const data = await api('/api/modelos');
     const template = data.templates.find(t => /contrato/i.test(t.name)) || data.templates[0];
     const result = await post(`/api/modelos/${template.id}/gerar`,{clientId:c.client_id, caseId:c.case_id || null, contractId:id});
@@ -1608,7 +1915,7 @@ const actions = {
   },
   'charge-create': async id => {
     await post('/api/invoices/' + id + '/cobranca',{});
-    state.work = await api('/api/work');
+    state.work = await loadWork();
     await invoiceDialog(id);
     notify('Cobrança gerada. O cliente já vê o link no portal.');
   },
@@ -1624,9 +1931,12 @@ const actions = {
   'contract-charges': id => formDialog('Gerar boletos e Pix','<p>Cria no Asaas uma cobrança para cada parcela em aberto deste contrato.</p>',
     async () => notify((await post('/api/contracts/' + id + '/cobrancas',{})).created + ' cobrança(s) gerada(s).'),'Gerar cobranças'),
   receipt: id => {
-    const invoice = state.work.invoices.find(i => i.id === id);
+    const invoice = currentInvoice(id);
+    const balance = (Number(invoice.amount) - Number(invoice.paid)).toFixed(2);
     formDialog('Registrar recebimento',
-      `<p>Saldo da parcela ${currency(Number(invoice.amount)-Number(invoice.paid))}</p>` + amountField('amount','Valor recebido')
+      `<p><strong>${e(invoice.client)}</strong> · ${e(invoice.description)} · Parcela ${invoice.installment}</p>
+       <p>Vencimento em ${date(invoice.due_on)}. Saldo de ${currency(balance)}. Para baixa parcial, ajuste o valor.</p>`
+      + input('amount','Valor recebido',{type:'number',value:balance,extra:`min="0.01" max="${balance}" step="0.01"`})
       + select('method','Forma de pagamento',['Pix','Boleto','Transferência','Dinheiro','Cartão']) + dateInput('paidOn','Data do recebimento',today()),
       (_, values) => post('/api/invoices/' + id + '/receipts',values),'Registrar baixa');
   },
@@ -1638,7 +1948,7 @@ const actions = {
   },
   'payment-link': id => formDialog('Link de cobrança',
     '<p class="muted">Use o link HTTPS emitido pelo banco ou provedor. O portal mostra esse link enquanto a parcela não tiver baixa.</p>'
-      + input('url','Link',{type:'url',optional:true,value:state.work.invoices.find(i => i.id === id).payment_url}),
+      + input('url','Link',{type:'url',optional:true,value:currentInvoice(id).payment_url}),
     (_, values) => post('/api/invoices/' + id + '/link',values,'PUT')),
   expense: () => formDialog('Nova despesa',input('description','Descrição')
       + select('category','Categoria',['Operacional','Custa processual','Repasse'])
@@ -1822,12 +2132,23 @@ document.addEventListener('click', async event => {
   const key = target.dataset.id;
   target.disabled = true;
   try {
+    if (['case-new','task','contract','hours-new','hours-case','hours-edit','timer-start','notice'].includes(target.dataset.action)) {
+      state.options = await api('/api/work/options');
+    }
     await action(Number(key),key);
   } catch (error) {
-    notify(error.message);
+    if (dialog.open) {
+      const problem = content.querySelector('.office-problem') || document.createElement('p');
+      problem.className='office-problem';
+      problem.setAttribute('role','alert');
+      problem.textContent=error.message;
+      content.prepend(problem);
+      dialog.scrollTop=0;
+    } else notify(error.message);
   } finally {
     target.disabled = false;
   }
 });
 
 init();
+

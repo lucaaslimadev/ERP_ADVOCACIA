@@ -1,0 +1,17 @@
+# Uso: docker compose -p erp-auditoria --env-file auditoria/.env.auditoria -f compose.yaml -f auditoria/compose.auditoria.yaml up -d --build
+# Projeto separado (erp-auditoria): volume próprio, não toca no banco carreira-juridico_data.
+services:
+  db:
+    volumes: !override
+      - auditoria-data:/var/lib/postgresql/data
+  app:
+    environment:
+      ASAAS_API_KEY: ""
+      ZAPSIGN_API_TOKEN: ""
+      WHATSAPP_TOKEN: ""
+      MAIL_SMTP_HOST: ""
+      MAIL_IMAP_HOST: ""
+      # Chave pública atual divulgada pelo CNJ (datajud-wiki.cnj.jus.br/api-publica/acesso, consultada em 12/12/2026)
+      DATAJUD_API_KEY: "TXpyMllLSUJIOW84aDU4bldtY2M6ZnQxaTN0WkxRcENaanQzWU9aRGw2dw=="
+volumes:
+  auditoria-data:

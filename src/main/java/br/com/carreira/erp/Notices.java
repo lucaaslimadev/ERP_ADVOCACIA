@@ -87,10 +87,10 @@ class Notices {
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("monitors", store.rows("""
             select m.*, a.name as lawyer,
-                greatest(coalesce(m.synced_until - 3, ?::date - ?), ?::date - ?) as sync_from, ?::date as sync_until
+                coalesce(m.synced_until - 3, ?::date - ?) as sync_from, ?::date as sync_until
             from oab_monitors m join accounts a on a.id=m.account_id
             where (? or m.account_id=?) order by a.name, m.oab_uf, m.oab_number
-            """, today(), FIRST_WINDOW_DAYS, today(), MAX_WINDOW_DAYS, today(), admin, a.id()));
+            """, today(), FIRST_WINDOW_DAYS, today(), admin, a.id()));
         // Pendentes: todas, em páginas, da mais antiga (prazo mais próximo) para a mais nova, com o total real.
         String visible = "(? or m.account_id=? or ?=any(array[c.owner_id,c.backup_id]))";
         long pendingTotal = store.sql("""
@@ -207,9 +207,9 @@ class Notices {
     void scheduledSync() {
         if (!scheduled) return;
         List<Map<String, Object>> monitors = store.rows("""
-            select id, oab_number, oab_uf, greatest(coalesce(synced_until - 3, ?::date - ?), ?::date - ?) as sync_from
+            select id, oab_number, oab_uf, coalesce(synced_until - 3, ?::date - ?) as sync_from
             from oab_monitors where active order by id
-            """, today(), FIRST_WINDOW_DAYS, today(), MAX_WINDOW_DAYS);
+            """, today(), FIRST_WINDOW_DAYS);
         for (Map<String, Object> m : monitors) {
             long id = ((Number) m.get("id")).longValue();
             LocalDate until = today();
@@ -230,7 +230,17 @@ class Notices {
     }
 
     List<JsonNode> fetch(String oab, String uf, LocalDate from, LocalDate until) throws IOException, InterruptedException {
+        if (from.plusDays(MAX_WINDOW_DAYS).isBefore(until)) {
+            List<JsonNode> combined = new ArrayList<>();
+            for (LocalDate start = from; !start.isAfter(until); start = start.plusDays(MAX_WINDOW_DAYS + 1)) {
+                LocalDate end = start.plusDays(MAX_WINDOW_DAYS);
+                combined.addAll(fetch(oab,uf,start,end.isAfter(until) ? until : end));
+            }
+            return combined;
+        }
         List<JsonNode> items = new ArrayList<>();
+        var seen = new java.util.HashSet<Long>();
+        int expected = -1;
         for (int page = 1; page <= 30; page++) {
             String query = "numeroOab=" + enc(oab) + "&ufOab=" + enc(uf) + "&dataDisponibilizacaoInicio=" + from
                 + "&dataDisponibilizacaoFim=" + until + "&itensPorPagina=100&pagina=" + page;
@@ -243,12 +253,37 @@ class Notices {
             if (response.statusCode() == 429) throw new IllegalStateException("Limite de consultas do DJEN atingido. Nova tentativa no próximo horário.");
             if (response.statusCode() != 200) throw new IllegalStateException("O DJEN respondeu HTTP " + response.statusCode() + ".");
             JsonNode body = json.readTree(response.body());
-            JsonNode page_items = body.path("items");
-            page_items.forEach(items::add);
-            if (page_items.isEmpty() || items.size() >= body.path("count").asInt(0)) break;
+            int count = pageCount(body, expected);
+            if (count > 3000) {
+                if (!from.isBefore(until)) throw incomplete();
+                LocalDate mid = from.plusDays(java.time.temporal.ChronoUnit.DAYS.between(from, until) / 2);
+                items.addAll(fetch(oab, uf, from, mid));
+                items.addAll(fetch(oab, uf, mid.plusDays(1), until));
+                return items;
+            }
+            expected = count;
+            for (JsonNode item : body.path("items")) {
+                long id = item.path("id").asLong(0);
+                if (id <= 0 || !seen.add(id)) throw incomplete();
+                items.add(item);
+            }
+            if (items.size() == expected) return items;
+            if (items.size() > expected || body.path("items").isEmpty()) throw incomplete();
             pause(1500);
         }
-        return items;
+        throw incomplete();
+    }
+
+    static int pageCount(JsonNode body, int expected) {
+        if (body == null || !body.path("items").isArray() || !body.path("count").asText().matches("[0-9]{1,9}"))
+            throw incomplete();
+        int count = Integer.parseInt(body.path("count").asText());
+        if (expected >= 0 && count != expected) throw incomplete();
+        return count;
+    }
+
+    private static IllegalStateException incomplete() {
+        return new IllegalStateException("Busca incompleta no DJEN. Confira as publicações e repita a busca.");
     }
 
     private static String enc(String value) {

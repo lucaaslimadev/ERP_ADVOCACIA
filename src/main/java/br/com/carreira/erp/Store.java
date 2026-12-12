@@ -54,10 +54,14 @@ class Store {
     }
 
     Account account(String email) {
-        return sql("select * from accounts where email=? and enabled", email)
+        Account actor = sql("select * from accounts where email=? and enabled", email)
             .query((r, i) -> new Account(r.getLong("id"), r.getString("name"), r.getString("email"),
                 r.getString("role"), r.getObject("client_id", Long.class)))
             .optional().orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sessão encerrada."));
+        if (org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()) {
+            sql("select set_config('erp.actor',?,true)",Long.toString(actor.id())).query(String.class).single();
+        }
+        return actor;
     }
 
     void lockClientEmail(String email) {

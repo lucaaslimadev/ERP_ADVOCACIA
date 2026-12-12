@@ -48,6 +48,10 @@ class Datajud {
     private final TransactionTemplate transaction;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).build();
     private final String baseUrl;
+    static String resolveKey(String configured) {
+        return configured == null || configured.isBlank() ? "TXpyMllLSUJIOW84aDU4bldtY2M6ZnQxaTN0WkxRcENaanQzWU9aRGw2dw==" : configured.strip();
+    }
+
     private final String apiKey;
     private final boolean scheduled;
     private final int batch;
@@ -56,13 +60,14 @@ class Datajud {
             @Value("${DATAJUD_URL:https://api-publica.datajud.cnj.jus.br}") String baseUrl,
             // chave pública divulgada pelo CNJ em datajud-wiki.cnj.jus.br/api-publica/acesso (conferida em 12/2026).
             // O CNJ troca a chave sem aviso: quando o DataJud responder 401/403, atualize DATAJUD_API_KEY no .env.
-            @Value("${DATAJUD_API_KEY:TXpyMllLSUJIOW84aDU4bldtY2M6ZnQxaTN0WkxRcENaanQzWU9aRGw2dw==}") String apiKey,
+            @Value("${DATAJUD_API_KEY:}") String apiKey,
             @Value("${DATAJUD_AGENDADO:true}") boolean scheduled,
             @Value("${DATAJUD_LOTE:300}") int batch) {
         this.store = store;
         this.json = json;
         this.transaction = new TransactionTemplate(manager);
         this.baseUrl = baseUrl.replaceFirst("/+$", "");
+        apiKey = resolveKey(apiKey);
         this.apiKey = apiKey.startsWith("APIKey ") ? apiKey : "APIKey " + apiKey;
         this.scheduled = scheduled;
         this.batch = batch;

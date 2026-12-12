@@ -40,7 +40,7 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?}
       COOKIE_SECURE: "true"
       # o VPS fica fora do Brasil e o DJEN recusa (HTTP 403); a busca de intimações roda pelo navegador da equipe
-      DJEN_AGENDADO: "false"
+      DJEN_AGENDADO: ${DJEN_AGENDADO:-false}
       DJEN_API_URL: ${DJEN_API_URL:-https://comunicaapi.pje.jus.br/api/v1/comunicacao}
       # e-mail do escritório (vazio = desligado: sem resumo diário, sem leitura da caixa e sem recuperação de senha)
       MAIL_SMTP_HOST: ${MAIL_SMTP_HOST:-}
