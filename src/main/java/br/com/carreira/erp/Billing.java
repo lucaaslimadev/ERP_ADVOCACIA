@@ -36,8 +36,9 @@ class Billing {
     private final String serviceName;
     private final BigDecimal iss;
     private final boolean automaticNote;
+    private final org.springframework.transaction.support.TransactionTemplate transaction;
 
-    Billing(Store store, ObjectMapper json,
+    Billing(Store store, ObjectMapper json, org.springframework.transaction.PlatformTransactionManager manager,
             @Value("${ASAAS_API_KEY:}") String apiKey,
             @Value("${ASAAS_URL:https://sandbox.asaas.com/api/v3}") String baseUrl,
             @Value("${ASAAS_WEBHOOK_TOKEN:}") String webhookToken,
@@ -54,6 +55,7 @@ class Billing {
         this.serviceName = serviceName.strip();
         this.iss = iss;
         this.automaticNote = automaticNote;
+        this.transaction = new org.springframework.transaction.support.TransactionTemplate(manager);
     }
 
     boolean configured() {
@@ -128,8 +130,18 @@ class Billing {
         return detail(principal, id);
     }
 
+    /**
+     * Gera a cobrança com a parcela travada no banco: um segundo clique (ou outra aba) espera e recebe "já tem
+     * cobrança". Antes de criar, procura no Asaas uma cobrança em aberto com a mesma referência, que fica de uma
+     * tentativa anterior interrompida depois do POST (auditoria F2/F10).
+     */
     void createCharge(long invoiceId) {
         requireConfigured();
+        transaction.executeWithoutResult(status -> createLocked(invoiceId));
+    }
+
+    private void createLocked(long invoiceId) {
+        store.row("select id from invoices where id=? for update", invoiceId);
         Map<String, Object> invoice = store.row("""
             select b.*, c.name, c.document, c.email, c.phone, c.asaas_customer_id from invoice_balances b
             join clients c on c.id=b.client_id where b.id=?
@@ -147,7 +159,8 @@ class Billing {
         body.put("dueDate", due.toString());
         body.put("description", Mail.limit(invoice.get("description") + " · parcela " + invoice.get("installment"), 500));
         body.put("externalReference", "parcela-" + invoiceId);
-        JsonNode payment = asaas("POST", "/payments", body);
+        JsonNode payment = openCharge("parcela-" + invoiceId, balance);
+        if (payment == null) payment = asaas("POST", "/payments", body);
         String chargeId = text(payment, "id");
         String pixPayload = null;
         String pixImage = null;
@@ -161,6 +174,16 @@ class Billing {
         store.write("""
             update invoices set charge_id=?,charge_status=?,payment_url=?,boleto_url=?,pix_payload=?,pix_image=? where id=?
             """, chargeId, text(payment, "status"), text(payment, "invoiceUrl"), text(payment, "bankSlipUrl"), pixPayload, pixImage, invoiceId);
+    }
+
+    /** Cobrança em aberto no Asaas com a referência e o valor da parcela, se houver. */
+    private JsonNode openCharge(String reference, BigDecimal value) {
+        JsonNode list = asaas("GET", "/payments?externalReference=" + reference + "&limit=20", null);
+        for (JsonNode p : list.path("data")) {
+            boolean open = List.of("PENDING", "OVERDUE").contains(p.path("status").asText());
+            if (open && !p.path("deleted").asBoolean(false) && p.path("value").decimalValue().compareTo(value) == 0) return p;
+        }
+        return null;
     }
 
     private String customer(Map<String, Object> invoice) {
@@ -237,7 +260,16 @@ class Billing {
     private void payment(String type, JsonNode payment) {
         String charge = payment.path("id").asText();
         List<Map<String, Object>> rows = store.rows("select id from invoices where charge_id=?", charge);
-        if (rows.isEmpty()) return;
+        if (rows.isEmpty()) {
+            // Cobrança que o ERP não chegou a registrar (ex.: queda depois de criar no Asaas): acha a parcela pela
+            // referência para o pagamento não ser ignorado (auditoria F10).
+            java.util.regex.Matcher ref = java.util.regex.Pattern.compile("parcela-(\\d+)").matcher(payment.path("externalReference").asText(""));
+            if (!ref.matches()) return;
+            rows = store.rows("select id from invoices where id=?", Long.parseLong(ref.group(1)));
+            if (rows.isEmpty()) return;
+            store.write("update invoices set charge_id=? where id=? and charge_id is null", charge, rows.get(0).get("id"));
+            store.audit(null, "Pagamento de cobrança não registrada no ERP (" + charge + ")", "Parcela", ((Number) rows.get(0).get("id")).longValue());
+        }
         long invoiceId = ((Number) rows.get(0).get("id")).longValue();
         store.write("update invoices set charge_status=? where id=?", text(payment, "status"), invoiceId);
         if (type.equals("PAYMENT_RECEIVED") || type.equals("PAYMENT_CONFIRMED") || type.equals("PAYMENT_RECEIVED_IN_CASH")) {

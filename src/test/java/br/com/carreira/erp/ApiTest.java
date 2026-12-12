@@ -43,6 +43,18 @@ abstract class ApiTest {
 
     record User(long id, String email, String role) {}
 
+    /** CPF válido e único para o teste. */
+    static String cpf() {
+        String base = String.format("%09d", (System.nanoTime() / 7 + SEQ.incrementAndGet() * 7919L) % 1_000_000_000L);
+        for (int round = 0; round < 2; round++) {
+            int sum = 0;
+            for (int i = 0; i < base.length(); i++) sum += (base.charAt(i) - '0') * (base.length() + 1 - i);
+            int dv = 11 - sum % 11;
+            base += dv >= 10 ? 0 : dv;
+        }
+        return base;
+    }
+
     static String unique(String prefix) {
         return prefix + "-" + System.nanoTime() + "-" + SEQ.incrementAndGet();
     }
