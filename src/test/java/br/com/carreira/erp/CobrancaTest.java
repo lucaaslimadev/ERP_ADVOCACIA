@@ -140,4 +140,36 @@ class CobrancaTest extends ApiTest {
                 .header("asaas-access-token", "token-falso").contentType("application/json").content(JSON.writeValueAsBytes(event)))
             .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk());
     }
+
+    Map<String, Object> paid(long inv, String charge, double value) {
+        return Map.of("event", "PAYMENT_RECEIVED", "payment", Map.of("id", charge, "externalReference", "parcela-" + inv,
+            "value", value, "billingType", "PIX", "status", "RECEIVED"));
+    }
+
+    long notes(long inv) {
+        return db.sql("select count(*) from fiscal_notes where invoice_id=?").param(inv).query(Long.class).single();
+    }
+
+    @Test
+    void pagamentoParcialNaoGeraNota() throws Exception {  // F3
+        long inv = invoice(new BigDecimal("1000.00"));
+        webhook(paid(inv, "pay_parcial_" + inv, 0.01));
+        assertEquals(0, notes(inv), "R$ 0,01 de R$ 1.000 não emite nota");
+        db.sql("insert into receipts(invoice_id,amount,method,paid_on) values(?,999.99,'Pix',current_date)").param(inv).update();
+        webhook(paid(inv, "pay_resto_" + inv, 999.99));
+        assertEquals(1, notes(inv), "quitada, a nota sai");
+    }
+
+    @Test
+    void estornoCancelaANota() throws Exception {  // F5
+        long inv = invoice(new BigDecimal("400.00"));
+        String charge = "pay_estorno_" + inv;
+        webhook(paid(inv, charge, 400.00));
+        assertEquals(1, notes(inv));
+        webhook(Map.of("event", "PAYMENT_REFUNDED", "payment", Map.of("id", charge, "externalReference", "parcela-" + inv,
+            "value", 400.00, "status", "REFUNDED")));
+        assertEquals("Cancelando", db.sql("select status from fiscal_notes where invoice_id=?").param(inv).query(String.class).single());
+        String external = db.sql("select external_id from fiscal_notes where invoice_id=?").param(inv).query(String.class).single();
+        assertEquals("CANCELED", NOTE_STATUS.get(external), "o Asaas recebeu o pedido de cancelamento");
+    }
 }

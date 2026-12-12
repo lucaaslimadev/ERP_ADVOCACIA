@@ -281,7 +281,10 @@ class Billing {
                 """, invoiceId, value, method(text(payment, "billingType")), date == null ? Notices.today() : LocalDate.parse(date), charge);
             if (inserted == 1) {
                 store.audit(null, "Pagamento confirmado pelo Asaas", "Parcela", invoiceId);
-                if (automaticNote && notesConfigured() && store.rows("select id from fiscal_notes where invoice_id=?", invoiceId).isEmpty()) {
+                // Nota automática só com a parcela quitada: um pagamento parcial (até de R$ 0,01) gerava nota do valor cheio (F3).
+                boolean settled = store.sql("select paid >= amount from invoice_balances where id=?", invoiceId).query(Boolean.class).single();
+                if (automaticNote && settled && notesConfigured()
+                        && store.rows("select id from fiscal_notes where invoice_id=? and status not in ('Cancelada','Erro')", invoiceId).isEmpty()) {
                     try {
                         issueNote(invoiceId, null);
                     } catch (RuntimeException e) {
@@ -294,6 +297,27 @@ class Billing {
                     update receipts set reversed_at=now(),reversal_reason='Estorno informado pelo Asaas' where external_id=? and reversed_at is null
                     """, charge) == 1) {
                 store.audit(null, "Estorno informado pelo Asaas", "Parcela", invoiceId);
+                cancelNotes(invoiceId);
+            }
+        }
+    }
+
+    /** Estorno: pede ao Asaas o cancelamento da nota da parcela; se falhar, a nota fica marcada para cancelar à mão (F5). */
+    private void cancelNotes(long invoiceId) {
+        for (Map<String, Object> note : store.rows("""
+                select id, external_id from fiscal_notes where invoice_id=? and status not in ('Cancelada','Cancelando','Erro')
+                """, invoiceId)) {
+            long id = ((Number) note.get("id")).longValue();
+            try {
+                if (note.get("external_id") == null) throw bad("Nota sem identificação no Asaas.");
+                JsonNode result = asaas("POST", "/invoices/" + note.get("external_id") + "/cancel", Map.of());
+                store.write("update fiscal_notes set status=?,error=null,updated_at=now() where id=?",
+                    status(firstNonNull(text(result, "status"), "PROCESSING_CANCELLATION")), id);
+                store.audit(null, "Cancelamento de nota pedido após estorno", "Nota fiscal", id);
+            } catch (RuntimeException e) {
+                LOG.log(Level.WARNING, "Falha ao cancelar a nota " + id + " após estorno", e);
+                store.write("update fiscal_notes set error=?,updated_at=now() where id=?",
+                    "Pagamento estornado: cancele esta nota no portal da prefeitura ou do Asaas.", id);
             }
         }
     }
