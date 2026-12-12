@@ -141,8 +141,13 @@ class Mail {
         List<Map<String, Object>> notices = store.rows("""
             select n.cnj,n.court,n.made_available_on,n.term_starts_on,c.title as case_title from court_notices n
             left join oab_monitors m on m.id=n.monitor_id left join cases c on c.id=n.case_id
-            where n.status='Pendente' and (? or m.account_id=? or c.owner_id=?) order by n.made_available_on limit 30
-            """, admin, accountId, accountId);
+            where n.status='Pendente' and (? or m.account_id=? or c.owner_id=?) order by n.term_starts_on, n.made_available_on limit ?
+            """, admin, accountId, accountId, DIGEST_LIMIT);
+        long noticeTotal = store.sql("""
+            select count(*) from court_notices n
+            left join oab_monitors m on m.id=n.monitor_id left join cases c on c.id=n.case_id
+            where n.status='Pendente' and (? or m.account_id=? or c.owner_id=?)
+            """, admin, accountId, accountId).query(Long.class).single();
         List<Map<String, Object>> movements = store.rows("""
             select c.title, (length(u.description) - length(replace(u.description, '•', ''))) as total
             from updates u join cases c on c.id=u.case_id
@@ -156,10 +161,13 @@ class Mail {
         if (tasks.isEmpty() && notices.isEmpty() && movements.isEmpty() && emails.isEmpty()) return null;
         StringBuilder text = new StringBuilder("Bom dia, ").append(name.split("\\s+")[0]).append(".\nResumo de ")
             .append(BR.format(today)).append(":\n");
-        section(text, "ATRASADOS", tasks.stream().filter(t -> date(t.get("due_on")).isBefore(today)).toList(), this::task);
+        // HOJE primeiro: é o que não pode passar. Atrasados e próximos vêm depois, limitados, com o total real.
+        List<Map<String, Object>> late = tasks.stream().filter(t -> date(t.get("due_on")).isBefore(today)).toList();
+        List<Map<String, Object>> next = tasks.stream().filter(t -> date(t.get("due_on")).isAfter(today)).toList();
         section(text, "HOJE", tasks.stream().filter(t -> date(t.get("due_on")).isEqual(today)).toList(), this::task);
-        section(text, "PRÓXIMOS DIAS", tasks.stream().filter(t -> date(t.get("due_on")).isAfter(today)).toList(), this::task);
-        section(text, "INTIMAÇÕES DO DJEN AGUARDANDO ANÁLISE", notices, n -> n.get("cnj") + " · " + n.get("court")
+        section(text, "ATRASADOS", late, late.size(), DIGEST_LIMIT, this::task);
+        section(text, "PRÓXIMOS DIAS", next, next.size(), DIGEST_LIMIT, this::task);
+        section(text, "INTIMAÇÕES DO DJEN AGUARDANDO ANÁLISE", notices, noticeTotal, DIGEST_LIMIT, n -> n.get("cnj") + " · " + n.get("court")
             + (n.get("case_title") == null ? " · sem processo no ERP" : " · " + n.get("case_title"))
             + " · prazo começa " + DAY.format(date(n.get("term_starts_on"))));
         section(text, "MOVIMENTAÇÕES NOVAS NOS TRIBUNAIS (DataJud)", movements, m -> m.get("title") + ": " + m.get("total") + " nova(s)");
@@ -173,11 +181,21 @@ class Mail {
             + " · " + t.get("kind") + ": " + t.get("title") + " · " + t.get("case_title");
     }
 
+    /** Itens por seção no resumo; o restante aparece como "e mais N" com o total real. */
+    static final int DIGEST_LIMIT = 30;
+
     private static void section(StringBuilder text, String title, List<Map<String, Object>> rows,
                                 java.util.function.Function<Map<String, Object>, String> line) {
+        section(text, title, rows, rows.size(), Integer.MAX_VALUE, line);
+    }
+
+    private static void section(StringBuilder text, String title, List<Map<String, Object>> rows, long total, int shown,
+                                java.util.function.Function<Map<String, Object>, String> line) {
         if (rows.isEmpty()) return;
-        text.append("\n").append(title).append(" (").append(rows.size()).append(")\n");
-        rows.forEach(row -> text.append("• ").append(line.apply(row)).append("\n"));
+        text.append("\n").append(title).append(" (").append(total).append(")\n");
+        rows.stream().limit(shown).forEach(row -> text.append("• ").append(line.apply(row)).append("\n"));
+        long rest = total - Math.min(rows.size(), shown);
+        if (rest > 0) text.append("• … e mais ").append(rest).append(" no ERP\n");
     }
 
     private static LocalDate date(Object value) {
