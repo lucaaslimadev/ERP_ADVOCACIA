@@ -1089,7 +1089,7 @@ async function invoiceDialog(id) {
 function renderEditorial(articles) {
   state.articles = articles;
   app.innerHTML = `<main class="portal"><header>${logo}<div class="actions">
-    ${role('ADMIN') ? `<a href="${route('/')}">Voltar ao ERP</a>` : ''}${button('Sair','logout')}</div></header>
+    ${role('ADMIN') ? `<a href="${route('/')}">Voltar ao ERP</a>` : ''}${ibutton('user','Minha conta','account','secondary')}${button('Sair','logout')}</div></header>
     <div class="content">${titled('Painel editorial','Prepare, revise e publique os artigos do escritório.',
       button('Editar conteúdo institucional','site-content') + button('Novo artigo','article','',''))}
     ${panel('Artigos',table(['Título','Situação','Atualização',''],articles.map(a => [
@@ -1605,7 +1605,8 @@ const actions = {
       <img class="qr" src="${setup.qr}" alt="QR code para o aplicativo autenticador">
       <p class="muted">Sem câmera? Digite a chave: <code>${e(setup.secret)}</code></p>
       <ol class="steps" start="3"><li>Digite o código de 6 dígitos que aparece no aplicativo:</li></ol>`
-      + input('code','Código',{extra:'inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}"'}),
+      + input('code','Código',{extra:'inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}"'})
+      + input('password','Sua senha atual',{type:'password',extra:'autocomplete="current-password"'}),
       (_, values) => post('/api/conta/2fa/ativar',values),'Ativar');
   },
   'totp-off': () => formDialog('Desativar verificação em duas etapas','<p>Confirme com a sua senha.</p>'

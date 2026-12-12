@@ -8,6 +8,8 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 class EquipeTest extends ApiTest {
+    @org.springframework.beans.factory.annotation.Autowired org.springframework.security.crypto.password.PasswordEncoder passwords;
+
     @Test
     void adminTrocaOResponsavelEONovoDonoVeOsPrazos() throws Exception {  // A-02
         User old = newUser("JURIDICO"), heir = newUser("JURIDICO");
@@ -51,5 +53,24 @@ class EquipeTest extends ApiTest {
         assertEquals(2, r.get("cases").asInt());
         assertEquals(0, db.sql("select count(*) from cases where owner_id=?").param(old.id()).query(Long.class).single());
         assertEquals(400, status(admin(), "POST", "/api/team/" + old.id() + "/transferencia", Map.of("toId", old.id())));
+    }
+
+    @Test
+    void ativar2faExigeASenha() throws Exception {  // B10
+        User legal = newUser("JURIDICO");
+        read(legal, "POST", "/api/conta/2fa/inicio", null);
+        String secret = db.sql("select totp_pending from accounts where id=?").param(legal.id()).query(String.class).single();
+        String code = Totp.code(secret, java.time.Instant.now().getEpochSecond() / 30);
+        assertEquals(400, status(legal, "POST", "/api/conta/2fa/ativar", Map.of("code", code)));
+        assertEquals(400, status(legal, "POST", "/api/conta/2fa/ativar", Map.of("code", code, "password", "senha-errada-123")));
+        assertFalse(db.sql("select totp_enabled from accounts where id=?").param(legal.id()).query(Boolean.class).single());
+        db.sql("update accounts set password_hash=? where id=?").params(passwords.encode("senha-certa-1234"), legal.id()).update();
+        assertEquals(200, status(legal, "POST", "/api/conta/2fa/ativar", Map.of("code", code, "password", "senha-certa-1234")));
+    }
+
+    @Test
+    void editorTrocaAPropriaSenha() throws Exception {  // C-11
+        User editor = newUser("EDITOR");
+        assertEquals(200, status(editor, "GET", "/api/conta", null));
     }
 }

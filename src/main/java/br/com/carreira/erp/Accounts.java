@@ -90,6 +90,8 @@ class Accounts {
     @Transactional
     void enableTwoFactor(Principal principal, @RequestBody Code input) {
         Account a = store.account(principal.getName());
+        // Com a sessão de outra pessoa aberta, dava para prender a conta num celular alheio (auditoria B10).
+        checkPassword(a, input.password());
         String pending = (String) store.row("select totp_pending from accounts where id=? for update", a.id()).get("totp_pending");
         if (pending == null) throw bad("Gere o QR code novamente.");
         if (!Totp.verify(pending, input.code(), Instant.now())) throw bad("Código incorreto. Confira o horário do celular e tente de novo.");
