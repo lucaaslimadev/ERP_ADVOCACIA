@@ -228,6 +228,8 @@ softClose(dialog);
 document.querySelector('#close-dialog').onclick = () => dialog.close();
 
 function bindForm(form, callback) {
+  // A mensagem de erro some assim que a pessoa começa a corrigir o campo.
+  form.addEventListener('input', () => { const error = form.querySelector('.form-error'); if (error?.textContent) error.textContent = ''; });
   form.addEventListener('submit', async event => {
     event.preventDefault();
     const submit = form.querySelector('[type=submit]');
@@ -250,7 +252,16 @@ function bindForm(form, callback) {
 }
 
 const destructive = /^(Remover|Revogar|Estornar|Excluir|Cancelar cobrança|Suspender|Desativar|Descartar|Redefinir)/;
-function formDialog(title, fields, callback, submit = 'Salvar') {
+// Convite pelo WhatsApp do próprio aparelho, quando o cliente tem celular cadastrado.
+function inviteWhatsapp(clientId, url) {
+  const client = (state.work.clients || []).find(c => c.id === clientId);
+  let phone = String(client?.phone || '').replace(/\D/g,'');
+  if (phone.length < 10) return '';
+  if (phone.length <= 11) phone = '55' + phone;
+  const text = `Olá, ${String(client.name).split(' ')[0]}! Este é o seu acesso ao portal do escritório, onde você acompanha o processo e os pagamentos: ${url} (o link vale por 48 horas).`;
+  return `<a class="button secondary" href="https://wa.me/${phone}?text=${encodeURIComponent(text)}" target="_blank" rel="noopener noreferrer">Enviar pelo WhatsApp</a>`;
+}
+function formDialog(title, fields, callback, submit = 'Salvar', after) {
   // Ação destrutiva em vermelho e sempre com uma saída explícita (auditoria C-09).
   const danger = destructive.test(submit);
   modal(title, `<form class="form-grid">${fields}<p class="form-error" role="alert"></p>
@@ -266,6 +277,7 @@ function formDialog(title, fields, callback, submit = 'Salvar') {
     dialog.close();
     if (!state.notified) notify('Alterações salvas.');
     await refresh();
+    if (after) await after();
   });
 }
 
@@ -759,7 +771,7 @@ function taskTable(tasks, inCase = false) {
 const kindTag = t => tag(t.kind, t.kind === 'Prazo' ? 'warn' : t.kind === 'Audiência' ? 'info' : '');
 // Caixa para concluir vários de uma vez (barra de ações aparece ao marcar).
 const pick = t => role('ADMIN','JURIDICO') ? `<label class="pick"><input type="checkbox" class="task-pick" value="${t.id}" aria-label="Selecionar ${e(t.title)}"></label>` : '';
-function dayList(tasks) {
+function dayList(tasks, lateTotal = 0) {
   if (!tasks.length) return empty('Nenhum compromisso em aberto. Prazos lançados pelas intimações aparecem aqui.');
   const groups = [];
   for (const t of tasks) {
@@ -772,7 +784,7 @@ function dayList(tasks) {
   const title = g => g.key === 'late' ? 'Vencidos' : g.d === 0 ? 'Hoje' : g.d === 1 ? 'Amanhã'
     : new Intl.DateTimeFormat('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit',timeZone:'UTC'}).format(new Date(g.key + 'T12:00:00Z'));
   return `<ul class="day-list">${groups.map(g => `<li><div class="day-head ${g.key === 'late' ? 'late' : g.d === 0 ? 'now' : ''}">
-      ${e(title(g))}<span class="count">${g.items.length}</span></div>
+      ${e(title(g))}<span class="count">${g.key === 'late' && lateTotal > g.items.length ? lateTotal : g.items.length}</span></div>
     ${g.items.map(t => `<div class="task-row">${pick(t)}<span class="task-time ${hour(t) ? '' : 'none'}">${hour(t) || (g.key === 'late' ? date(t.due_on).slice(0,5) : 'dia')}</span>
       <div class="task-main">${button(t.title,'task-open',t.id,'table-link')}
         <span class="meta">${kindTag(t)}${e(t.case_title || '')}${t.location ? ' · ' + e(t.location) : ''}</span></div>
@@ -870,14 +882,17 @@ const views = {
         <span class="meta">Intimações, movimentações ou avisos podem não estar chegando.</span><span class="more">Ver detalhes</span></summary>
         <ul>${state.work.alerts.map(a => `<li>${e(a)}</li>`).join('')}</ul></details>` : '';
     const oldLate = Number(state.work.oldOverdueTasks || 0);
-    const olderNote = legal && oldLate ? `<p class="day-more">${count.format(oldLate)} ${oldLate === 1 ? 'compromisso vencido' : 'compromissos vencidos'} há mais de 30 dias não ${oldLate === 1 ? 'aparece' : 'aparecem'} aqui.
-        ${button('Ver e concluir na agenda','agenda-late')}</p>` : '';
+    const lateAll = Number(state.work.overdueTasks || 0);
+    const lateShown = (tasks || []).filter(t => !t.completed_at && daysFrom(t.due_on) < 0).length;
+    // A Visão geral mostra só alguns vencidos; avisa quantos são ao todo e leva à lista completa.
+    const olderNote = legal && lateAll > lateShown ? `<p class="day-more">Mostrando ${count.format(lateShown)} de ${count.format(lateAll)} compromissos vencidos${oldLate ? ` (${count.format(oldLate)} há mais de 30 dias)` : ''}.
+        ${button('Ver todos na agenda','agenda-late')}</p>` : '';
     const pendencias = legal ? panel('Intimações do DJEN',`<ul class="side-list">
         <li><span>${pendingNotices ? `<strong>${count.format(pendingNotices)}</strong> aguardando análise` : 'Nenhuma intimação aguardando análise.'}</span>
           ${button(pendingNotices ? 'Analisar' : 'Abrir','nav','notices',pendingNotices ? 'small-button' : 'secondary small-button')}</li>
         <li><span class="meta">O prazo lançado a partir da intimação já entra na agenda, contado em dias úteis.</span></li></ul>`) : '';
     const main = legal
-      ? panel('Próximos compromissos',dayList(pending(tasks)) + olderNote,button('Abrir agenda','nav','agenda'))
+      ? panel('Próximos compromissos',dayList(pending(tasks), lateAll - oldLate) + olderNote,button('Abrir agenda','nav','agenda'))
       : panel('Despesas a pagar',expenseTable(expenses.filter(row => !row.paid_on)),button('Abrir financeiro','nav','finance'));
     // Resumo em uma frase do que pede atenção hoje, em vez de deixar a pessoa somar os números.
     const overdue = Number(state.work.overdueTasks || 0);
@@ -964,7 +979,7 @@ const views = {
       ]),'Nenhuma parcela encontrada com esses filtros.')) + panel('Despesas e repasses',expenseTable(expenses));
   },
   contracts() {
-    return titled('Contratos','Formalização externa e aprovação antes da geração de parcelas.',
+    return titled('Contratos','Honorários do rascunho à assinatura. Ao aprovar, as parcelas vão para o Financeiro.',
       button('Novo contrato','contract','','')) +
       listTools() + panel('Contratos de honorários',table(['Contrato','Cliente','Valor:num','Situação'],state.work.contracts.map(c => [
         button(c.description,'contract-detail',c.id,'table-link') + `<div class="meta">Contrato nº ${c.id}</div>`,e(c.client),currency(c.total),
@@ -973,12 +988,12 @@ const views = {
   },
   leads() {
     return titled('Interessados','Acompanhe os contatos do site e as conversões.',
-      button('Nova oportunidade','lead-new','','')) +
+      button('Novo interessado','lead-new','','')) +
       panel('Oportunidades',table(['Nome','Origem','Responsável','Retorno','Situação'],state.work.leads.map(l => [
         button(l.name,'open-lead',l.id,'table-link') + `<div class="meta">${e(l.email)}</div>`,
         e(l.source) + (l.requested_service ? `<div class="meta">${e(l.requested_service)}</div>` : ''),e(l.owner || 'Sem responsável'),date(l.next_contact_on || l.intake_due),
         tag(l.status,l.converted_at ? 'good' : '')
-      ]), 'Nenhuma oportunidade disponível.'));
+      ]), 'Nenhum interessado cadastrado.'));
   },
   support() {
     return titled('Atendimentos do portal','Solicitações enviadas por clientes autenticados.') +
@@ -1269,7 +1284,8 @@ function noticeDialog(id) {
   if (!n.case_id) {
     const options = state.options.cases.map(c => [c.id, c.title + (c.cnj ? ' · ' + c.cnj : '')]);
     modal(n.cnj, info + `<form class="form-grid"><h3>Vincular a um processo do ERP</h3>
-      <p class="muted">Se o processo ainda não está cadastrado, cadastre-o com este número CNJ: a intimação é vinculada automaticamente.</p>
+      <p class="muted">Processo ainda não cadastrado? Cadastre com este número: a intimação é vinculada automaticamente.
+        ${role('ADMIN','JURIDICO') ? button('Cadastrar processo com este número','case-new-cnj',n.cnj,'secondary small-button') : ''}</p>
       ${select('caseId','Processo',options)}<p class="form-error" role="alert"></p>
       <div class="actions">${button('Descartar intimação','notice-discard',id,'secondary')}<button type="submit">Vincular ao processo</button></div></form>`);
     bindForm(content.querySelector('form'), async data => {
@@ -1411,10 +1427,12 @@ function portalHero(data) {
   return `<section class="portal-hero" aria-label="Resumo">${pay}${news}${talk}</section>`;
 }
 
-function caseForm(editing) {
-  const c = editing ? state.currentCase.case : {};
+function caseForm(editing, preset = {}) {
+  const c = editing ? state.currentCase.case : preset;
   const owners = state.work.team.filter(person => person.enabled && ['ADMIN','JURIDICO'].includes(person.role));
-  const assignment = role('ADMIN') ? select('ownerId','Responsável',owners.map(a => [a.id,a.name]),c.owner_id) : '';
+  // Processo novo já vem com quem está cadastrando como responsável.
+  const ownerId = editing ? c.owner_id : owners.some(o => o.id === state.session.id) ? state.session.id : '';
+  const assignment = role('ADMIN') ? select('ownerId','Responsável',owners.map(a => [a.id,a.name]),ownerId) : '';
   const fields = (editing ? assignment : select('clientId','Cliente',clientOptions()) + assignment)
     + input('title','Título do processo',{value:c.title})
     + input('cnj','Número CNJ',{value:c.cnj,optional:true,extra:'placeholder="0000000-00.0000.0.00.0000"'})
@@ -1501,6 +1519,7 @@ async function invoiceDialog(id) {
   modal(i.description,`<div class="details"><p>${e(i.client)} · Parcela ${i.installment} · ${date(i.due_on)}</p>
     <div class="actions">${dueStatus(i)}<strong>Saldo ${currency(balance)}</strong></div>
     ${chargeHtml}
+    ${!charge.charge_id && i.payment_url ? `<p class="meta">Link de cobrança: <a href="${e(i.payment_url)}" target="_blank" rel="noopener noreferrer">${e(i.payment_url)}</a>. O cliente vê o botão Pagar no portal.</p>` : ''}
     <div class="actions">${balance > 0 ? button('Registrar baixa manual','receipt',id,'') : ''}
     ${charge.charge_id ? '' : button('Configurar link de cobrança','payment-link',id)}
     ${asaas.notes && !notes.some(n => !['Cancelada','Erro'].includes(n.status)) ? button('Emitir nota fiscal','note-issue',id) : ''}</div></div>
@@ -1535,10 +1554,12 @@ function interactionHistory(interactions) {
     </li>`).join('')}</ul>` : empty('Nenhum atendimento registrado.'));
 }
 
+// Data e hora atuais no formato do campo datetime-local (horário do aparelho).
+const localNow = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0,16); };
 function interactionDialog(url) {
   formDialog('Registrar atendimento',
     select('channel','Canal',['Presencial','Telefone','WhatsApp','E-mail','Videoconferência','Consulta','Administrativo','Outro'])
-      + input('happenedAt','Data e horário',{type:'datetime-local'})
+      + input('happenedAt','Data e horário',{type:'datetime-local',value:localNow()})
       + input('durationMinutes','Duração em minutos',{type:'number',value:0,extra:'min="0" max="1440"'})
       + input('subject','Assunto') + textarea('description','Descrição','',true) + textarea('nextSteps','Providências'),
     (_, values) => post(url,{...values,happenedAt:new Date(values.happenedAt).toISOString(),
@@ -1992,6 +2013,7 @@ const actions = {
       (_, values) => post('/api/cases/' + id + '/substituto',{revision:c.revision,backupId:values.backupId ? Number(values.backupId) : null},'PUT'));
   },
   'case-new': () => caseForm(false),
+  'case-new-cnj': async (_, cnj) => { state.options = await api('/api/work/options'); caseForm(false,{cnj}); },
   'case-edit': () => caseForm(true),
   client: () => clientForm(),
   'client-edit': async id => clientForm((await api('/api/clients/' + id)).client),
@@ -2064,7 +2086,7 @@ const actions = {
     const invite = await post('/api/clients/' + id + '/invite',{});
     modal('Convite para o portal',`<div class="form-grid"><p>Compartilhe este link com o cliente. O convite pode ser usado uma vez e expira em 48 horas.</p>
       <label>Link do convite<input id="invite-link" readonly value="${e(invite.url)}"></label>
-      <div class="actions">${button('Copiar convite','copy','','')}</div></div>`);
+      <div class="actions">${button('Copiar convite','copy','','')}${inviteWhatsapp(id, invite.url)}</div></div>`);
   },
   copy: async () => {
     const field = document.querySelector('#invite-link');
@@ -2213,6 +2235,8 @@ const actions = {
     const tone = choice.status === 'Ativo' ? 'good' : choice.status === 'Assinado' ? 'info' : at >= 0 ? 'warn' : '';
     modal(choice.description,`<dl class="autuacao">
         ${field('Cliente', e(choice.client))}${field('Valor total', currency(choice.total))}
+        ${field('Parcelas', choice.installment_count ? `${count.format(choice.installment_count)}× de ${currency(Number(choice.total) / Number(choice.installment_count))}`
+          + (choice.first_due ? `<div class="meta">1º vencimento ${date(choice.first_due)}</div>` : '') : '—')}
         ${field('Situação', tag(choice.status, tone))}
         ${field('Assinatura', choice.signed_on ? date(choice.signed_on) + (choice.signature_reference ? `<div class="meta">${e(choice.signature_reference)}</div>` : '') : '—')}
       </dl>
@@ -2223,12 +2247,12 @@ const actions = {
         ${charges}${esign}${action}</div>` : ''}`);
   },
   'contract-send': id => formDialog('Marcar contrato para assinatura','<p>Registre aqui a etapa. A assinatura é realizada fora do ERP.</p>',
-    () => post('/api/contracts/' + id + '/send',{},'PUT'),'Confirmar etapa'),
+    () => post('/api/contracts/' + id + '/send',{},'PUT'),'Confirmar etapa',() => { state.selectedContract = null; return actions['search-contract'](id); }),
   'contract-sign': id => formDialog('Registrar assinatura externa',
     dateInput('signedOn','Data da assinatura') + input('reference','Referência do documento assinado'),
-    (_, values) => post('/api/contracts/' + id + '/signature',values,'PUT')),
+    (_, values) => post('/api/contracts/' + id + '/signature',values,'PUT'),'Salvar',() => { state.selectedContract = null; return actions['search-contract'](id); }),
   'contract-activate': id => formDialog('Ativar contrato','<p>A aprovação cria as parcelas no financeiro na mesma operação.</p>',
-    () => post('/api/contracts/' + id + '/activate',{},'PUT'),'Aprovar e gerar parcelas'),
+    () => post('/api/contracts/' + id + '/activate',{},'PUT'),'Aprovar e gerar parcelas',() => { state.selectedContract = null; return actions['search-contract'](id); }),
   'contract-publish': id => {
     const c = state.work.contracts.find(item => item.id === id) || state.selectedContract;
     formDialog(c.portal_visible ? 'Retirar do portal' : 'Liberar no portal',
@@ -2419,7 +2443,7 @@ const actions = {
         notify(`Transferidos: ${r.cases} processo(s), ${r.clients} cliente(s), ${r.leads} oportunidade(s) e ${r.monitors} OAB(s).`);
       },'Transferir');
   },
-  'lead-new': () => formDialog('Nova oportunidade',input('name','Nome')
+  'lead-new': () => formDialog('Novo interessado',input('name','Nome')
     + input('email','E-mail',{type:'email'}) + input('phone','Telefone',{optional:true})
     + input('source','Origem') + input('area','Área de interesse',{optional:true})
     + textarea('message','Descrição da necessidade'),(_, values) => post('/api/leads',values)),
@@ -2454,7 +2478,7 @@ const actions = {
     const matches = state.activeLead.matches;
     const fields = matches.length
       ? '<p>Confira o cadastro que já utiliza este e-mail.</p>' + select('existingClientId','Cliente existente',matches.map(c => [c.id,c.name]))
-      : '<p>O cadastro vai reaproveitar os dados e os atendimentos da oportunidade.</p>';
+      : '<p>O cadastro vai reaproveitar os dados e os atendimentos do interessado.</p>';
     formDialog('Converter em cliente',fields,
       (_, values) => post('/api/leads/' + id + '/convert',{existingClientId:values.existingClientId ? Number(values.existingClientId) : null}),
       'Confirmar conversão');
@@ -2535,7 +2559,7 @@ const actions = {
   article: id => {
     const article = (state.articles || []).find(a => a.id === id) || {};
     formDialog(id ? 'Editar artigo' : 'Novo artigo',input('title','Título',{value:article.title})
-      + input('slug','Endereço do artigo',{value:article.slug,extra:'pattern="[a-z0-9]+(-[a-z0-9]+)*"'})
+      + input('slug','Endereço do artigo (preenchido pelo título)',{value:article.slug,extra:'pattern="[a-z0-9]+(-[a-z0-9]+)*" title="Use só letras minúsculas sem acento, números e hífens. Exemplo: como-funciona-o-inventario"'})
       + textarea('summary','Resumo',article.summary,true) + textarea('body','Conteúdo',article.body,true)
       + checkbox('published','Publicar no feed do site',Boolean(article.published_at)),
       (data, values) => post('/api/editorial/articles' + (id ? '/' + id : ''),

@@ -27,6 +27,7 @@ class Search {
         if (query.length() < 2 || page < 0 || page > 500) throw bad("Informe ao menos dois caracteres e uma página válida.");
         choice(category, "Todos","Clientes","Processos","Documentos","Agenda","Oportunidades","Contratos");
         String pattern = "%" + query.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
+        String digits = query.replaceAll("[^0-9]", "");
         List<Map<String, Object>> results = store.rows("""
             with perm as (select cast(? as bigint) as uid, cast(? as boolean) as adm,
                               cast(? as boolean) as juridico, cast(? as boolean) as financeiro),
@@ -52,9 +53,11 @@ class Search {
                 from contracts c join clients u on u.id=c.client_id,perm p where p.adm or p.financeiro
             )
             select * from results where (category=? or ?='Todos')
-                and (label ilike ? escape '!' or description ilike ? escape '!')
+                and (sem_acento(label) like sem_acento(?) escape '!' or sem_acento(description) like sem_acento(?) escape '!'
+                    or (? <> '' and regexp_replace(coalesce(description,''),'[^0-9]','','g') like ?))
             order by category,label,id limit ? offset ?
             """, a.id(),a.is("ADMIN"),a.is("JURIDICO"),a.is("FINANCEIRO"),category,category,pattern,pattern,
+            digits.length() >= 5 ? digits : "", "%" + digits + "%",
             PAGE_SIZE + 1, page * PAGE_SIZE);
         return Map.of("items", results.stream().limit(PAGE_SIZE).toList(), "hasNext", results.size() > PAGE_SIZE);
     }

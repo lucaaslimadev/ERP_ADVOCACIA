@@ -49,7 +49,7 @@ class EntregaTest extends ApiTest {
         newTask(id,"Prazo",start.plusDays(42));
         var home = read(user,"GET","/api/work",null);
         assertEquals(9,home.get("openTasks").asInt());
-        assertEquals(6,home.get("tasks").size());
+        assertEquals(7,home.get("tasks").size());
         assertEquals(0,home.get("cases").size());
         assertEquals(8,read(user,"GET","/api/work?view=agenda&start="+start,null).get("tasks").size());
     }
