@@ -640,6 +640,7 @@ const views = {
           + (a.last_login_at ? `<div class="meta">Último acesso ${date(a.last_login_at)}</div>` : ''),
         a.hourly_rate ? currency(a.hourly_rate) : '—',
         `<div class="actions">${button('Valor da hora','team-rate',a.id)}${button(a.enabled ? 'Suspender' : 'Reativar','team-toggle',a.id)}
+          ${['ADMIN','JURIDICO'].includes(a.role) ? button('Transferir carteira','team-handover',a.id) : ''}
           ${a.locked ? button('Desbloquear','team-unlock',a.id) : ''}${a.totp_enabled ? button('Redefinir 2 etapas','team-2fa',a.id) : ''}</div>`
       ]))) + integrationsPanel() + panel('Atividade recente',table(['Data','Responsável','Ação','Registro'],state.work.audit.map(a => [
         date(a.created_at),e(a.actor || 'Portal / integração'),e(a.action),e(a.entity + ' #' + a.entity_id)
@@ -984,8 +985,8 @@ function renderPortal(data) {
 function caseForm(editing) {
   const c = editing ? state.currentCase.case : {};
   const owners = state.work.team.filter(person => person.enabled && ['ADMIN','JURIDICO'].includes(person.role));
-  const assignment = role('ADMIN') ? select('ownerId','Responsável',owners.map(a => [a.id,a.name])) : '';
-  const fields = (editing ? '' : select('clientId','Cliente',clientOptions()) + assignment)
+  const assignment = role('ADMIN') ? select('ownerId','Responsável',owners.map(a => [a.id,a.name]),c.owner_id) : '';
+  const fields = (editing ? assignment : select('clientId','Cliente',clientOptions()) + assignment)
     + input('title','Título do processo',{value:c.title})
     + input('cnj','Número CNJ',{value:c.cnj,optional:true,extra:'placeholder="0000000-00.0000.0.00.0000"'})
     + select('area','Área de atuação',areas,c.area)
@@ -994,6 +995,7 @@ function caseForm(editing) {
   formDialog(editing ? 'Editar processo' : 'Novo processo',fields,async (data, values) => {
     values.shared = data.has('shared');
     if (editing) {
+      if (values.ownerId) values.ownerId = Number(values.ownerId);
       await post('/api/cases/' + c.id,values,'PUT');
       return;
     }
@@ -1613,8 +1615,23 @@ const actions = {
     () => post('/api/team/' + id + '/2fa-reset',{},'PUT'),'Redefinir'),
   'team-toggle': id => {
     const person = state.work.team.find(a => a.id === id);
-    formDialog(person.enabled ? 'Suspender acesso' : 'Reativar acesso',`<p>${e(person.name)}</p>`,
-      () => post('/api/team/' + id + '/enabled',{enabled:!person.enabled},'PUT'));
+    const heirs = state.work.team.filter(a => a.id !== id && a.enabled && ['ADMIN','JURIDICO'].includes(a.role)).map(a => [a.id,a.name]);
+    const legal = ['ADMIN','JURIDICO'].includes(person.role);
+    formDialog(person.enabled ? 'Suspender acesso' : 'Reativar acesso',`<p>${e(person.name)}</p>`
+      + (person.enabled && legal ? `<p class="muted">Se a pessoa for responsável por processos, prazos ou OABs monitoradas,
+        escolha quem assume a carteira. Nada fica sem responsável.</p>` + optionalSelect('transferTo','Transferir carteira para',heirs,'','Não transferir') : ''),
+      (_, values) => post('/api/team/' + id + '/enabled',{enabled:!person.enabled,
+        transferTo:values.transferTo ? Number(values.transferTo) : null},'PUT'), person.enabled ? 'Suspender' : 'Reativar');
+  },
+  'team-handover': id => {
+    const person = state.work.team.find(a => a.id === id);
+    const heirs = state.work.team.filter(a => a.id !== id && a.enabled && ['ADMIN','JURIDICO'].includes(a.role)).map(a => [a.id,a.name]);
+    formDialog('Transferir carteira',`<p>Passa de <strong>${e(person.name)}</strong> para a pessoa escolhida todos os processos,
+      clientes, oportunidades e OABs monitoradas. Prazos e intimações acompanham os processos.</p>` + select('toId','Nova responsável',heirs),
+      async (_, values) => {
+        const r = await post('/api/team/' + id + '/transferencia',{toId:Number(values.toId)});
+        notify(`Transferidos: ${r.cases} processo(s), ${r.clients} cliente(s), ${r.leads} oportunidade(s) e ${r.monitors} OAB(s).`);
+      },'Transferir');
   },
   'lead-new': () => formDialog('Nova oportunidade',input('name','Nome')
     + input('email','E-mail',{type:'email'}) + input('phone','Telefone',{optional:true})

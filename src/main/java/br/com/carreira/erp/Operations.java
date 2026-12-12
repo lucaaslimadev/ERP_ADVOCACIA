@@ -127,6 +127,26 @@ class Operations {
             optional(input.notes(), 6000), input.shared(), choice(input.status(), "Em andamento", "Suspenso", "Encerrado"), id);
         store.audit(a, "Processo atualizado", "Processo", id);
         notices.attachPending(id, number, a);
+        if (input.ownerId() != null && a.is("ADMIN")) changeOwner(a, id, input.ownerId());
+    }
+
+    record Owner(Long ownerId) {}
+
+    /** ADMIN troca o responsável: o novo dono passa a ver o processo, os prazos e as intimações (A-02). */
+    @PutMapping("/cases/{id}/responsavel")
+    @Transactional
+    void transfer(Principal principal, @PathVariable long id, @RequestBody Owner input) {
+        Account a = store.account(principal.getName());
+        a.require("ADMIN");
+        if (input.ownerId() == null) throw bad("Selecione o novo responsável.");
+        changeOwner(a, id, input.ownerId());
+    }
+
+    private void changeOwner(Account a, long caseId, long ownerId) {
+        store.row("select id from accounts where id=? and enabled and role in ('ADMIN','JURIDICO')", ownerId);
+        if (store.write("update cases set owner_id=? where id=? and owner_id<>?", ownerId, caseId, ownerId) == 1) {
+            store.audit(a, "Responsável do processo alterado", "Processo", caseId);
+        }
     }
 
     private String cnj(String value) {

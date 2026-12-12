@@ -388,9 +388,13 @@ class Notices {
         long task = store.insert("insert into tasks(case_id,title,due_on,kind) values(?,?,?,'Tarefa')", caseId,
             limit("Analisar intimação do DJEN · " + where, 180), published);
         store.write("update court_notices set case_id=?, review_task_id=? where id=?", caseId, task, noticeId);
+        // Responsável suspenso: o aviso vai para a administração, para a intimação não ficar sem ninguém (A-02).
         store.rows("""
             select a.email,c.title from cases c join accounts a on a.id=c.owner_id where c.id=? and a.enabled and a.notify_email
-            """, caseId).forEach(owner -> mail.queue((String) owner.get("email"), "Nova intimação no DJEN · " + owner.get("title"),
+            union
+            select a.email,c.title from cases c join accounts o on o.id=c.owner_id, accounts a
+            where c.id=? and not o.enabled and a.role='ADMIN' and a.enabled and a.notify_email
+            """, caseId, caseId).forEach(owner -> mail.queue((String) owner.get("email"), "Nova intimação no DJEN · " + owner.get("title"),
             "Chegou uma intimação no processo " + owner.get("title") + " (" + n.get("cnj") + ").\n\n"
                 + where + "\nDisponibilizada em " + BR.format(available) + " · publicada em " + BR.format(published)
                 + "\nO prazo começa a contar em " + BR.format(starts) + ".\n\n"
