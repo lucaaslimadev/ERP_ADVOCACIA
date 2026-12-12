@@ -56,7 +56,7 @@ const empty = text => `<p class="empty">${e(text)}</p>`;
 const panel = (title, html, action = '') => `<section class="panel"><div class="section-head">
   <h2>${e(title)}</h2>${action}</div>${html}</section>`;
 const table = (columns, rows, message = 'Nenhum registro encontrado.') => rows.length
-  ? `<div class="table-wrap"><table><thead><tr>${columns.map(label => `<th scope="col">${e(label)}</th>`).join('')}</tr></thead>
+  ? `<div class="table-wrap"><table><thead><tr>${columns.map(label => `<th scope="col">${label ? e(label) : '<span class="sr-only">Ações</span>'}</th>`).join('')}</tr></thead>
      <tbody>${rows.map(row => `<tr>${row.map((cell,i) => `<td data-label="${e(columns[i] || '')}">${cell}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
   : empty(message);
 const detail = (main, info) => `<strong>${e(main)}</strong><div class="meta">${e(info)}</div>`;
