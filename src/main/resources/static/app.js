@@ -2,7 +2,7 @@ const app = document.querySelector('#app');
 const dialog = document.querySelector('#dialog');
 const content = document.querySelector('#dialog-body');
 const notice = document.querySelector('#notice');
-const state = {session: {}, view: 'home', work: {}, currentCase: null};
+const state = {session: {}, view: 'home', work: {}, currentCase: null, mine: localStorage.getItem('erp.mine') === '1'};
 const base = new URL('.',import.meta.url).pathname.replace(/\/$/,'');
 const route = path => base + path;
 const portal = location.pathname.startsWith(route('/portal/'));
@@ -430,6 +430,7 @@ function listKey() {
 }
 async function loadWork() {
   const params = new URLSearchParams({view:state.view});
+  if (state.mine) params.set('mine','true');
   const key = listKey();
   if (key) {
     params.set('page',state.listPage || 1);
@@ -593,7 +594,8 @@ async function syncNotices(silent = false) {
       ? `${imported} nova${imported > 1 ? 's' : ''} intimaç${imported > 1 ? 'ões' : 'ão'} no DJEN` + (linked ? `, ${linked} vinculada${linked > 1 ? 's' : ''} a processos.` : '.')
       : errors.length ? 'A busca no DJEN ficou incompleta.' : 'Nenhuma intimação nova no DJEN.';
     if (!dialog.open) await refresh();
-    notify(errors.length ? text + ' ' + errors.join(' ') : text);
+    // Aviso curto; o detalhe de cada OAB fica no quadro "Integrações com problema".
+    notify(errors.length ? `${text} ${errors.length === 1 ? '1 OAB não respondeu' : errors.length + ' OABs não responderam'}; tentaremos de novo.` : text);
   }
 }
 
@@ -637,6 +639,7 @@ function renderWork() {
       <button type="button" class="office-bell" data-action="inbox" title="Notificações">${icon('bell',19)}<span></span></button></div></div></div>
       <div class="content${view !== lastView ? ' view-enter' : ''}">${views[view]()}</div></main>${island(active)}</div>`;
   lastView = view;
+  paintBulk();
   paintBell();
   if (lastSeen===undefined) checkInbox();
   if (location.hash==='#avisos') {
@@ -743,7 +746,7 @@ const hour = t => t.due_time ? String(t.due_time).slice(0,5) : '';
 function taskTable(tasks, inCase = false) {
   // Dentro da ficha do processo a coluna Processo só repetiria o título da página.
   return table(['Compromisso',...(inCase ? [] : ['Processo']),'Data','Situação',''], tasks.map(t => [
-    button(t.title,'task-open',t.id,'table-link') + `<div class="meta">${kindTag(t)}${t.location ? ' ' + e(t.location) : ''}</div>`,
+    (t.completed_at ? '' : pick(t)) + button(t.title,'task-open',t.id,'table-link') + `<div class="meta">${kindTag(t)}${t.location ? ' ' + e(t.location) : ''}</div>`,
     ...(inCase ? [] : [e(t.case_title || state.currentCase?.case.title)]),
     date(t.due_on) + `<div class="meta">${[hour(t), t.completed_at ? '' : relative(t.due_on)].filter(Boolean).join(' · ')}</div>`,
     t.completed_at ? tag('Concluído','good') + (t.completed_by_name ? `<div class="meta">por ${e(t.completed_by_name)}</div>` : '')
@@ -754,6 +757,8 @@ function taskTable(tasks, inCase = false) {
 
 // Compromissos agrupados por dia: vencidos primeiro, depois hoje, amanhã e os próximos.
 const kindTag = t => tag(t.kind, t.kind === 'Prazo' ? 'warn' : t.kind === 'Audiência' ? 'info' : '');
+// Caixa para concluir vários de uma vez (barra de ações aparece ao marcar).
+const pick = t => role('ADMIN','JURIDICO') ? `<label class="pick"><input type="checkbox" class="task-pick" value="${t.id}" aria-label="Selecionar ${e(t.title)}"></label>` : '';
 function dayList(tasks) {
   if (!tasks.length) return empty('Nenhum compromisso em aberto. Prazos lançados pelas intimações aparecem aqui.');
   const groups = [];
@@ -768,7 +773,7 @@ function dayList(tasks) {
     : new Intl.DateTimeFormat('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit',timeZone:'UTC'}).format(new Date(g.key + 'T12:00:00Z'));
   return `<ul class="day-list">${groups.map(g => `<li><div class="day-head ${g.key === 'late' ? 'late' : g.d === 0 ? 'now' : ''}">
       ${e(title(g))}<span class="count">${g.items.length}</span></div>
-    ${g.items.map(t => `<div class="task-row"><span class="task-time ${hour(t) ? '' : 'none'}">${hour(t) || (g.key === 'late' ? date(t.due_on).slice(0,5) : 'dia')}</span>
+    ${g.items.map(t => `<div class="task-row">${pick(t)}<span class="task-time ${hour(t) ? '' : 'none'}">${hour(t) || (g.key === 'late' ? date(t.due_on).slice(0,5) : 'dia')}</span>
       <div class="task-main">${button(t.title,'task-open',t.id,'table-link')}
         <span class="meta">${kindTag(t)}${e(t.case_title || '')}${t.location ? ' · ' + e(t.location) : ''}</span></div>
       ${button('Concluir','complete',t.id)}</div>`).join('')}</li>`).join('')}</ul>`;
@@ -817,7 +822,33 @@ function taskForm(t = {}, caseId = '') {
       const body = {...data, dueTime:data.dueTime || null, caseId:Number(data.caseId || t.case_id)};
       return t.id ? post('/api/tasks/' + t.id,{...body,revision:t.revision},'PUT') : post('/api/tasks',body);
     });
+  dateShortcuts(content.querySelector('[name=dueOn]'));
 }
+
+// Atalhos abaixo do campo de data: hoje, amanhã e prazos em dias úteis pelo calendário forense do servidor (feriados inclusos).
+function dateShortcuts(field) {
+  if (!field) return;
+  const shift = days => { const d = new Date(today() + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + days); return d.toISOString().slice(0,10); };
+  field.closest('label').insertAdjacentHTML('afterend',`<div class="date-chips" role="group" aria-label="Atalhos de data">
+    <button type="button" class="chip-button" data-days="0">Hoje</button><button type="button" class="chip-button" data-days="1">Amanhã</button>
+    <button type="button" class="chip-button" data-business="5">+5 dias úteis</button><button type="button" class="chip-button" data-business="15">+15 dias úteis</button></div>`);
+  field.closest('label').nextElementSibling.addEventListener('click', async event => {
+    const chip = event.target.closest('button');
+    if (!chip) return;
+    if (chip.dataset.days) field.value = shift(Number(chip.dataset.days));
+    else {
+      chip.disabled = true;
+      try { field.value = (await api('/api/prazos/uteis?dias=' + chip.dataset.business)).deadline; }
+      catch (error) { notify(error.message); }
+      finally { chip.disabled = false; }
+    }
+    field.dispatchEvent(new Event('change',{bubbles:true}));
+  });
+}
+
+// Administrador escolhe entre a carteira toda e só os processos em que é responsável ou substituto.
+const mineToggle = () => role('ADMIN') ? `<button type="button" class="secondary small-button mine-toggle" data-action="toggle-mine" aria-pressed="${Boolean(state.mine)}">
+  ${icon('user',16)}${state.mine ? 'Só os meus' : 'Todos os processos'}</button>` : '';
 
 const views = {
   home() {
@@ -833,15 +864,20 @@ const views = {
         + metric('Processos em andamento',state.work.activeCases,'cases')
       : metric('Clientes cadastrados',state.work.clientCount,'clients')}
       ${finance ? metric('Honorários a receber',currency(outstanding),'finance') + metric('Total recebido',currency(received),'finance') : ''}</div>`;
-    const alerts = (state.work.alerts || []).length ? `<div class="panel alert-panel integration-alerts" role="alert"><h2>Integrações com problema</h2>
-        <p class="meta">Enquanto isso, intimações, movimentações ou avisos podem não estar chegando.</p>
-        <ul>${state.work.alerts.map(a => `<li>${e(a)}</li>`).join('')}</ul></div>` : '';
+    const alertCount = (state.work.alerts || []).length;
+    const alerts = alertCount ? `<details class="integration-alerts" role="alert"><summary><span class="dot" aria-hidden="true"></span>
+        <strong>${alertCount === 1 ? '1 integração com problema' : alertCount + ' integrações com problema'}</strong>
+        <span class="meta">Intimações, movimentações ou avisos podem não estar chegando.</span><span class="more">Ver detalhes</span></summary>
+        <ul>${state.work.alerts.map(a => `<li>${e(a)}</li>`).join('')}</ul></details>` : '';
+    const oldLate = Number(state.work.oldOverdueTasks || 0);
+    const olderNote = legal && oldLate ? `<p class="day-more">${count.format(oldLate)} ${oldLate === 1 ? 'compromisso vencido' : 'compromissos vencidos'} há mais de 30 dias não ${oldLate === 1 ? 'aparece' : 'aparecem'} aqui.
+        ${button('Ver e concluir na agenda','agenda-late')}</p>` : '';
     const pendencias = legal ? panel('Intimações do DJEN',`<ul class="side-list">
         <li><span>${pendingNotices ? `<strong>${count.format(pendingNotices)}</strong> aguardando análise` : 'Nenhuma intimação aguardando análise.'}</span>
           ${button(pendingNotices ? 'Analisar' : 'Abrir','nav','notices',pendingNotices ? 'small-button' : 'secondary small-button')}</li>
         <li><span class="meta">O prazo lançado a partir da intimação já entra na agenda, contado em dias úteis.</span></li></ul>`) : '';
     const main = legal
-      ? panel('Próximos compromissos',dayList(pending(tasks)),button('Abrir agenda','nav','agenda'))
+      ? panel('Próximos compromissos',dayList(pending(tasks)) + olderNote,button('Abrir agenda','nav','agenda'))
       : panel('Despesas a pagar',expenseTable(expenses.filter(row => !row.paid_on)),button('Abrir financeiro','nav','finance'));
     // Resumo em uma frase do que pede atenção hoje, em vez de deixar a pessoa somar os números.
     const overdue = Number(state.work.overdueTasks || 0);
@@ -853,7 +889,7 @@ const views = {
       dueToday && plural(dueToday,'para hoje','para hoje'), pendingNotices && plural(pendingNotices,'intimação para analisar','intimações para analisar')].filter(Boolean) : [];
     const summary = longDate[0].toUpperCase() + longDate.slice(1) + ' · ' + (todo.length ? 'Você tem ' + todo.join(', ').replace(/, ([^,]*)$/,' e $1') + '.' : 'Nada pendente para hoje.');
     return titled(greeting,summary,
-        legal ? button('Novo compromisso','task') + button('Novo processo','case-new','','') : button('Nova despesa','expense') + button('Novo contrato','contract','',''))
+        legal ? mineToggle() + button('Novo compromisso','task') + button('Novo processo','case-new','','') : button('Nova despesa','expense') + button('Novo contrato','contract','',''))
       + ledger + alerts
       + (legal ? `<div class="today"><div>${main}</div><div>${pendencias}</div></div>` : main);
   },
@@ -867,7 +903,7 @@ const views = {
   agenda() {
     const calendarMode = state.agendaMode !== 'list';
     return titled('Prazos e agenda','Prazos, audiências e tarefas da equipe.',
-      button(calendarMode ? 'Ver em lista' : 'Ver calendário','agenda-mode') + button('Novo compromisso','task','','')) +
+      mineToggle() + button(calendarMode ? 'Ver em lista' : 'Ver calendário','agenda-mode') + button('Novo compromisso','task','','')) +
       (calendarMode ? calendarView(state.work.tasks) : listTools() + panel('Compromissos',taskTable(state.work.tasks)));
   },
   templates: () => templatesView(),
@@ -1310,17 +1346,19 @@ if (!editorial) {
 }
 
 function renderPortal(data) {
+  state.portalData = data;
   const open = data.invoices.reduce((sum,i) => sum + Number(i.amount) - Number(i.paid),0);
   const paid = data.receipts.reduce((sum,r) => sum + Number(r.amount),0);
   app.innerHTML = `<main class="portal"><header>${logo}<div class="actions">
     ${installed() ? '' : ibutton('install','Instalar no celular','install','gold')}${ibutton('user','Minha conta','account','secondary')}${ibutton('exit','Sair','logout','secondary')}</div></header>
-    <div class="content">${titled('Área do cliente','Olá, ' + state.session.name + '.')}
+    <div class="content">${titled('Área do cliente','Olá, ' + state.session.name.split(' ')[0] + '. Aqui está o que importa hoje.')}
+    ${portalHero(data)}
     <div class="ledger">${metric('Processos compartilhados',data.cases.length)}${metric('Saldo a pagar',currency(open))}
     ${metric('Pagamentos registrados',currency(paid))}</div>
     ${panel('Meus processos',data.cases.length ? data.cases.map(c => {
       const updates = data.updates.filter(u => u.case_id === c.id);
       const docs = data.documents.filter(d => d.case_id === c.id);
-      return `<details class="portal-case"><summary>${e(c.title)} ${tag(c.status,c.status === 'Encerrado' ? 'good' : '')}</summary><div class="details">
+      return `<details class="portal-case" id="caso-${c.id}"><summary>${e(c.title)} ${tag(c.status,c.status === 'Encerrado' ? 'good' : '')}</summary><div class="details">
         <p class="meta">${e(c.cnj ? 'Processo nº ' + c.cnj : c.area)}</p>
         <h3>Andamentos compartilhados</h3>
         ${updates.length ? updates.map(u => `<div><span class="meta">${date(u.created_at)}</span>
@@ -1343,6 +1381,34 @@ function renderPortal(data) {
     ${panel('Histórico de pagamentos',table(['Data','Forma','Valor'],data.receipts.map(r =>
       [date(r.paid_on),e(r.method),currency(r.amount)]),'Nenhum pagamento registrado.'))}
     </div></main>`;
+}
+
+// Topo do portal: próximo pagamento, última novidade e contato, em cartões grandes para o celular.
+function portalHero(data) {
+  const next = data.invoices.find(i => Number(i.amount) > Number(i.paid));
+  const latest = data.updates[0];
+  const latestCase = latest && data.cases.find(c => c.id === latest.case_id);
+  const phone = String(data.office?.[0]?.phone || '').replace(/\D/g,'');
+  const whatsapp = phone.length >= 10 ? 'https://wa.me/' + (phone.startsWith('55') ? phone : '55' + phone) : '';
+  const due = next && (next.due_on < today() ? 'Venceu em ' + date(next.due_on) : 'Vence ' + relative(next.due_on) + ' · ' + date(next.due_on));
+  const pay = next ? `<article class="hero-card ${next.due_on < today() ? 'late' : ''}"><span class="hero-kicker">${icon('money',16)}Próximo pagamento</span>
+      <strong class="hero-value">${currency(Number(next.amount) - Number(next.paid))}</strong><p class="meta">${e(due)} · Parcela ${e(next.installment)}</p>
+      <div class="actions">${next.payment_url ? `<a class="button" href="${e(next.payment_url)}" target="_blank" rel="noopener noreferrer">Pagar agora</a>` : ''}
+      ${next.pix_payload ? `<button type="button" class="secondary" data-action="copy-pix" data-id="${next.id}">Copiar Pix</button>` : ''}
+      ${!next.payment_url && !next.pix_payload ? '<span class="meta">O escritório enviará a forma de pagamento.</span>' : ''}</div></article>`
+    : `<article class="hero-card done"><span class="hero-kicker">${icon('check',16)}Pagamentos</span><strong class="hero-value">Tudo em dia</strong>
+      <p class="meta">Nenhuma parcela em aberto.</p></article>`;
+  const news = latest ? `<article class="hero-card"><span class="hero-kicker">${icon('folder',16)}Última novidade · ${relative(latest.created_at) || date(latest.created_at)}</span>
+      <strong class="hero-title">${e(latestCase?.title || 'Seu processo')}</strong><p class="hero-text">${e(String(latest.description).slice(0,180))}${String(latest.description).length > 180 ? '…' : ''}</p>
+      <div class="actions"><button type="button" class="secondary" data-action="portal-case" data-id="${latest.case_id}">Ver processo</button></div></article>`
+    : `<article class="hero-card"><span class="hero-kicker">${icon('folder',16)}Seu processo</span><strong class="hero-title">Sem novidades ainda</strong>
+      <p class="hero-text">Quando o escritório registrar um andamento, ele aparece aqui.</p></article>`;
+  const talk = `<article class="hero-card"><span class="hero-kicker">${icon('message',16)}Falar com o escritório</span>
+      <strong class="hero-title">Dúvidas sobre o processo?</strong><p class="hero-text">Responderemos pelo portal${whatsapp ? ' ou pelo WhatsApp' : ''}.</p>
+      <div class="actions">${whatsapp ? `<a class="button" href="${whatsapp}" target="_blank" rel="noopener noreferrer">WhatsApp</a>` : ''}
+      <button type="button" class="${whatsapp ? 'secondary' : ''}" data-action="portal-request">Enviar mensagem</button></div>
+      ${pushSupported() ? `<button type="button" class="link-button" data-action="portal-push">Receber avisos neste celular</button>` : ''}</article>`;
+  return `<section class="portal-hero" aria-label="Resumo">${pay}${news}${talk}</section>`;
 }
 
 function caseForm(editing) {
@@ -2044,16 +2110,46 @@ const actions = {
     state.agendaMonth = target.toISOString().slice(0,7);
     await refresh();
   },
-  complete: id => {
+  // Um toque conclui; o aviso traz "Desfazer" por alguns segundos (sem janela de confirmação).
+  complete: async id => {
+    if (dialog.open) dialog.close();
     const t = [...state.work.tasks, ...(state.currentCase?.tasks || [])].find(item => item.id === id);
-    const when = t ? date(t.due_on) + (hour(t) ? ' às ' + hour(t) : '') : '';
-    formDialog('Concluir compromisso', `<p>Confirma a conclusão de <strong>${e(t?.title || 'este compromisso')}</strong>
-      ${when ? `(${e(t.kind)} de ${when})` : ''}? Ele sai da agenda pendente, do resumo diário e dos lembretes.</p>`,
-      async () => {
-        await post('/api/tasks/' + id + '/complete?revision=' + t.revision,{},'PUT');
-        state.undoTask={id,revision:t.revision+1};
-        notify('Compromisso concluído.', {name:'reopen', id, label:'Desfazer'});
-      }, 'Concluir');
+    await post('/api/tasks/' + id + '/complete?revision=' + t.revision,{},'PUT');
+    state.undoTask={id,revision:t.revision+1};
+    await refresh();
+    notify(`Concluído: ${t.title}.`, {name:'reopen', id, label:'Desfazer'});
+  },
+  'bulk-complete': async () => {
+    const ids = [...document.querySelectorAll('.task-pick:checked')].map(box => Number(box.value));
+    const known = [...state.work.tasks, ...(state.currentCase?.tasks || [])];
+    const done = [];
+    for (const id of ids) {
+      const t = known.find(item => item.id === id);
+      if (!t) continue;
+      try { await post('/api/tasks/' + id + '/complete?revision=' + t.revision,{},'PUT'); done.push({id,revision:t.revision+1}); }
+      catch (error) { notify(error.message); }
+    }
+    state.undoBulk = done;
+    await refresh();
+    notify(`${done.length} ${done.length === 1 ? 'compromisso concluído' : 'compromissos concluídos'}.`, {name:'bulk-reopen', id:'', label:'Desfazer'});
+  },
+  'bulk-reopen': async () => {
+    for (const t of state.undoBulk || []) await post('/api/tasks/' + t.id + '/reopen?revision=' + t.revision,{},'PUT').catch(() => {});
+    state.undoBulk = null;
+    await refresh();
+    notify('Conclusões desfeitas.');
+  },
+  'bulk-clear': () => { document.querySelectorAll('.task-pick:checked').forEach(box => box.checked = false); paintBulk(); },
+  'toggle-mine': async () => {
+    state.mine = !state.mine;
+    localStorage.setItem('erp.mine', state.mine ? '1' : '');
+    await refresh();
+  },
+  'agenda-late': async () => {
+    state.view = 'agenda'; state.agendaMode = 'list'; state.listPage = 1;
+    state.filters = {pending:true};
+    window.scrollTo(0,0);
+    await refresh();
   },
   reopen: async id => {
     if (dialog.open) dialog.close();
@@ -2388,6 +2484,29 @@ const actions = {
       ${role('ADMIN','FINANCEIRO') ? panel('Honorários',table(['Parcela','Vencimento','Valor','Situação'],data.invoices.map(i => [
         detail(i.description,i.installment),date(i.due_on),currency(i.amount),dueStatus(i)]))) : ''}`);
   },
+  'copy-pix': async id => {
+    const invoice = state.portalData?.invoices.find(i => i.id === id);
+    await navigator.clipboard.writeText(invoice.pix_payload);
+    notify('Código Pix copiado. Cole no app do seu banco, em "Pix copia e cola".');
+  },
+  'portal-case': id => {
+    const box = document.getElementById('caso-' + id);
+    if (!box) return;
+    box.open = true;
+    box.scrollIntoView({behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'start'});
+  },
+  // Avisos no celular do cliente: sem conteúdo na tela bloqueada; o detalhe só aparece no portal.
+  'portal-push': async () => {
+    const registration = await navigator.serviceWorker.getRegistration(route('/portal/'));
+    if (!registration) throw new Error('Abra o portal pelo app instalado ou atualize a página e tente de novo.');
+    if (await Notification.requestPermission() !== 'granted') throw new Error('Permissão de notificação não concedida.');
+    const {key} = await api(inboxPath + '/push');
+    const bytes = Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0));
+    const sub = await registration.pushManager.getSubscription()
+      || await registration.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:bytes});
+    await post(inboxPath + '/push',{endpoint:sub.endpoint,enabled:true},'PUT');
+    notify('Pronto: você será avisado de novidades e de parcelas perto do vencimento.');
+  },
   'portal-request': () => formDialog('Solicitar atendimento',input('subject','Assunto') + textarea('message','Mensagem','',true),
     (_, values) => post('/api/portal/requests',values),'Enviar solicitação'),
   support: id => {
@@ -2487,6 +2606,38 @@ document.addEventListener('click', async event => {
   } finally {
     target.disabled = false;
   }
+});
+
+// Barra de ações em lote: aparece quando há compromissos marcados.
+const bulkBar = document.createElement('div');
+bulkBar.className = 'bulk-bar';
+bulkBar.setAttribute('role','region');
+bulkBar.setAttribute('aria-label','Ações para os compromissos selecionados');
+document.body.append(bulkBar);
+function paintBulk() {
+  const n = document.querySelectorAll('.task-pick:checked').length;
+  bulkBar.classList.toggle('show', n > 0);
+  bulkBar.innerHTML = n ? `<span><strong>${n}</strong> ${n === 1 ? 'selecionado' : 'selecionados'}</span>
+    ${button('Limpar','bulk-clear','','secondary small-button')}${button(n === 1 ? 'Concluir' : 'Concluir ' + n,'bulk-complete','','small-button')}` : '';
+}
+document.addEventListener('change', event => { if (event.target.matches('.task-pick')) paintBulk(); });
+
+// Máscaras enquanto digita: CPF/CNPJ, telefone e CEP (só reformatam números; texto livre fica como está).
+const masks = {
+  document: d => d.length <= 11
+    ? d.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2')
+    : d.slice(0,14).replace(/(\d{2})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1/$2').replace(/(\d{4})(\d{1,2})$/,'$1-$2'),
+  phone: d => (d = d.slice(0,11)).length > 10 ? d.replace(/(\d{2})(\d{5})(\d{0,4})/,'($1) $2-$3')
+    : d.replace(/(\d{2})(\d{0,4})(\d{0,4})/,(_, a, b, c) => `(${a}) ${b}${c ? '-' + c : ''}`),
+  addressZip: d => d.slice(0,8).replace(/(\d{5})(\d)/,'$1-$2')
+};
+document.addEventListener('input', event => {
+  const field = event.target;
+  const mask = field.matches?.('input') && masks[field.name];
+  if (!mask || event.inputType?.startsWith('delete')) return;
+  if (!/^[\d\s().\/-]*$/.test(field.value)) return;
+  const digits = field.value.replace(/\D/g,'');
+  if (digits) field.value = mask(digits);
 });
 
 init();

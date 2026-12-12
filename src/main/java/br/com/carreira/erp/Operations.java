@@ -33,7 +33,8 @@ class Operations {
             @RequestParam(required=false) LocalDate start,
             @RequestParam(required=false) Long invoiceId,
             @RequestParam(required=false) Long contractId,
-            @RequestParam(required=false) LocalDate due) {
+            @RequestParam(required=false) LocalDate due,
+            @RequestParam(defaultValue="false") boolean mine) {
         if (page < 1 || page > 1000000 || q.length() > 150) throw bad("Filtro inválido.");
         int offset = (page - 1) * 50;
         String term = q.strip();
@@ -45,6 +46,9 @@ class Operations {
         boolean legal = a.is("ADMIN", "JURIDICO");
         boolean finance = a.is("ADMIN", "FINANCEIRO");
         boolean admin = a.is("ADMIN");
+        // "Só os meus": o administrador também pode ver apenas os processos em que é responsável ou substituto.
+        boolean everyone = admin && !mine;
+        LocalDate todayBr = LocalDate.now(java.time.ZoneId.of("America/Sao_Paulo"));
         List<Map<String, Object>> cases = legal && view.equals("cases") ? store.rows("""
             select c.id,c.title,c.cnj,c.area,c.status,c.shared,p.name as client,a.name as owner from cases c
             join clients p on p.id=c.client_id join accounts a on a.id=c.owner_id
@@ -58,11 +62,12 @@ class Operations {
             left join accounts u on u.id=t.completed_by
             where (? or ?=any(array[c.owner_id,c.backup_id]))
               and (not ? or t.completed_at is null)
+              and (not ? or t.due_on >= ?)
               and (not ? or (t.due_on >= ? and t.due_on < ?))
               and strpos(lower(concat_ws(' ',t.title,c.title,c.cnj)),lower(?))>0
             order by t.completed_at nulls first, t.due_on, t.due_time nulls last, t.id
             limit ? offset ?
-            """,admin,a.id(),home || pending,calendar,first,first.plusDays(42),term,
+            """,everyone,a.id(),home || pending,home,todayBr.minusDays(30),calendar,first,first.plusDays(42),term,
             calendar ? null : Integer.valueOf(home ? 6 : 51),home || calendar ? 0 : offset) : List.of();
         Map<String, Object> work = new java.util.LinkedHashMap<>(Map.of(
             "clients", view.equals("clients") ? store.rows("""
@@ -124,16 +129,18 @@ class Operations {
             """,contractId,contractId,term,offset) : List.of());
         if (home && legal) {
             work.put("activeCases",store.sql("select count(*) from cases where status='Em andamento' and (? or ?=any(array[owner_id,backup_id]))",
-                admin,a.id()).query(Long.class).single());
+                everyone,a.id()).query(Long.class).single());
             // Contagens do resumo da Visão geral ("você tem N vencidos e N para hoje").
             var dueCounts = store.row("""
-                select count(*) as open, count(*) filter (where t.due_on < ?) as overdue, count(*) filter (where t.due_on = ?) as today
+                select count(*) as open, count(*) filter (where t.due_on < ?) as overdue, count(*) filter (where t.due_on = ?) as today,
+                       count(*) filter (where t.due_on < ?) as old_overdue
                 from tasks t join cases c on c.id=t.case_id
                 where t.completed_at is null and (? or ?=any(array[c.owner_id,c.backup_id]))
-                """,LocalDate.now(java.time.ZoneId.of("America/Sao_Paulo")),LocalDate.now(java.time.ZoneId.of("America/Sao_Paulo")),admin,a.id());
+                """,todayBr,todayBr,todayBr.minusDays(30),everyone,a.id());
             work.put("openTasks",dueCounts.get("open"));
             work.put("overdueTasks",dueCounts.get("overdue"));
             work.put("todayTasks",dueCounts.get("today"));
+            work.put("oldOverdueTasks",dueCounts.get("old_overdue"));
         }
         if (home && !legal) work.put("clientCount",store.sql("select count(*) from clients").query(Long.class).single());
         if (finance && (home || view.equals("finance"))) work.put("totals",store.row("""

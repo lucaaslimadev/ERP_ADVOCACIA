@@ -516,6 +516,16 @@ class Notices {
         return Map.of("deadline", deadline(notice(a, id, false), dias, contagem));
     }
 
+    /** Atalho do formulário de prazo: "+N dias úteis" a partir de hoje, pelo mesmo calendário forense das intimações. */
+    @GetMapping("/prazos/uteis")
+    Map<String, Object> businessDays(Principal principal, @RequestParam int dias) {
+        legal(principal);
+        if (dias < 1 || dias > 365) throw bad("Informe o prazo em dias (1 a 365).");
+        var calendar = deadlines.calendar();
+        LocalDate start = calendar.nextBusinessDay(LocalDate.now(java.time.ZoneId.of("America/Sao_Paulo")));
+        return Map.of("deadline", calendar.deadline(start, dias, true));
+    }
+
     private LocalDate deadline(Map<String, Object> n, Integer days, String counting) {
         if (days == null || days < 1 || days > 365) throw bad("Informe o prazo em dias (1 a 365).");
         boolean business = "uteis".equals(choice(counting, "uteis", "corridos"));

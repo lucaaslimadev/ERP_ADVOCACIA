@@ -9,3 +9,20 @@ self.addEventListener('fetch', event => {
     {headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}}
   )));
 });
+
+// Aviso sem conteúdo: o detalhe só aparece no portal, depois do login.
+self.addEventListener('push', event => {
+  event.waitUntil(self.registration.showNotification('Danilo Carreira Advogados', {
+    body: 'Há novidades no seu processo ou nos seus pagamentos. Toque para ver.',
+    icon: new URL('icon-192.png', self.registration.scope).href,
+    badge: new URL('icon-192.png', self.registration.scope).href,
+    tag: 'portal-updates'
+  }));
+});
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  event.waitUntil(self.clients.matchAll({type: 'window', includeUncontrolled: true}).then(list => {
+    const open = list.find(client => client.url.startsWith(self.registration.scope));
+    return open ? open.focus() : self.clients.openWindow(self.registration.scope);
+  }));
+});

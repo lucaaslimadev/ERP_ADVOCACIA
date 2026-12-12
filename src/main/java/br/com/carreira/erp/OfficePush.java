@@ -44,8 +44,11 @@ class OfficePush {
 
     private long account(Principal principal) {
         Account a=store.account(principal.getName());
-        a.require("ADMIN","FINANCEIRO","JURIDICO");
+        a.require("ADMIN","FINANCEIRO","JURIDICO","CLIENTE");
         return a.id();
+    }
+    private boolean client(Principal principal) {
+        return store.account(principal.getName()).is("CLIENTE");
     }
 
     @GetMapping
@@ -80,12 +83,11 @@ class OfficePush {
             store.write("delete from office_devices where endpoint=? and account_id=?",endpoint,id);
             return;
         }
-        store.write("""
-            insert into office_devices(endpoint,account_id,last_event)
-            values (?,?,(select coalesce(max(id),0) from office_events))
-            on conflict(endpoint) do update set account_id=excluded.account_id,last_event=excluded.last_event,
-                next_attempt=now(), expires_at=excluded.expires_at
-            """,endpoint,id);
+        // Equipe acompanha a central de avisos; cliente acompanha os eventos do portal (andamentos, documentos, respostas, parcelas).
+        String latest=client(principal) ? "(select coalesce(max(id),0) from client_events)" : "(select coalesce(max(id),0) from office_events)";
+        store.write("insert into office_devices(endpoint,account_id,last_event) values (?,?," + latest + ")"
+            + " on conflict(endpoint) do update set account_id=excluded.account_id,last_event=excluded.last_event,"
+            + " next_attempt=now(), expires_at=excluded.expires_at", endpoint, id);
     }
 
     @PostMapping("/status")
@@ -121,9 +123,12 @@ class OfficePush {
     private void sendPending() {
         store.write("delete from office_devices where expires_at<=now()");
         var devices=store.rows("""
-            select d.endpoint,d.account_id,x.latest from office_devices d
-            cross join lateral (select max(id) as latest from office_visible v where v.account_id=d.account_id
-              and v.read_at is null and v.id>d.last_event and v.created_at>now()-interval '24 hours') x
+            select d.endpoint,d.account_id,x.latest from office_devices d join accounts ac on ac.id=d.account_id and ac.enabled
+            cross join lateral (select case when ac.role='CLIENTE' then
+                (select max(e.id) from client_events e left join cases c on c.id=e.case_id where e.client_id=ac.client_id
+                  and e.id>d.last_event and e.created_at>now()-interval '24 hours' and (e.case_id is null or c.shared))
+              else (select max(id) from office_visible v where v.account_id=d.account_id
+                and v.read_at is null and v.id>d.last_event and v.created_at>now()-interval '24 hours') end as latest) x
             where d.next_attempt<=now() and x.latest is not null order by d.next_attempt limit 25
             """);
         if (devices.isEmpty()) return;
@@ -146,6 +151,18 @@ class OfficePush {
                 return;
             } catch (Exception ex) { warn(); }
         }
+    }
+
+    /** Uma vez por parcela: aviso ao cliente quando faltam até 3 dias para o vencimento (só contratos ativos e liberados no portal). */
+    @Scheduled(cron="0 0 9 * * *", zone="America/Sao_Paulo")
+    void dueReminders() {
+        store.write("""
+            insert into client_events(client_id,kind,ref_id)
+            select b.client_id,'parcela',b.id from invoice_balances b join contracts c on c.id=b.contract_id
+            where c.portal_visible and c.status='Ativo' and b.amount>b.paid
+              and b.due_on between current_date and current_date+3
+            on conflict (kind,ref_id) do nothing
+            """);
     }
 
     private void warn() {
