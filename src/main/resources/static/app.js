@@ -501,7 +501,7 @@ function calendarView(tasks) {
   return `<section class="panel calendar"><div class="section-head"><h2>${e(label[0].toUpperCase() + label.slice(1))}</h2>
     <div class="actions">${button('‹ Anterior','agenda-month',-1)}${button('Hoje','agenda-month',0)}${button('Próximo ›','agenda-month',1)}</div></div>
     <div class="legend"><span class="chip deadline">Prazo</span><span class="chip hearing">Audiência</span><span class="chip">Tarefa</span>
-      <span class="chip late">Atrasado</span><span class="chip done">Concluído</span></div>
+      <span class="chip late">Vencido</span><span class="chip done">Concluído</span></div>
     <div class="month">${['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'].map(d => `<div class="weekday">${d}</div>`).join('')}${cells}</div></section>`;
 }
 
@@ -1371,7 +1371,7 @@ const actions = {
   'task-open': id => {
     const t = [...state.work.tasks, ...(state.currentCase?.tasks || [])].find(item => item.id === id);
     modal(t.title,`<div class="details"><div class="actions">${tag(t.kind,t.kind === 'Prazo' ? 'warn' : '')}
-      ${t.completed_at ? tag('Concluído','good') : t.due_on < today() ? tag('Atrasado','bad') : tag('Pendente')}</div>
+      ${t.completed_at ? tag('Concluído','good') : t.due_on < today() ? tag('Vencido','bad') : tag('Pendente')}</div>
       <p><strong>${date(t.due_on)}${hour(t) ? ' às ' + hour(t) : ''}</strong>${t.location ? ' · ' + e(t.location) : ''}</p>
       <p class="meta">${e(t.case_title || '')}</p>
       ${t.completed_at ? `<p class="meta">Concluído em ${date(t.completed_at)}${t.completed_by_name ? ' por ' + e(t.completed_by_name) : ''}.</p>` : ''}
