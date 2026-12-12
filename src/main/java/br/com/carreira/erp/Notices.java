@@ -317,7 +317,7 @@ class Notices {
                     store.audit(actor, "Intimação com versões divergentes", "Intimação", id);
                 } else if (cancelled && !Boolean.TRUE.equals(old.get("cancelled")) && (!browser || sameMonitor)) {
                     store.write("update court_notices set cancelled=true where id=?", id);
-                    cancelReview(id, actor);
+                    cancelReview(id, actor, text(item, "motivo_cancelamento", 300));
                 }
                 continue;
             }
@@ -338,6 +338,7 @@ class Notices {
                 // o ADMIN ou o responsável conferirem (evita andamento e tarefa forjados em processo alheio).
                 if (trusted) {
                     attach(id, ((Number) match.getFirst().get("id")).longValue(), actor);
+                    if (cancelled) cancelReview(id, actor, text(item, "motivo_cancelamento", 300));
                     linked++;
                 }
             }
@@ -355,8 +356,21 @@ class Notices {
         return false;
     }
 
-    /** Intimação cancelada no DJEN depois de gravada. */
-    private void cancelReview(long noticeId, Account actor) {
+    /**
+     * Intimação cancelada no DJEN: a tarefa "Analisar intimação" é concluída com o motivo no andamento do processo,
+     * para não ficar um prazo fantasma na agenda (auditoria A-08). A intimação continua visível como cancelada.
+     */
+    private void cancelReview(long noticeId, Account actor, String reason) {
+        Map<String, Object> n = store.row("select case_id, review_task_id, made_available_on, court from court_notices where id=?", noticeId);
+        if (n.get("review_task_id") != null) {
+            store.write("update tasks set completed_at=now(), title=left('[Cancelada no DJEN] ' || title, 180) where id=? and completed_at is null",
+                n.get("review_task_id"));
+        }
+        if (n.get("case_id") != null) {
+            store.insert("insert into updates(case_id,description,shared) values(?,?,false)", n.get("case_id"),
+                "Intimação no DJEN (" + n.get("court") + ", disponibilizada em " + BR.format(((java.sql.Date) n.get("made_available_on")).toLocalDate())
+                    + ") foi cancelada pelo tribunal" + (reason.isBlank() ? "." : ". Motivo: " + reason + "."));
+        }
         store.audit(actor, "Intimação cancelada no DJEN", "Intimação", noticeId);
     }
 

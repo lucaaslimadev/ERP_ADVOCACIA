@@ -180,4 +180,24 @@ class IntimacoesTest extends ApiTest {
         assertEquals("Pendente", db.sql("select status from court_notices where id=?").param(notice).query(String.class).single());
         assertEquals(200, status(caseOwner, "PUT", "/api/intimacoes/" + notice + "/tratamento", Map.of("action", "ciente")));
     }
+
+    @Test
+    void cancelamentoConcluiATarefaDeAnaliseComOMotivo() throws Exception {  // A-08
+        User lawyer = newUser("JURIDICO");
+        Oab m = oab(lawyer);
+        String number = cnj();
+        long caseId = newCase(newClient(lawyer.id()), lawyer.id(), number);
+        long id = DJEN.incrementAndGet();
+        LocalDate day = Notices.today().minusDays(1);
+        send(lawyer, m, item(id, number, day, m.number(), true, "Intimação"));
+        long task = db.sql("select review_task_id from court_notices where djen_id=?").param(id).query(Long.class).single();
+        var cancelled = new java.util.HashMap<String, Object>(item(id, number, day, m.number(), false, "Intimação"));
+        cancelled.put("motivo_cancelamento", "Publicada por engano");
+        send(lawyer, m, cancelled);
+        var t = db.sql("select completed_at is not null as done, title from tasks where id=?").param(task).query().singleRow();
+        assertEquals(true, t.get("done"));
+        assertTrue(((String) t.get("title")).startsWith("[Cancelada no DJEN]"));
+        assertEquals(1, db.sql("select count(*) from updates where case_id=? and description like '%Motivo: Publicada por engano%'")
+            .param(caseId).query(Long.class).single());
+    }
 }
