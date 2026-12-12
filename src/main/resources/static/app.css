@@ -29,6 +29,8 @@ button, .button { display: inline-flex; align-items: center; justify-content: ce
 button:hover,.button:hover { filter: brightness(1.14); }
 button:disabled { cursor: wait; opacity: .6; }
 :focus-visible { outline: 3px solid #ad7938; outline-offset: 3px; }
+/* O título recebe foco ao trocar de tela (para leitor de tela), mas sem a moldura dourada permanente. */
+h1[tabindex="-1"]:focus, h1[tabindex="-1"]:focus-visible { outline: none; }
 .secondary { color: var(--ink); background: white; border-color: var(--line); }
 .gold { background: var(--gold); color: var(--navy-dark); }
 .icon-button { min-width: 2.75rem; background: transparent; color: var(--ink); font-size: 1.25rem; }
