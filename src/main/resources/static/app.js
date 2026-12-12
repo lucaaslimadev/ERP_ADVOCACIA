@@ -838,6 +838,7 @@ function movementsPanel(c, movements) {
 const dateTime = value => new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'})
   .format(new Date(value));
 function noticeStatus(n) {
+  if (n.disputed_at && n.status === 'Pendente') return tag('Conferir no DJEN','bad');
   if (n.cancelled) return tag('Cancelada no DJEN','warn');
   if (n.status === 'Descartada') return tag('Descartada');
   if (n.status === 'Tratada') return n.deadline_on ? tag('Prazo ' + date(n.deadline_on),'good') : tag('Ciente','good');
@@ -855,6 +856,9 @@ function noticeDialog(id) {
       <strong>Prazo começa em ${date(n.term_starts_on)}</strong></p>
     ${n.parties ? `<p class="meta">Partes: ${e(n.parties)}</p>` : ''}
     ${n.lawyers ? `<p class="meta">Advogados intimados: ${e(n.lawyers)}</p>` : ''}
+    ${n.disputed_at ? `<div class="panel alert-panel"><p><strong>Atenção:</strong> esta intimação chegou com versões diferentes.
+      ${e(n.dispute_note)} Abra o diário e confira antes de lançar o prazo.</p></div>` : ''}
+    <p class="meta">Importada ${n.source === 'Servidor' ? 'pelo servidor' : 'pelo navegador' + (n.imported_by_name ? ' de ' + e(n.imported_by_name) : '')}.</p>
     <div class="notice-body preline">${e(n.body || 'Sem texto disponível no DJEN.')}</div></div>`;
   if (n.status !== 'Pendente') {
     modal(n.cnj, info + `<div class="details"><p>${e(n.status)} em ${dateTime(n.handled_at)}.
@@ -865,7 +869,7 @@ function noticeDialog(id) {
   if (!n.case_id) {
     const options = state.work.cases.map(c => [c.id, c.title + (c.cnj ? ' · ' + c.cnj : '')]);
     modal(n.cnj, info + `<form class="form-grid"><h3>Vincular a um processo do ERP</h3>
-      <p class="muted">Se o processo ainda não está cadastrado, cadastre-o com este número CNJ e volte aqui.</p>
+      <p class="muted">Se o processo ainda não está cadastrado, cadastre-o com este número CNJ: a intimação é vinculada automaticamente.</p>
       ${select('caseId','Processo',options)}<p class="form-error" role="alert"></p>
       <div class="actions"><button type="submit">Vincular ao processo</button>${button('Descartar intimação','notice-discard',id)}</div></form>`);
     bindForm(content.querySelector('form'), async data => {

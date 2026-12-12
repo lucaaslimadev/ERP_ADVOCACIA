@@ -44,7 +44,7 @@ import org.springframework.web.util.HtmlUtils;
 class Notices {
     private static final Logger LOG = Logger.getLogger(Notices.class.getName());
     static final ZoneId ZONE = ZoneId.of("America/Sao_Paulo");
-    private static final DateTimeFormatter BR = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    static final DateTimeFormatter BR = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     /** Primeira busca de uma OAB nova: o mesmo limite das buscas seguintes (30 dias), para não perder prazos em curso. */
     static final int FIRST_WINDOW_DAYS = 30;
     private static final int MAX_WINDOW_DAYS = 30;
@@ -99,11 +99,12 @@ class Notices {
         int pages = (int) Math.max(1, (pendingTotal + NOTICE_PAGE - 1) / NOTICE_PAGE);
         int current = Math.min(Math.max(page, 1), pages);
         String columns = """
-            select n.*, c.title as case_title, m.oab_number, m.oab_uf, d.due_on as deadline_on
+            select n.*, c.title as case_title, m.oab_number, m.oab_uf, d.due_on as deadline_on, i.name as imported_by_name
             from court_notices n
             left join oab_monitors m on m.id=n.monitor_id
             left join cases c on c.id=n.case_id
             left join tasks d on d.id=n.deadline_task_id
+            left join accounts i on i.id=n.imported_by
             where """ + visible;
         List<Map<String, Object>> notices = new java.util.ArrayList<>(store.rows(columns + """
              and n.status='Pendente' order by n.term_starts_on, n.made_available_on, n.id limit ? offset ?
@@ -260,14 +261,26 @@ class Notices {
         }
     }
 
-    /** Grava as comunicações sem duplicar. Retorna {novas, vinculadas a processo}. */
+    /**
+     * Grava as comunicações sem duplicar. Retorna {novas, vinculadas a processo}.
+     *
+     * <p>O lote do navegador vem do computador de quem usa o ERP e não é confiável (auditoria B1). Por isso, nele:
+     * só entram itens que citam a OAB do monitor; um envio nunca altera intimação gravada por outro monitor (nem
+     * a cancela); o vínculo automático só acontece com processo de quem importa (ou do dono do monitor, ou pelo
+     * ADMIN); e um id do DJEN que chega com conteúdo diferente do já gravado fica marcado para conferência.
+     * A conferência definitiva contra o DJEN depende da busca pelo servidor (plano 4.6).
+     */
     int[] importItems(long monitorId, List<JsonNode> items, String source, Account actor) {
         Deadlines.Calendar calendar = deadlines.calendar();
+        boolean browser = "Navegador".equals(source);
+        Map<String, Object> monitor = store.row("select account_id,oab_number,oab_uf from oab_monitors where id=?", monitorId);
+        long monitorOwner = ((Number) monitor.get("account_id")).longValue();
         int imported = 0, linked = 0;
         for (JsonNode item : items) {
             long djenId = item.path("id").asLong(0);
             String digits = item.path("numero_processo").asText("").replaceAll("\\D", "");
             if (djenId <= 0 || digits.length() != 20) continue;
+            if (browser && !citesOab(item, (String) monitor.get("oab_number"), (String) monitor.get("oab_uf"))) continue;
             LocalDate available;
             try {
                 available = LocalDate.parse(item.path("data_disponibilizacao").asText(""));
@@ -284,26 +297,65 @@ class Notices {
                 JsonNode adv = p.path("advogado");
                 return text(adv, "nome", 120) + " · OAB " + text(adv, "numero_oab", 12) + "/" + text(adv, "uf_oab", 2);
             });
-            var row = store.sql("""
+            String type = text(item, "tipoComunicacao", 80);
+            var existing = store.rows("select id,monitor_id,cnj,made_available_on,notice_type,cancelled from court_notices where djen_id=? for update", djenId);
+            if (!existing.isEmpty()) {
+                Map<String, Object> old = existing.getFirst();
+                long id = ((Number) old.get("id")).longValue();
+                boolean sameMonitor = old.get("monitor_id") != null && ((Number) old.get("monitor_id")).longValue() == monitorId;
+                boolean differs = !cnj.equals(old.get("cnj")) || !available.equals(((java.sql.Date) old.get("made_available_on")).toLocalDate())
+                    || !type.equals(old.get("notice_type"));
+                if (differs) {
+                    // Duas versões do mesmo id: não sobrescreve nenhuma, marca para a equipe conferir no DJEN.
+                    store.write("""
+                        update court_notices set disputed_at=coalesce(disputed_at,now()), dispute_note=? where id=?
+                        """, limit("Outro envio (" + source.toLowerCase(java.util.Locale.ROOT) + ") trouxe processo " + cnj
+                            + ", disponibilizada em " + BR.format(available) + (type.isBlank() ? "" : ", " + type)
+                            + ". Confira no DJEN qual é a versão correta.", 500), id);
+                    store.audit(actor, "Intimação com versões divergentes", "Intimação", id);
+                } else if (cancelled && !Boolean.TRUE.equals(old.get("cancelled")) && (!browser || sameMonitor)) {
+                    store.write("update court_notices set cancelled=true where id=?", id);
+                    cancelReview(id, actor);
+                }
+                continue;
+            }
+            long id = store.insert("""
                 insert into court_notices(djen_id,monitor_id,cnj,court,organ,notice_type,class_name,body,link,parties,lawyers,
-                    made_available_on,published_on,term_starts_on,cancelled,source)
-                values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-                on conflict (djen_id) do update set cancelled = court_notices.cancelled or excluded.cancelled
-                returning id, (xmax = 0) as inserted
+                    made_available_on,published_on,term_starts_on,cancelled,source,imported_by)
+                values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
                 """, djenId, monitorId, cnj, text(item, "siglaTribunal", 20), text(item, "nomeOrgao", 300),
-                    text(item, "tipoComunicacao", 80), text(item, "nomeClasse", 200), plain(item.path("texto").asText("")),
+                    type, text(item, "nomeClasse", 200), plain(item.path("texto").asText("")),
                     link(item.path("link").asText("")), parties, lawyers, available, term.publishedOn(), term.startsOn(),
-                    cancelled, source)
-                .query((rs, i) -> new long[]{rs.getLong("id"), rs.getBoolean("inserted") ? 1 : 0}).single();
-            if (row[1] == 0) continue;
+                    cancelled, source, actor == null ? null : actor.id());
             imported++;
-            var match = store.rows("select id from cases where cnj=?", cnj);
+            var match = store.rows("select id,owner_id from cases where cnj=?", cnj);
             if (!match.isEmpty()) {
-                attach(row[0], ((Number) match.getFirst().get("id")).longValue(), actor);
-                linked++;
+                long owner = ((Number) match.getFirst().get("owner_id")).longValue();
+                boolean trusted = !browser || actor.is("ADMIN") || owner == actor.id() || owner == monitorOwner;
+                // Vinda do navegador para processo de outro advogado: fica pendente "sem processo" até o servidor,
+                // o ADMIN ou o responsável conferirem (evita andamento e tarefa forjados em processo alheio).
+                if (trusted) {
+                    attach(id, ((Number) match.getFirst().get("id")).longValue(), actor);
+                    linked++;
+                }
             }
         }
         return new int[]{imported, linked};
+    }
+
+    /** O item cita a OAB do monitor entre os advogados destinatários? */
+    static boolean citesOab(JsonNode item, String number, String uf) {
+        for (JsonNode p : item.path("destinatarioadvogados")) {
+            JsonNode adv = p.path("advogado");
+            String n = adv.path("numero_oab").asText("").replaceAll("\\D", "").replaceFirst("^0+", "");
+            if (n.equals(number) && adv.path("uf_oab").asText("").equalsIgnoreCase(uf)) return true;
+        }
+        return false;
+    }
+
+    /** Intimação cancelada no DJEN depois de gravada. */
+    private void cancelReview(long noticeId, Account actor) {
+        store.audit(actor, "Intimação cancelada no DJEN", "Intimação", noticeId);
     }
 
     /**

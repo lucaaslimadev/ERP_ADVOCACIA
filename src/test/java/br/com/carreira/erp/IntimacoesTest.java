@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.time.LocalDate;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -92,5 +94,76 @@ class IntimacoesTest extends ApiTest {
             }
         }
         fail("monitor não listado");
+    }
+
+    // ---------- B1: lote do navegador não é confiável ----------
+
+    record Oab(long monitor, String number) {}
+
+    Oab oab(User lawyer) {
+        String number = String.valueOf(100_000 + System.nanoTime() % 899_999);
+        long id = db.sql("insert into oab_monitors(account_id,oab_number,oab_uf) values(?,?,'SP') returning id")
+            .params(lawyer.id(), number).query(Long.class).single();
+        return new Oab(id, number);
+    }
+
+    static Map<String, Object> item(long djenId, String cnj, LocalDate available, String oab, boolean active, String type) {
+        return Map.of("id", djenId, "numero_processo", cnj.replaceAll("\\D", ""), "data_disponibilizacao", available.toString(),
+            "siglaTribunal", "TJSP", "tipoComunicacao", type, "texto", "texto", "ativo", active,
+            "destinatarioadvogados", List.of(Map.of("advogado", Map.of("nome", "Adv", "numero_oab", oab, "uf_oab", "SP"))));
+    }
+
+    JsonNode send(User who, Oab monitor, Map<String, Object> item) throws Exception {
+        return read(who, "POST", "/api/intimacoes/monitores/" + monitor.monitor() + "/importacao",
+            Map.of("items", List.of(item), "until", Notices.today().toString()));
+    }
+
+    @Test
+    void itemQueNaoCitaAOabDoMonitorEIgnorado() throws Exception {
+        User a = newUser("JURIDICO");
+        Oab ma = oab(a);
+        JsonNode r = send(a, ma, item(DJEN.incrementAndGet(), cnj(), Notices.today(), "999999", true, "Intimação"));
+        assertEquals(0, r.get("imported").asInt());
+    }
+
+    @Test
+    void reservarIdNaoEscondeAVersaoVerdadeira() throws Exception {  // ataque 1
+        User a = newUser("JURIDICO"), b = newUser("JURIDICO");
+        Oab ma = oab(a), mb = oab(b);
+        long id = DJEN.incrementAndGet();
+        String number = cnj();
+        send(a, ma, item(id, number, Notices.today().minusDays(40), ma.number(), false, "Edital"));
+        send(b, mb, item(id, number, Notices.today(), mb.number(), true, "Intimação"));
+        var row = db.sql("select disputed_at is not null as disputed, dispute_note from court_notices where djen_id=?").param(id).query().singleRow();
+        assertEquals(true, row.get("disputed"), "a divergência fica marcada para conferência");
+        assertTrue(((String) row.get("dispute_note")).contains(Notices.BR.format(Notices.today())));
+    }
+
+    @Test
+    void naoCancelaIntimacaoDeOutroMonitor() throws Exception {  // ataque 2
+        User a = newUser("JURIDICO"), b = newUser("JURIDICO");
+        Oab ma = oab(a), mb = oab(b);
+        long id = DJEN.incrementAndGet();
+        String number = cnj();
+        LocalDate day = Notices.today().minusDays(2);
+        send(b, mb, item(id, number, day, mb.number(), true, "Intimação"));
+        send(a, ma, item(id, number, day, ma.number(), false, "Intimação"));
+        assertFalse(db.sql("select cancelled from court_notices where djen_id=?").param(id).query(Boolean.class).single());
+    }
+
+    @Test
+    void naoVinculaAutomaticamenteAProcessoAlheio() throws Exception {  // ataque 3
+        User a = newUser("JURIDICO"), b = newUser("JURIDICO");
+        Oab ma = oab(a);
+        String number = cnj();
+        long caseB = newCase(newClient(b.id()), b.id(), number);
+        long id = DJEN.incrementAndGet();
+        send(a, ma, item(id, number, Notices.today(), ma.number(), true, "Intimação"));
+        assertNull(db.sql("select case_id from court_notices where djen_id=?").param(id).query(Long.class).optional().orElse(null));
+        assertEquals(0, db.sql("select count(*) from tasks where case_id=?").param(caseB).query(Long.class).single());
+        // o mesmo item, enviado pelo navegador do ADMIN, vincula normalmente
+        long id2 = DJEN.incrementAndGet();
+        send(admin(), ma, item(id2, number, Notices.today(), ma.number(), true, "Intimação"));
+        assertEquals(caseB, db.sql("select case_id from court_notices where djen_id=?").param(id2).query(Long.class).single());
     }
 }
