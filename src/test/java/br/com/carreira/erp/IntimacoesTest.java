@@ -67,4 +67,14 @@ class IntimacoesTest extends ApiTest {
             "area", "Cível", "notes", "", "shared", false, "status", "Em andamento"));
         assertEquals(caseId, db.sql("select case_id from court_notices where id=?").param(n).query(Long.class).single());
     }
+
+    @Test
+    void inclusaoERemocaoDeFeriadoFicamNaAuditoria() throws Exception {  // B7
+        User admin = admin();
+        LocalDate day = LocalDate.of(2031, 3, 1 + (int) (Math.random() * 27));
+        read(admin, "POST", "/api/feriados", java.util.Map.of("day", day.toString(), "description", "Suspensão de teste"));
+        read(admin, "DELETE", "/api/feriados/" + day, null);
+        long key = day.getYear() * 10000L + day.getMonthValue() * 100L + day.getDayOfMonth();
+        assertEquals(2, db.sql("select count(*) from audit where entity='Feriado' and entity_id=?").param(key).query(Long.class).single());
+    }
 }

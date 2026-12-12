@@ -1241,10 +1241,14 @@ const actions = {
   },
   'holiday-new': () => formDialog('Novo feriado ou suspensão',dateInput('day','Data') + input('description','Descrição'),
     (_, values) => post('/api/feriados',values)),
-  'holiday-remove': async (_, day) => {
-    await api('/api/feriados/' + day,{method:'DELETE'});
-    await refresh();
-    notify('Feriado removido.');
+  'holiday-remove': (_, day) => {
+    const h = state.notices.holidays.find(item => String(item.day).slice(0,10) === day);
+    formDialog('Remover feriado ou suspensão', `<p>Remover <strong>${date(day)} · ${e(h?.description || '')}</strong>?</p>
+      <p class="meta">Os prazos lançados a partir de agora passam a contar esse dia como útil. Prazos já lançados na agenda não são recalculados.</p>`,
+      async () => {
+        await api('/api/feriados/' + day,{method:'DELETE'});
+        notify('Feriado removido.');
+      }, 'Remover');
   },
   'case-new': () => caseForm(false),
   'case-edit': () => caseForm(true),
@@ -1307,10 +1311,13 @@ const actions = {
         }
       });
   },
-  'party-remove': async id => {
-    await api('/api/parties/' + id,{method:'DELETE'});
-    await refresh();
-    notify('Parte removida.');
+  'party-remove': id => {
+    const p = (state.currentCase?.parties || []).find(item => item.id === id);
+    formDialog('Remover parte', `<p>Remover <strong>${e(p?.name || 'esta parte')}</strong> do processo? Ela deixa de entrar no controle de conflito de interesses.</p>`,
+      async () => {
+        await api('/api/parties/' + id,{method:'DELETE'});
+        notify('Parte removida.');
+      }, 'Remover');
   },
   invite: async id => {
     const invite = await post('/api/clients/' + id + '/invite',{});

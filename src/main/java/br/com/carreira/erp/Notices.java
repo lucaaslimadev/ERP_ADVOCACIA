@@ -418,8 +418,15 @@ class Notices {
         Account a = store.account(principal.getName());
         a.require("ADMIN");
         if (input.day() == null) throw bad("Informe a data.");
+        String description = required(input.description(), 120);
         store.write("insert into holidays(day,description) values(?,?) on conflict(day) do update set description=excluded.description",
-            input.day(), required(input.description(), 120));
+            input.day(), description);
+        store.audit(a, limit("Feriado/suspensão incluído: " + BR.format(input.day()) + " · " + description, 300), "Feriado", dayKey(input.day()));
+    }
+
+    /** A trilha de auditoria guarda o dia como número (AAAAMMDD). */
+    private static long dayKey(LocalDate day) {
+        return day.getYear() * 10000L + day.getMonthValue() * 100L + day.getDayOfMonth();
     }
 
     @DeleteMapping("/feriados/{day}")
@@ -427,7 +434,11 @@ class Notices {
     void removeHoliday(Principal principal, @PathVariable LocalDate day) {
         Account a = store.account(principal.getName());
         a.require("ADMIN");
-        store.write("delete from holidays where day=?", day);
+        var removed = store.rows("delete from holidays where day=? returning description", day);
+        if (!removed.isEmpty()) {
+            store.audit(a, limit("Feriado/suspensão removido: " + BR.format(day) + " · " + removed.getFirst().get("description"), 300),
+                "Feriado", dayKey(day));
+        }
     }
 
     // ---------- apoio ----------
