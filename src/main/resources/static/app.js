@@ -118,6 +118,9 @@ function modal(title, html) {
   document.querySelector('#dialog-title').textContent = title;
   content.innerHTML = html;
   if (!dialog.open) dialog.showModal();
+  // Foco no primeiro campo (antes ia para o "Fechar" e o Enter fechava o formulário).
+  const first = content.querySelector('input:not([type=hidden]):not([disabled]), select, textarea');
+  if (first) first.focus();
 }
 document.querySelector('#close-dialog').onclick = () => dialog.close();
 
