@@ -42,4 +42,29 @@ class IntimacoesTest extends ApiTest {
         }
         assertEquals(created, seen, "todas as pendentes aparecem em alguma página");
     }
+
+    @Test
+    void intimacaoAnteriorAoProcessoEVinculadaNoCadastro() throws Exception {  // A-04
+        User lawyer = newUser("JURIDICO");
+        String number = cnj();
+        long n = notice(monitor(lawyer), number, LocalDate.now().minusDays(3), null);
+        long client = newClient(lawyer.id());
+        JsonNode created = read(lawyer, "POST", "/api/cases", java.util.Map.of("clientId", client, "title", "Processo novo",
+            "cnj", number, "area", "Cível", "notes", "", "shared", false));
+        long caseId = created.get("id").asLong();
+        var row = db.sql("select case_id, review_task_id from court_notices where id=?").param(n).query().singleRow();
+        assertEquals(caseId, ((Number) row.get("case_id")).longValue());
+        assertNotNull(row.get("review_task_id"), "cria a tarefa de análise");
+    }
+
+    @Test
+    void intimacaoVinculadaAoCorrigirOCnj() throws Exception {  // A-04
+        User lawyer = newUser("JURIDICO");
+        long caseId = newCase(newClient(lawyer.id()), lawyer.id(), null);
+        String number = cnj();
+        long n = notice(monitor(lawyer), number, LocalDate.now().minusDays(1), null);
+        read(lawyer, "PUT", "/api/cases/" + caseId, java.util.Map.of("clientId", 0, "title", "Processo", "cnj", number,
+            "area", "Cível", "notes", "", "shared", false, "status", "Em andamento"));
+        assertEquals(caseId, db.sql("select case_id from court_notices where id=?").param(n).query(Long.class).single());
+    }
 }

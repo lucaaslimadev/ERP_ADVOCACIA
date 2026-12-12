@@ -305,6 +305,19 @@ class Notices {
         return new int[]{imported, linked};
     }
 
+    /**
+     * Processo cadastrado (ou com o CNJ corrigido) depois de a intimação chegar: vincula as pendentes sem processo
+     * com o mesmo número, criando o andamento e a tarefa de análise como na importação.
+     */
+    int attachPending(long caseId, String cnj, Account actor) {
+        if (cnj == null || cnj.isBlank()) return 0;
+        var orphans = store.rows("""
+            select id from court_notices where cnj=? and case_id is null and status='Pendente' and not cancelled order by id for update
+            """, cnj);
+        orphans.forEach(n -> attach(((Number) n.get("id")).longValue(), caseId, actor));
+        return orphans.size();
+    }
+
     /** Vincula ao processo: andamento interno, tarefa de análise na agenda e auditoria. */
     private void attach(long noticeId, long caseId, Account actor) {
         Map<String, Object> n = store.row("select * from court_notices where id=?", noticeId);

@@ -15,7 +15,10 @@ import org.springframework.web.bind.annotation.*;
 class Operations {
     private final Store store;
 
-    Operations(Store store) {
+    private final Notices notices;
+
+    Operations(Store store, Notices notices) {
+        this.notices = notices;
         this.store = store;
     }
 
@@ -102,11 +105,13 @@ class Operations {
                 """, input.clientId(), a.id(), a.id());
         }
         store.row("select id from accounts where id=? and enabled and role in ('ADMIN','JURIDICO')", owner);
+        String number = cnj(input.cnj());
         long id = store.insert("""
             insert into cases(client_id,owner_id,title,cnj,area,notes,shared) values(?,?,?,?,?,?,?)
-            """, input.clientId(), owner, required(input.title(), 180), cnj(input.cnj()),
+            """, input.clientId(), owner, required(input.title(), 180), number,
             required(input.area(), 60), optional(input.notes(), 6000), input.shared());
         store.audit(a, "Processo cadastrado", "Processo", id);
+        notices.attachPending(id, number, a);
         return Map.of("id", id);
     }
 
@@ -116,10 +121,12 @@ class Operations {
         Account a = store.account(principal.getName());
         store.accessibleCase(a, id);
         a.require("ADMIN", "JURIDICO");
+        String number = cnj(input.cnj());
         store.write("update cases set title=?,cnj=?,area=?,notes=?,shared=?,status=? where id=?",
-            required(input.title(), 180), cnj(input.cnj()), required(input.area(), 60),
+            required(input.title(), 180), number, required(input.area(), 60),
             optional(input.notes(), 6000), input.shared(), choice(input.status(), "Em andamento", "Suspenso", "Encerrado"), id);
         store.audit(a, "Processo atualizado", "Processo", id);
+        notices.attachPending(id, number, a);
     }
 
     private String cnj(String value) {
