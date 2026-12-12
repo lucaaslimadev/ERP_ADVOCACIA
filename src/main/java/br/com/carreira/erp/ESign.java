@@ -49,6 +49,9 @@ class ESign {
         this.webhookToken = webhookToken.strip();
     }
 
+    /** Maior PDF assinado aceito da ZapSign. */
+    static final int MAX_SIGNED_PDF = 25 * 1024 * 1024;
+
     boolean configured() {
         return !token.isEmpty();
     }
@@ -176,7 +179,14 @@ class ESign {
                 webhookToken.getBytes(StandardCharsets.UTF_8), header.getBytes(StandardCharsets.UTF_8))) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Token inválido.");
         }
-        apply(event);
+        // O aviso só diz QUAL documento mudou. A situação e o PDF assinado vêm da própria API da ZapSign, nunca
+        // do corpo do aviso: assim um aviso forjado não marca contrato como assinado nem faz o ERP baixar uma URL
+        // qualquer (auditoria F6).
+        String external = text(event, "token");
+        if (external == null || !configured() || store.rows("select id from esign_requests where external_id=?", external).isEmpty()) {
+            return Map.of("status", "ignored");
+        }
+        apply(JsonHttp.call(json, "ZapSign", "GET", baseUrl + "/docs/" + external + "/", headers(), null));
         return Map.of("status", "ok");
     }
 
@@ -203,7 +213,8 @@ class ESign {
         if (file == null) return;
         byte[] signed;
         try {
-            signed = JsonHttp.download(file);
+            signed = JsonHttp.download(file, MAX_SIGNED_PDF);
+            if (!Pdfs.isPdf(signed)) throw new IllegalStateException("O arquivo assinado não é um PDF.");
         } catch (RuntimeException e) {
             LOG.log(Level.WARNING, "Falha ao baixar o PDF assinado " + external, e);
             store.write("update esign_requests set last_error='Falha ao baixar o PDF assinado' where id=?", id);

@@ -41,12 +41,21 @@ final class JsonHttp {
         }
     }
 
-    static byte[] download(String url) {
+    /** Baixa um arquivo http(s) com limite de tamanho (lê no máximo maxBytes; acima disso, falha). */
+    static byte[] download(String url, int maxBytes) {
+        URI uri = URI.create(url);
+        if (!"https".equals(uri.getScheme()) && !"http".equals(uri.getScheme())) throw new IllegalStateException("Endereço inválido.");
         try {
-            HttpResponse<byte[]> response = CLIENT.send(HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(60)).build(),
-                HttpResponse.BodyHandlers.ofByteArray());
-            if (response.statusCode() >= 400) throw new IllegalStateException("HTTP " + response.statusCode());
-            return response.body();
+            HttpResponse<java.io.InputStream> response = CLIENT.send(HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(60)).build(),
+                HttpResponse.BodyHandlers.ofInputStream());
+            try (java.io.InputStream in = response.body()) {
+                if (response.statusCode() >= 400) throw new IllegalStateException("HTTP " + response.statusCode());
+                byte[] bytes = in.readNBytes(maxBytes + 1);
+                if (bytes.length > maxBytes) throw new IllegalStateException("Arquivo maior que o limite.");
+                return bytes;
+            }
+        } catch (IllegalStateException e) {
+            throw e;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException(e);
