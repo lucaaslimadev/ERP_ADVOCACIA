@@ -880,6 +880,11 @@ function noticeDialog(id) {
     });
     return;
   }
+  if (!role('ADMIN') && n.case_owner_id !== state.session.id) {
+    modal(n.cnj, info + `<div class="details"><p class="muted">Esta intimação está vinculada a um processo sob responsabilidade
+      de <strong>${e(n.case_owner || 'outro advogado')}</strong>. Só o responsável ou a administração lança o prazo, dá ciência ou descarta.</p></div>`);
+    return;
+  }
   modal(n.cnj, info + `<form class="form-grid"><h3>Lançar o prazo na agenda</h3>
     <p class="muted">Leia a intimação e informe o prazo. O ERP calcula o vencimento a partir do início do prazo,
       descontando fins de semana, feriados e o recesso. Confira sempre o resultado.</p>

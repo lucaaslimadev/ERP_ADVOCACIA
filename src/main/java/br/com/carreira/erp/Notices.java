@@ -99,12 +99,14 @@ class Notices {
         int pages = (int) Math.max(1, (pendingTotal + NOTICE_PAGE - 1) / NOTICE_PAGE);
         int current = Math.min(Math.max(page, 1), pages);
         String columns = """
-            select n.*, c.title as case_title, m.oab_number, m.oab_uf, d.due_on as deadline_on, i.name as imported_by_name
+            select n.*, c.title as case_title, c.owner_id as case_owner_id, o.name as case_owner, m.oab_number, m.oab_uf,
+                   d.due_on as deadline_on, i.name as imported_by_name
             from court_notices n
             left join oab_monitors m on m.id=n.monitor_id
             left join cases c on c.id=n.case_id
             left join tasks d on d.id=n.deadline_task_id
             left join accounts i on i.id=n.imported_by
+            left join accounts o on o.id=c.owner_id
             where """ + visible;
         List<Map<String, Object>> notices = new java.util.ArrayList<>(store.rows(columns + """
              and n.status='Pendente' order by n.term_starts_on, n.made_available_on, n.id limit ? offset ?
@@ -426,6 +428,12 @@ class Notices {
         Account a = legal(principal);
         Map<String, Object> n = notice(a, id);
         if (!"Pendente".equals(n.get("status"))) throw bad("Essa intimação já foi tratada.");
+        // Vinculada a processo: só o responsável (ou o ADMIN) dá ciência, lança o prazo ou descarta (B2).
+        if (n.get("case_id") != null && !a.is("ADMIN")
+            && store.rows("select id from cases where id=? and owner_id=?", n.get("case_id"), a.id()).isEmpty()) {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN,
+                "Só o responsável pelo processo ou a administração pode tratar esta intimação.");
+        }
         String action = choice(input.action(), "prazo", "ciente", "descartar");
         String notes = optional(input.notes(), 2000);
         Map<String, Object> result = new LinkedHashMap<>();
@@ -440,7 +448,7 @@ class Notices {
             result.put("deadline", due);
         }
         if (n.get("review_task_id") != null) {
-            store.write("update tasks set completed_at=now() where id=? and completed_at is null", n.get("review_task_id"));
+            store.write("update tasks set completed_at=now(),completed_by=? where id=? and completed_at is null", a.id(), n.get("review_task_id"));
         }
         store.write("""
             update court_notices set status=?, deadline_task_id=?, handled_by=?, handled_at=now(), handling_notes=? where id=?

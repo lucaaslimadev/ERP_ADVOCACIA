@@ -166,4 +166,18 @@ class IntimacoesTest extends ApiTest {
         send(admin(), ma, item(id2, number, Notices.today(), ma.number(), true, "Intimação"));
         assertEquals(caseB, db.sql("select case_id from court_notices where djen_id=?").param(id2).query(Long.class).single());
     }
+
+    @Test
+    void soOResponsavelTrataIntimacaoVinculada() throws Exception {  // B2
+        User monitorOwner = newUser("JURIDICO"), caseOwner = newUser("JURIDICO");
+        Oab m = oab(monitorOwner);
+        String number = cnj();
+        newCase(newClient(caseOwner.id()), caseOwner.id(), number);
+        long id = DJEN.incrementAndGet();
+        send(admin(), m, item(id, number, Notices.today(), m.number(), true, "Intimação"));
+        long notice = db.sql("select id from court_notices where djen_id=?").param(id).query(Long.class).single();
+        assertEquals(403, status(monitorOwner, "PUT", "/api/intimacoes/" + notice + "/tratamento", Map.of("action", "descartar")));
+        assertEquals("Pendente", db.sql("select status from court_notices where id=?").param(notice).query(String.class).single());
+        assertEquals(200, status(caseOwner, "PUT", "/api/intimacoes/" + notice + "/tratamento", Map.of("action", "ciente")));
+    }
 }
