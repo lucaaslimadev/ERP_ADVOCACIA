@@ -516,21 +516,27 @@ function calendarView(tasks) {
   const first = new Date(Date.UTC(year, number - 1, 1));
   const start = new Date(Date.UTC(year, number - 1, 1 - (first.getUTCDay() + 6) % 7));
   const byDay = {};
-  tasks.forEach(t => (byDay[String(t.due_on).slice(0,10)] ||= []).push(t));
+  // Padrão: só pendentes (concluídos opcionais), até 4 por dia com "+N", prazos e audiências primeiro (C-03).
+  const showDone = Boolean(state.agendaDone);
+  tasks.filter(t => showDone || !t.completed_at).forEach(t => (byDay[String(t.due_on).slice(0,10)] ||= []).push(t));
+  const weight = t => (t.completed_at ? 10 : 0) + ({Prazo:0, 'Audiência':1}[t.kind] ?? 2);
   const label = new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'}).format(first);
   let cells = '';
   for (let i = 0; i < 42; i++) {
     const day = new Date(start.getTime() + i * 864e5);
     const key = day.toISOString().slice(0,10);
-    const items = (byDay[key] || []).sort((a,b) => hour(a).localeCompare(hour(b)));
+    const all = (byDay[key] || []).sort((a,b) => weight(a) - weight(b) || hour(a).localeCompare(hour(b)));
+    const items = all.slice(0, 4);
     cells += `<div class="day ${day.getUTCMonth() !== number - 1 ? 'other' : ''} ${key === today() ? 'today' : ''}">
       <span class="day-number">${day.getUTCDate()}</span>
       ${items.map(t => `<button type="button" class="chip ${t.completed_at ? 'done' : t.kind === 'Audiência' ? 'hearing' : t.kind === 'Prazo' ? 'deadline' : ''}
         ${!t.completed_at && key < today() ? 'late' : ''}" data-action="task-open" data-id="${t.id}" title="${e(t.title + ' · ' + t.case_title)}">
-        ${hour(t) ? `<b>${hour(t)}</b> ` : ''}${e(t.title)}</button>`).join('')}</div>`;
+        ${hour(t) ? `<b>${hour(t)}</b> ` : ''}${e(t.title)}</button>`).join('')}
+      ${all.length > 4 ? `<button type="button" class="chip more" data-action="agenda-day" data-id="${key}">+${all.length - 4} mais</button>` : ''}</div>`;
   }
   return `<section class="panel calendar"><div class="section-head"><h2>${e(label[0].toUpperCase() + label.slice(1))}</h2>
-    <div class="actions">${button('‹ Anterior','agenda-month',-1)}${button('Hoje','agenda-month',0)}${button('Próximo ›','agenda-month',1)}</div></div>
+    <div class="actions">${button(showDone ? 'Ocultar concluídos' : 'Mostrar concluídos','agenda-done')}
+      ${button('‹ Anterior','agenda-month',-1)}${button('Hoje','agenda-month',0)}${button('Próximo ›','agenda-month',1)}</div></div>
     <div class="legend"><span class="chip deadline">Prazo</span><span class="chip hearing">Audiência</span><span class="chip">Tarefa</span>
       <span class="chip late">Vencido</span><span class="chip done">Concluído</span></div>
     <div class="month">${['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'].map(d => `<div class="weekday">${d}</div>`).join('')}${cells}</div></section>`;
@@ -1413,6 +1419,14 @@ const actions = {
       ${t.completed_at ? `<p class="meta">Concluído em ${date(t.completed_at)}${t.completed_by_name ? ' por ' + e(t.completed_by_name) : ''}.</p>` : ''}
       <div class="actions">${t.completed_at ? button('Reabrir','reopen',t.id) : button('Concluir','complete',t.id,'')}${button('Editar / remarcar','task-edit',t.id)}
         ${button('Abrir processo','open-case',t.case_id)}</div></div>`);
+  },
+  'agenda-done': () => {
+    state.agendaDone = !state.agendaDone;
+    renderWork();
+  },
+  'agenda-day': (_, day) => {
+    const list = state.work.tasks.filter(t => String(t.due_on).slice(0,10) === day && (state.agendaDone || !t.completed_at));
+    modal('Compromissos de ' + date(day), taskTable(list));
   },
   'agenda-mode': () => {
     state.agendaMode = state.agendaMode === 'list' ? 'calendar' : 'list';
