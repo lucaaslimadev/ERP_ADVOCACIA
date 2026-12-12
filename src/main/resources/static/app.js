@@ -86,11 +86,11 @@ async function api(path, options = {}) {
 }
 const post = (path, data, method = 'POST') => api(path, {method, body:JSON.stringify(data)});
 let noticeTimer;
-function notify(message) {
+function notify(message, action) {
   state.notified = true;
-  notice.textContent = message;
+  notice.innerHTML = e(message) + (action ? ` <button type="button" class="notice-action" data-action="${e(action.name)}" data-id="${e(action.id)}">${e(action.label)}</button>` : '');
   clearTimeout(noticeTimer);
-  noticeTimer = setTimeout(() => notice.textContent = '', 6500);
+  noticeTimer = setTimeout(() => notice.textContent = '', action ? 12000 : 6500);
 }
 
 function input(name, label, opts = {}) {
@@ -472,8 +472,9 @@ function taskTable(tasks) {
     button(t.title,'task-open',t.id,'table-link') + `<div class="meta">${e([t.kind,t.location].filter(Boolean).join(' · '))}</div>`,
     e(t.case_title || state.currentCase?.case.title),
     date(t.due_on) + (hour(t) ? `<div class="meta">${hour(t)}</div>` : ''),
-    t.completed_at ? tag('Concluído','good') : t.due_on < today() ? tag('Vencido','bad') : tag('Pendente'),
-    t.completed_at ? '' : button('Concluir','complete',t.id)
+    t.completed_at ? tag('Concluído','good') + (t.completed_by_name ? `<div class="meta">por ${e(t.completed_by_name)}</div>` : '')
+      : t.due_on < today() ? tag('Vencido','bad') : tag('Pendente'),
+    t.completed_at ? button('Reabrir','reopen',t.id) : button('Concluir','complete',t.id)
   ]), 'Nenhum compromisso cadastrado.');
 }
 
@@ -1327,7 +1328,8 @@ const actions = {
       ${t.completed_at ? tag('Concluído','good') : t.due_on < today() ? tag('Atrasado','bad') : tag('Pendente')}</div>
       <p><strong>${date(t.due_on)}${hour(t) ? ' às ' + hour(t) : ''}</strong>${t.location ? ' · ' + e(t.location) : ''}</p>
       <p class="meta">${e(t.case_title || '')}</p>
-      <div class="actions">${t.completed_at ? '' : button('Concluir','complete',t.id,'')}${button('Editar / remarcar','task-edit',t.id)}
+      ${t.completed_at ? `<p class="meta">Concluído em ${date(t.completed_at)}${t.completed_by_name ? ' por ' + e(t.completed_by_name) : ''}.</p>` : ''}
+      <div class="actions">${t.completed_at ? button('Reabrir','reopen',t.id) : button('Concluir','complete',t.id,'')}${button('Editar / remarcar','task-edit',t.id)}
         ${button('Abrir processo','open-case',t.case_id)}</div></div>`);
   },
   'agenda-mode': () => {
@@ -1340,11 +1342,21 @@ const actions = {
     state.agendaMonth = target.toISOString().slice(0,7);
     renderWork();
   },
-  complete: async id => {
+  complete: id => {
+    const t = [...state.work.tasks, ...(state.currentCase?.tasks || [])].find(item => item.id === id);
+    const when = t ? date(t.due_on) + (hour(t) ? ' às ' + hour(t) : '') : '';
+    formDialog('Concluir compromisso', `<p>Confirma a conclusão de <strong>${e(t?.title || 'este compromisso')}</strong>
+      ${when ? `(${e(t.kind)} de ${when})` : ''}? Ele sai da agenda pendente, do resumo diário e dos lembretes.</p>`,
+      async () => {
+        await post('/api/tasks/' + id + '/complete',{},'PUT');
+        notify('Compromisso concluído.', {name:'reopen', id, label:'Desfazer'});
+      }, 'Concluir');
+  },
+  reopen: async id => {
     if (dialog.open) dialog.close();
-    await post('/api/tasks/' + id + '/complete',{},'PUT');
+    await post('/api/tasks/' + id + '/reopen',{},'PUT');
     await refresh();
-    notify('Compromisso concluído.');
+    notify('Compromisso reaberto.');
   },
   update: id => formDialog('Registrar andamento',textarea('description','Andamento','',true)
       + checkbox('shared','Compartilhar este andamento no portal'),

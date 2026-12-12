@@ -32,7 +32,8 @@ class Operations {
             where (? or c.owner_id=?) order by c.id desc
             """, admin, a.id()) : List.of();
         List<Map<String, Object>> tasks = legal ? store.rows("""
-            select t.*, c.title as case_title from tasks t join cases c on c.id=t.case_id
+            select t.*, c.title as case_title, u.name as completed_by_name from tasks t join cases c on c.id=t.case_id
+            left join accounts u on u.id=t.completed_by
             where (? or c.owner_id=?) order by t.completed_at nulls first, t.due_on, t.due_time nulls last, t.id
             """, admin, a.id()) : List.of();
         Map<String, Object> work = new java.util.LinkedHashMap<>(Map.of(
@@ -136,7 +137,10 @@ class Operations {
         a.require("ADMIN", "JURIDICO");
         return Map.of("case", store.accessibleCase(a, id),
             "updates", store.rows("select * from updates where case_id=? order by id desc", id),
-            "tasks", store.rows("select * from tasks where case_id=? order by due_on,id", id),
+            "tasks", store.rows("""
+                select t.*, u.name as completed_by_name from tasks t left join accounts u on u.id=t.completed_by
+                where t.case_id=? order by t.due_on,t.id
+                """, id),
             "parties", store.rows("select * from case_parties where case_id=? order by kind, name", id),
             "movements", store.rows("select * from case_movements where case_id=? order by happened_at desc, id desc limit 300", id),
             "documents", store.rows("""
@@ -194,8 +198,21 @@ class Operations {
         a.require("ADMIN", "JURIDICO");
         long caseId = ((Number) store.row("select case_id from tasks where id=?", id).get("case_id")).longValue();
         store.accessibleCase(a, caseId);
-        if (store.write("update tasks set completed_at=now() where id=? and completed_at is null", id) == 1) {
+        if (store.write("update tasks set completed_at=now(),completed_by=? where id=? and completed_at is null", a.id(), id) == 1) {
             store.audit(a, "Compromisso concluído", "Agenda", id);
+        }
+    }
+
+    /** Desfaz a conclusão (prazo concluído por engano volta para a agenda, o painel e os avisos). */
+    @PutMapping("/tasks/{id}/reopen")
+    @Transactional
+    void reopen(Principal principal, @PathVariable long id) {
+        Account a = store.account(principal.getName());
+        a.require("ADMIN", "JURIDICO");
+        long caseId = ((Number) store.row("select case_id from tasks where id=? for update", id).get("case_id")).longValue();
+        store.accessibleCase(a, caseId);
+        if (store.write("update tasks set completed_at=null,completed_by=null where id=? and completed_at is not null", id) == 1) {
+            store.audit(a, "Compromisso reaberto", "Agenda", id);
         }
     }
 
