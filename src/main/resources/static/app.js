@@ -2,7 +2,9 @@ const app = document.querySelector('#app');
 const dialog = document.querySelector('#dialog');
 const content = document.querySelector('#dialog-body');
 const notice = document.querySelector('#notice');
-const state = {session: {}, view: 'home', work: {}, currentCase: null, mine: localStorage.getItem('erp.mine') === '1'};
+// No celular a agenda abre em lista: o calendário do mês fica pequeno demais para tocar.
+const state = {session: {}, view: 'home', work: {}, currentCase: null, mine: localStorage.getItem('erp.mine') === '1',
+  agendaMode: matchMedia('(max-width: 760px)').matches ? 'list' : 'calendar'};
 const base = new URL('.',import.meta.url).pathname.replace(/\/$/,'');
 const route = path => base + path;
 const portal = location.pathname.startsWith(route('/portal/'));
@@ -628,6 +630,7 @@ const navs = [
 ];
 
 function renderWork() {
+  closeSheets();
   const view = state.view;
   const active = view === 'case' ? 'cases' : view;
   const initials = state.session.name.split(/\s+/).slice(0,2).map(p => p[0]).join('').toUpperCase();
@@ -2591,22 +2594,50 @@ const actions = {
 };
 
 // Menu "Mais ações" escapa da tabela rolável: posição fixa calculada a partir do botão, abrindo para cima perto do rodapé.
+// Celular: o menu vira uma folha presa embaixo, acima da barra de navegação. Enquanto aberta ela fica direto no <body>,
+// para nenhum elemento da página (lista, cartão, animação) mudar a posição dela ou cortá-la.
+const sheetBackdrop = Object.assign(document.createElement('div'), {className:'sheet-backdrop'});
+function closeSheets() {
+  for (const pop of document.querySelectorAll('body > .menu-pop.as-sheet')) {
+    const menu = pop._menu;
+    if (menu?.isConnected) { menu.removeAttribute('open'); menu.append(pop); } else pop.remove();
+  }
+  sheetBackdrop.remove();
+}
 document.addEventListener('toggle', event => {
   const menu = event.target;
-  if (!menu.matches?.('details.menu') || !menu.open) return;
-  const pop = menu.querySelector('.menu-pop');
+  if (!menu.matches?.('details.menu')) return;
+  if (!menu.open) { if (menu._pop?.parentElement === document.body) closeSheets(); return; }
+  const pop = menu._pop || menu.querySelector('.menu-pop');
+  menu._pop = pop;
+  if (innerWidth <= 760) {
+    closeSheets();
+    pop.removeAttribute('style'); pop.classList.add('as-sheet'); pop._menu = menu;
+    sheetBackdrop.onclick = closeSheets;
+    document.body.append(sheetBackdrop, pop);
+    return;
+  }
+  pop.classList.remove('as-sheet');
   const box = menu.querySelector('summary').getBoundingClientRect();
   pop.style.position = 'fixed';
-  pop.style.right = Math.max(8, innerWidth - box.right) + 'px';
-  pop.style.left = 'auto';
+  // Alinha pela direita do botão; se assim o menu sair pela esquerda, alinha pela esquerda.
+  if (box.right - pop.offsetWidth < 8) { pop.style.left = Math.max(8, box.left) + 'px'; pop.style.right = 'auto'; }
+  else { pop.style.right = Math.max(8, innerWidth - box.right) + 'px'; pop.style.left = 'auto'; }
   const below = innerHeight - box.bottom;
   if (below < 260 && box.top > below) { pop.style.top = 'auto'; pop.style.bottom = (innerHeight - box.top + 4) + 'px'; }
   else { pop.style.bottom = 'auto'; pop.style.top = (box.bottom + 4) + 'px'; }
 }, true);
-window.addEventListener('scroll', () => document.querySelectorAll('details.menu[open]').forEach(m => m.removeAttribute('open')), {passive:true});
+window.addEventListener('scroll', () => { closeSheets(); document.querySelectorAll('details.menu[open]').forEach(m => m.removeAttribute('open')); }, {passive:true});
 document.addEventListener('click', async event => {
+  // Escolher uma ação na folha (ou tocar fora dela) fecha a folha.
+  if (sheetBackdrop.isConnected && !event.target.closest('body > .menu-pop.as-sheet summary')) {
+    const inSheet = event.target.closest('body > .menu-pop.as-sheet');
+    if (!inSheet || event.target.closest('[data-action]')) setTimeout(closeSheets);
+  }
   for (const menu of document.querySelectorAll('details.menu[open]')) {
-    if (!menu.contains(event.target) || event.target.closest('.menu-pop [data-action]')) menu.removeAttribute('open');
+    if (menu._pop?.parentElement === document.body) continue;
+    // Toque fora, no fundo escurecido (o próprio <details>) ou numa ação fecha o menu.
+    if (!menu.contains(event.target) || event.target === menu || event.target.closest('.menu-pop [data-action]')) menu.removeAttribute('open');
   }
   const target = event.target.closest('[data-action]');
   const action = target && actions[target.dataset.action];
