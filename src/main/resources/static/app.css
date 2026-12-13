@@ -815,3 +815,21 @@ body:has(.bulk-bar.show) #notice { bottom: calc(var(--s5) + 3.75rem); transition
   .bulk-bar { left: var(--s3); right: var(--s3); transform: translateY(150%); justify-content: space-between; }
   .bulk-bar.show { transform: none; }
 }
+
+/* Celular: "Mais ações" como folha inferior, acima da barra de navegação, com fundo escurecido. */
+.menu-pop.as-sheet { position: fixed; inset: auto .5rem calc(4.8rem + env(safe-area-inset-bottom)) .5rem; z-index: 75; min-width: 0;
+  max-height: min(60vh, 28rem); overflow-y: auto; padding: var(--s2); transform-origin: bottom center; animation: sheet-up .22s var(--spring) both; }
+.menu-pop.as-sheet button, .menu-pop.as-sheet .button { min-height: 3rem; font-size: 1rem; }
+.sheet-backdrop { position: fixed; inset: 0; z-index: 74; background: rgb(20 19 15 / .38); animation: fade .18s var(--ease); }
+@keyframes sheet-up { from { opacity: 0; transform: translateY(12px); } }
+/* iPhone dá zoom em campos com letra menor que 16px; em telas de toque os campos usam 16px. */
+@media (pointer: coarse) {
+  input, select, textarea { font-size: 16px !important; }
+  /* Alvos de toque com pelo menos ~44px de altura, sem mudar o desenho da lista. */
+  .table-link { padding-block: .7rem; margin-block: -.7rem; }
+  .chip-button { min-height: 2.5rem; padding-inline: .9rem; }
+  .pw-toggle { min-height: 2.6rem; min-width: 2.6rem; }
+  .password-field input { padding-right: 3.2rem; }
+  .link-button { min-height: 2.75rem; }
+  .auth-foot a { display: inline-block; padding-block: .7rem; }
+}
