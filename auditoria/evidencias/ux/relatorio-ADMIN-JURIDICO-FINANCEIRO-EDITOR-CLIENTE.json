@@ -1,0 +1,1914 @@
+{
+ "shots": {
+  "erp-login-1920": {
+   "sw": 1920,
+   "iw": 1920,
+   "h": 900,
+   "rows": 0
+  },
+  "erp-login-1366": {
+   "sw": 1366,
+   "iw": 1366,
+   "h": 900,
+   "rows": 0
+  },
+  "erp-login-768": {
+   "sw": 768,
+   "iw": 768,
+   "h": 900,
+   "rows": 0
+  },
+  "erp-login-390": {
+   "sw": 390,
+   "iw": 390,
+   "h": 900,
+   "rows": 0
+  },
+  "admin-home-1920": {
+   "sw": 1920,
+   "iw": 1920,
+   "h": 1094,
+   "rows": 7
+  },
+  "admin-home-1366": {
+   "sw": 1371,
+   "iw": 1366,
+   "h": 1094,
+   "rows": 7
+  },
+  "admin-home-768": {
+   "sw": 768,
+   "iw": 768,
+   "h": 1401,
+   "rows": 7
+  },
+  "admin-home-390": {
+   "sw": 390,
+   "iw": 390,
+   "h": 2103,
+   "rows": 7
+  },
+  "admin-cases-1920": {
+   "sw": 1920,
+   "iw": 1920,
+   "h": 146683,
+   "rows": 2011,
+   "cortado": true
+  },
+  "admin-cases-1366": {
+   "sw": 1366,
+   "iw": 1366,
+   "h": 146683,
+   "rows": 2011,
+   "cortado": true
+  },
+  "admin-cases-768": {
+   "sw": 768,
+   "iw": 768,
+   "h": 187938,
+   "rows": 2011,
+   "cortado": true
+  },
+  "admin-cases-390": {
+   "sw": 390,
+   "iw": 390,
+   "h": 387752,
+   "rows": 2011,
+   "cortado": true
+  },
+  "admin-agenda-1920": {
+   "sw": 1920,
+   "iw": 1920,
+   "h": 16263,
+   "rows": 0,
+   "cortado": true
+  },
+  "admin-agenda-1366": {
+   "sw": 1366,
+   "iw": 1366,
+   "h": 16263,
+   "rows": 0,
+   "cortado": true
+  },
+  "admin-agenda-768": {
+   "sw": 768,
+   "iw": 768,
+   "h": 16325,
+   "rows": 0,
+   "cortado": true
+  },
+  "admin-agenda-390": {
+   "sw": 390,
+   "iw": 390,
+   "h": 16342,
+   "rows": 0,
+   "cortado": true
+  },
+  "admin-hours-1920": {
+   "sw": 1920,
+   "iw": 1920,
+   "h": 1457027,
+   "rows": 20011,
+   "cortado": true
+  },
+  "admin-hours-1366": {
+   "sw": 1366,
+   "iw": 1366,
+   "h": 1139,
+   "rows": 8
+  },
+  "admin-hours-768": {
+   "sw": 768,
+   "iw": 768,
+   "h": 1317,
+   "rows": 8
+  },
+  "admin-hours-390": {
+   "sw": 390,
+   "iw": 390,
+   "h": 1905,
+   "rows": 8
+  },
+  "admin-notices-1920": {
+   "sw": 1920,
+   "iw": 1920,
+   "h": 1139,
+   "rows": 8
+  },
+  "admin-notices-1366": {
+   "sw": 1366,
+   "iw": 1366,
+   "h": 21450,
+   "rows": 314,
+   "cortado": true
+  },
+  "admin-notices-768": {
+   "sw": 768,
+   "iw": 768,
+   "h": 27465,
+   "rows": 314,
+   "cortado": true
+  },
+  "admin-notices-390": {
+   "sw": 390,
+   "iw": 390,
+   "h": 70841,
+   "rows": 314,
+   "cortado": true
+  },
+  "admin-templates-1920": {
+   "sw": 1920,
+   "iw": 1920,
+   "h": 21427,
+   "rows": 314,
+   "cortado": true
+  },
+  "admin-templates-1366": {
+   "sw": 1366,
+   "iw": 1366,
+   "h": 1707,
+   "rows": 4
+  },
+  "admin-templates-768": {
+   "sw": 768,
+   "iw": 768,
+   "h": 2004,
+   "rows": 4
+  },
+  "admin-templates-390": {
+   "sw": 390,
+   "iw": 390,
+   "h": 1998,
+   "rows": 4
+  },
+  "admin-clients-1920": {
+   "sw": 1920,
+   "iw": 1920,
+   "h": 73797,
+   "rows": 1010,
+   "cortado": true
+  },
+  "admin-clients-1366": {
+   "sw": 1366,
+   "iw": 1366,
+   "h": 73813,
+   "rows": 1010,
+   "cortado": true
+  },
+  "admin-clients-768": {
+   "sw": 768,
+   "iw": 768,
+   "h": 73913,
+   "rows": 1010,
+   "cortado": true
+  },
+  "admin-clients-390": {
+   "sw": 390,
+   "iw": 390,
+   "h": 175226,
+   "rows": 1010,
+   "cortado": true
+  },
+  "admin-finance-1920": {
+   "sw": 1920,
+   "iw": 1920,
+   "h": 794354,
+   "rows": 12020,
+   "cortado": true
+  },
+  "admin-finance-1366": {
+   "sw": 1366,
+   "iw": 1366,
+   "h": 794377,
+   "rows": 12020,
+   "cortado": true
+  },
+  "admin-finance-768": {
+   "sw": 768,
+   "iw": 768,
+   "h": 1305847,
+   "rows": 12020,
+   "cortado": true
+  },
+  "admin-finance-390": {
+   "sw": 390,
+   "iw": 390,
+   "h": 2704742,
+   "rows": 12020,
+   "cortado": true
+  },
+  "admin-contracts-1920": {
+   "sw": 1920,
+   "iw": 1920,
+   "h": 66894,
+   "rows": 1008,
+   "cortado": true
+  },
+  "admin-contracts-1366": {
+   "sw": 1366,
+   "iw": 1366,
+   "h": 66941,
+   "rows": 1008,
+   "cortado": true
+  },
+  "admin-contracts-768": {
+   "sw": 768,
+   "iw": 768,
+   "h": 67044,
+   "rows": 1008,
+   "cortado": true
+  },
+  "admin-contracts-390": {
+   "sw": 390,
+   "iw": 390,
+   "h": 197631,
+   "rows": 1008,
+   "cortado": true
+  },
+  "admin-leads-1920": {
+   "sw": 1920,
+   "iw": 1920,
+   "h": 900,
+   "rows": 4
+  },
+  "admin-leads-1366": {
+   "sw": 1366,
+   "iw": 1366,
+   "h": 900,
+   "rows": 4
+  },
+  "admin-leads-768": {
+   "sw": 768,
+   "iw": 768,
+   "h": 900,
+   "rows": 4
+  },
+  "admin-leads-390": {
+   "sw": 390,
+   "iw": 390,
+   "h": 1107,
+   "rows": 4
+  },
+  "admin-support-1920": {
+   "sw": 1920,
+   "iw": 1920,
+   "h": 900,
+   "rows": 3
+  },
+  "admin-support-1366": {
+   "sw": 1366,
+   "iw": 1366,
+   "h": 900,
+   "rows": 3
+  },
+  "admin-support-768": {
+   "sw": 768,
+   "iw": 768,
+   "h": 900,
+   "rows": 3
+  },
+  "admin-support-390": {
+   "sw": 390,
+   "iw": 390,
+   "h": 900,
+   "rows": 3
+  },
+  "admin-team-1920": {
+   "sw": 1920,
+   "iw": 1920,
+   "h": 900,
+   "rows": 3
+  },
+  "admin-team-1366": {
+   "sw": 1366,
+   "iw": 1366,
+   "h": 900,
+   "rows": 3
+  },
+  "admin-team-768": {
+   "sw": 768,
+   "iw": 768,
+   "h": 10104,
+   "rows": 118,
+   "cortado": true
+  },
+  "admin-team-390": {
+   "sw": 390,
+   "iw": 390,
+   "h": 17822,
+   "rows": 118,
+   "cortado": true
+  },
+  "admin-case-1920": {
+   "sw": 1920,
+   "iw": 1920,
+   "h": 146775,
+   "rows": 2012,
+   "cortado": true
+  },
+  "admin-case-1366": {
+   "sw": 1366,
+   "iw": 1366,
+   "h": 1543,
+   "rows": 4
+  },
+  "admin-case-768": {
+   "sw": 768,
+   "iw": 768,
+   "h": 1628,
+   "rows": 4
+  },
+  "admin-case-390": {
+   "sw": 420,
+   "iw": 390,
+   "h": 1837,
+   "rows": 4
+  },
+  "admin-home-celular-viewport-390": {
+   "sw": 390,
+   "iw": 390,
+   "h": 2103,
+   "rows": 7
+  },
+  "juridico-home-1920": {
+   "sw": 1920,
+   "iw": 1920,
+   "h": 900,
+   "rows": 0
+  },
+  "juridico-home-1366": {
+   "sw": 1366,
+   "iw": 1366,
+   "h": 900,
+   "rows": 0
+  },
+  "juridico-home-768": {
+   "sw": 768,
+   "iw": 768,
+   "h": 900,
+   "rows": 0
+  },
+  "juridico-home-390": {
+   "sw": 390,
+   "iw": 390,
+   "h": 900,
+   "rows": 0
+  },
+  "juridico-cases-1920": {
+   "sw": 1920,
+   "iw": 1920,
+   "h": 900,
+   "rows": 0
+  },
+  "juridico-cases-1366": {
+   "sw": 1366,
+   "iw": 1366,
+   "h": 900,
+   "rows": 0
+  },
+  "juridico-cases-768": {
+   "sw": 768,
+   "iw": 768,
+   "h": 900,
+   "rows": 0
+  },
+  "juridico-cases-390": {
+   "sw": 390,
+   "iw": 390,
+   "h": 900,
+   "rows": 0
+  },
+  "juridico-agenda-1920": {
+   "sw": 1920,
+   "iw": 1920,
+   "h": 968,
+   "rows": 0
+  },
+  "juridico-agenda-1366": {
+   "sw": 1366,
+   "iw": 1366,
+   "h": 968,
+   "rows": 0
+  },
+  "juridico-agenda-768": {
+   "sw": 768,
+   "iw": 768,
+   "h": 1030,
+   "rows": 0
+  },
+  "juridico-agenda-390": {
+   "sw": 390,
+   "iw": 390,
+   "h": 900,
+   "rows": 0
+  },
+  "juridico-hours-1920": {
+   "sw": 1920,
+   "iw": 1920,
+   "h": 900,
+   "rows": 0
+  },
+  "juridico-hours-1366": {
+   "sw": 1366,
+   "iw": 1366,
+   "h": 900,
+   "rows": 0
+  },
+  "juridico-hours-768": {
+   "sw": 768,
+   "iw": 768,
+   "h": 927,
+   "rows": 0
+  },
+  "juridico-hours-390": {
+   "sw": 390,
+   "iw": 390,
+   "h": 948,
+   "rows": 0
+  },
+  "juridico-notices-1920": {
+   "sw": 1920,
+   "iw": 1920,
+   "h": 1528,
+   "rows": 10
+  },
+  "juridico-notices-1366": {
+   "sw": 1366,
+   "iw": 1366,
+   "h": 1551,
+   "rows": 10
+  },
+  "juridico-notices-768": {
+   "sw": 768,
+   "iw": 768,
+   "h": 1684,
+   "rows": 10
+  },
+  "juridico-notices-390": {
+   "sw": 390,
+   "iw": 390,
+   "h": 2130,
+   "rows": 10
+  },
+  "juridico-templates-1920": {
+   "sw": 1920,
+   "iw": 1920,
+   "h": 1678,
+   "rows": 4
+  },
+  "juridico-templates-1366": {
+   "sw": 1366,
+   "iw": 1366,
+   "h": 1678,
+   "rows": 4
+  },
+  "juridico-templates-768": {
+   "sw": 768,
+   "iw": 768,
+   "h": 1789,
+   "rows": 4
+  },
+  "juridico-templates-390": {
+   "sw": 390,
+   "iw": 390,
+   "h": 1810,
+   "rows": 4
+  },
+  "juridico-clients-1920": {
+   "sw": 1920,
+   "iw": 1920,
+   "h": 900,
+   "rows": 0
+  },
+  "juridico-clients-1366": {
+   "sw": 1366,
+   "iw": 1366,
+   "h": 900,
+   "rows": 0
+  },
+  "juridico-clients-768": {
+   "sw": 768,
+   "iw": 768,
+   "h": 900,
+   "rows": 0
+  },
+  "juridico-clients-390": {
+   "sw": 390,
+   "iw": 390,
+   "h": 900,
+   "rows": 0
+  },
+  "juridico-leads-1920": {
+   "sw": 1920,
+   "iw": 1920,
+   "h": 900,
+   "rows": 0
+  },
+  "juridico-leads-1366": {
+   "sw": 1366,
+   "iw": 1366,
+   "h": 900,
+   "rows": 0
+  },
+  "juridico-leads-768": {
+   "sw": 768,
+   "iw": 768,
+   "h": 900,
+   "rows": 0
+  },
+  "juridico-leads-390": {
+   "sw": 390,
+   "iw": 390,
+   "h": 900,
+   "rows": 0
+  },
+  "juridico-support-1920": {
+   "sw": 1920,
+   "iw": 1920,
+   "h": 900,
+   "rows": 0
+  },
+  "juridico-support-1366": {
+   "sw": 1366,
+   "iw": 1366,
+   "h": 900,
+   "rows": 0
+  },
+  "juridico-support-768": {
+   "sw": 768,
+   "iw": 768,
+   "h": 900,
+   "rows": 0
+  },
+  "juridico-support-390": {
+   "sw": 390,
+   "iw": 390,
+   "h": 900,
+   "rows": 0
+  },
+  "financeiro-home-1920": {
+   "sw": 1920,
+   "iw": 1920,
+   "h": 900,
+   "rows": 5
+  },
+  "financeiro-home-1366": {
+   "sw": 1366,
+   "iw": 1366,
+   "h": 900,
+   "rows": 5
+  },
+  "financeiro-home-768": {
+   "sw": 768,
+   "iw": 768,
+   "h": 951,
+   "rows": 5
+  },
+  "financeiro-home-390": {
+   "sw": 390,
+   "iw": 390,
+   "h": 1446,
+   "rows": 5
+  },
+  "financeiro-hours-1920": {
+   "sw": 1920,
+   "iw": 1920,
+   "h": 900,
+   "rows": 5
+  },
+  "financeiro-hours-1366": {
+   "sw": 1366,
+   "iw": 1366,
+   "h": 1441,
+   "rows": 11
+  },
+  "financeiro-hours-768": {
+   "sw": 768,
+   "iw": 768,
+   "h": 1624,
+   "rows": 11
+  },
+  "financeiro-hours-390": {
+   "sw": 390,
+   "iw": 390,
+   "h": 2704,
+   "rows": 11
+  },
+  "financeiro-clients-1920": {
+   "sw": 1920,
+   "iw": 1920,
+   "h": 73794,
+   "rows": 1010,
+   "cortado": true
+  },
+  "financeiro-clients-1366": {
+   "sw": 1366,
+   "iw": 1366,
+   "h": 73813,
+   "rows": 1010,
+   "cortado": true
+  },
+  "financeiro-clients-768": {
+   "sw": 768,
+   "iw": 768,
+   "h": 73857,
+   "rows": 1010,
+   "cortado": true
+  },
+  "financeiro-clients-390": {
+   "sw": 390,
+   "iw": 390,
+   "h": 141929,
+   "rows": 1010,
+   "cortado": true
+  },
+  "financeiro-finance-1920": {
+   "sw": 1920,
+   "iw": 1920,
+   "h": 794354,
+   "rows": 12020,
+   "cortado": true
+  },
+  "financeiro-finance-1366": {
+   "sw": 1366,
+   "iw": 1366,
+   "h": 794377,
+   "rows": 12020,
+   "cortado": true
+  },
+  "financeiro-finance-768": {
+   "sw": 768,
+   "iw": 768,
+   "h": 1305847,
+   "rows": 12020,
+   "cortado": true
+  },
+  "financeiro-finance-390": {
+   "sw": 390,
+   "iw": 390,
+   "h": 2704742,
+   "rows": 12020,
+   "cortado": true
+  },
+  "financeiro-contracts-1920": {
+   "sw": 1920,
+   "iw": 1920,
+   "h": 66894,
+   "rows": 1008,
+   "cortado": true
+  },
+  "financeiro-contracts-1366": {
+   "sw": 1366,
+   "iw": 1366,
+   "h": 66941,
+   "rows": 1008,
+   "cortado": true
+  },
+  "financeiro-contracts-768": {
+   "sw": 768,
+   "iw": 768,
+   "h": 67044,
+   "rows": 1008,
+   "cortado": true
+  },
+  "financeiro-contracts-390": {
+   "sw": 390,
+   "iw": 390,
+   "h": 197631,
+   "rows": 1008,
+   "cortado": true
+  },
+  "editor-editorial-1920": {
+   "sw": 1920,
+   "iw": 1920,
+   "h": 900,
+   "rows": 3
+  },
+  "editor-editorial-1366": {
+   "sw": 1366,
+   "iw": 1366,
+   "h": 900,
+   "rows": 3
+  },
+  "editor-editorial-768": {
+   "sw": 768,
+   "iw": 768,
+   "h": 900,
+   "rows": 3
+  },
+  "editor-editorial-390": {
+   "sw": 390,
+   "iw": 390,
+   "h": 900,
+   "rows": 3
+  },
+  "editor-editorial-expandido-1366": {
+   "sw": 1366,
+   "iw": 1366,
+   "h": 900,
+   "rows": 3
+  },
+  "portal-login-1920": {
+   "sw": 1920,
+   "iw": 1920,
+   "h": 900,
+   "rows": 0
+  },
+  "portal-login-1366": {
+   "sw": 1366,
+   "iw": 1366,
+   "h": 900,
+   "rows": 0
+  },
+  "portal-login-768": {
+   "sw": 768,
+   "iw": 768,
+   "h": 900,
+   "rows": 0
+  },
+  "portal-login-390": {
+   "sw": 390,
+   "iw": 390,
+   "h": 900,
+   "rows": 0
+  },
+  "cliente-portal-1920": {
+   "sw": 1920,
+   "iw": 1920,
+   "h": 1268,
+   "rows": 0
+  },
+  "cliente-portal-1366": {
+   "sw": 1366,
+   "iw": 1366,
+   "h": 1268,
+   "rows": 0
+  },
+  "cliente-portal-768": {
+   "sw": 768,
+   "iw": 768,
+   "h": 1186,
+   "rows": 0
+  },
+  "cliente-portal-390": {
+   "sw": 390,
+   "iw": 390,
+   "h": 1315,
+   "rows": 0
+  },
+  "cliente-portal-expandido-1366": {
+   "sw": 1366,
+   "iw": 1366,
+   "h": 1268,
+   "rows": 0
+  },
+  "admin-estado-erro-api-work-1366": {
+   "sw": 1366,
+   "iw": 1366,
+   "h": 900,
+   "rows": 0
+  },
+  "admin-estado-carregando-1366": {
+   "sw": 1366,
+   "iw": 1366,
+   "h": 900,
+   "rows": 0
+  }
+ },
+ "axe": {
+  "login-ADMIN": [],
+  "ADMIN-home": [
+   {
+    "id": "empty-table-header",
+    "impact": "minor",
+    "n": 1,
+    "help": "Table header text should not be empty",
+    "ex": [
+     "th:nth-child(5) | Element does not have text that is visible to screen readers"
+    ]
+   }
+  ],
+  "ADMIN-cases": [],
+  "ADMIN-agenda": [
+   {
+    "id": "color-contrast",
+    "impact": "serious",
+    "n": 2,
+    "help": "Elements must meet minimum color contrast ratio thresholds",
+    "ex": [
+     ".other.day:nth-child(8) > .day-number | Element has insufficient color contrast of 2.45 (foreground color: #9aa3ab, background color: #fafaf8, font size: 9.0pt (12px), font weight: bold). Expected contrast ratio of 4.5:1",
+     ".other.day:nth-child(49) > .day-number | Element has insufficient color contrast of 2.45 (foreground color: #9aa3ab, background color: #fafaf8, font size: 9.0pt (12px), font weight: bold). Expected contrast ratio of 4.5:1"
+    ]
+   }
+  ],
+  "ADMIN-hours": [
+   {
+    "id": "empty-table-header",
+    "impact": "minor",
+    "n": 2,
+    "help": "Table header text should not be empty",
+    "ex": [
+     "section:nth-child(4) > .table-wrap > table > thead > tr > th:nth-child(4) | Element does not have text that is visible to screen readers",
+     "th:nth-child(7) | Element does not have text that is visible to screen readers"
+    ]
+   }
+  ],
+  "ADMIN-notices": [
+   {
+    "id": "empty-table-header",
+    "impact": "minor",
+    "n": 3,
+    "help": "Table header text should not be empty",
+    "ex": [
+     "section:nth-child(2) > .table-wrap > table > thead > tr > th:nth-child(5) | Element does not have text that is visible to screen readers",
+     "section:nth-child(5) > .table-wrap > table > thead > tr > th:nth-child(5) | Element does not have text that is visible to screen readers",
+     "section:nth-child(6) > .table-wrap > table > thead > tr > th:nth-child(3) | Element does not have text that is visible to screen readers"
+    ]
+   }
+  ],
+  "ADMIN-templates": [
+   {
+    "id": "empty-table-header",
+    "impact": "minor",
+    "n": 1,
+    "help": "Table header text should not be empty",
+    "ex": [
+     "th:nth-child(3) | Element does not have text that is visible to screen readers"
+    ]
+   }
+  ],
+  "ADMIN-clients": [
+   {
+    "id": "empty-table-header",
+    "impact": "minor",
+    "n": 1,
+    "help": "Table header text should not be empty",
+    "ex": [
+     "th:nth-child(4) | Element does not have text that is visible to screen readers"
+    ]
+   }
+  ],
+  "ADMIN-finance": [
+   {
+    "id": "empty-table-header",
+    "impact": "minor",
+    "n": 2,
+    "help": "Table header text should not be empty",
+    "ex": [
+     "th:nth-child(6) | Element does not have text that is visible to screen readers",
+     "section:nth-child(4) > .table-wrap > table > thead > tr > th:nth-child(5) | Element does not have text that is visible to screen readers"
+    ]
+   }
+  ],
+  "ADMIN-contracts": [
+   {
+    "id": "empty-table-header",
+    "impact": "minor",
+    "n": 1,
+    "help": "Table header text should not be empty",
+    "ex": [
+     "th:nth-child(5) | Element does not have text that is visible to screen readers"
+    ]
+   }
+  ],
+  "ADMIN-leads": [],
+  "ADMIN-support": [
+   {
+    "id": "empty-table-header",
+    "impact": "minor",
+    "n": 1,
+    "help": "Table header text should not be empty",
+    "ex": [
+     "th:nth-child(6) | Element does not have text that is visible to screen readers"
+    ]
+   }
+  ],
+  "ADMIN-team": [
+   {
+    "id": "empty-table-header",
+    "impact": "minor",
+    "n": 1,
+    "help": "Table header text should not be empty",
+    "ex": [
+     "th:nth-child(6) | Element does not have text that is visible to screen readers"
+    ]
+   }
+  ],
+  "ADMIN-case": [
+   {
+    "id": "empty-table-header",
+    "impact": "minor",
+    "n": 2,
+    "help": "Table header text should not be empty",
+    "ex": [
+     "th:nth-child(5) | Element does not have text that is visible to screen readers",
+     "section:nth-child(5) > .table-wrap > table > thead > tr > th:nth-child(4) | Element does not have text that is visible to screen readers"
+    ]
+   }
+  ],
+  "JURIDICO-home": [],
+  "JURIDICO-cases": [],
+  "JURIDICO-agenda": [
+   {
+    "id": "color-contrast",
+    "impact": "serious",
+    "n": 2,
+    "help": "Elements must meet minimum color contrast ratio thresholds",
+    "ex": [
+     ".other.day:nth-child(8) > .day-number | Element has insufficient color contrast of 2.45 (foreground color: #9aa3ab, background color: #fafaf8, font size: 9.0pt (12px), font weight: bold). Expected contrast ratio of 4.5:1",
+     ".other.day:nth-child(49) > .day-number | Element has insufficient color contrast of 2.45 (foreground color: #9aa3ab, background color: #fafaf8, font size: 9.0pt (12px), font weight: bold). Expected contrast ratio of 4.5:1"
+    ]
+   }
+  ],
+  "JURIDICO-hours": [],
+  "JURIDICO-notices": [
+   {
+    "id": "empty-table-header",
+    "impact": "minor",
+    "n": 1,
+    "help": "Table header text should not be empty",
+    "ex": [
+     "th:nth-child(3) | Element does not have text that is visible to screen readers"
+    ]
+   }
+  ],
+  "JURIDICO-templates": [
+   {
+    "id": "empty-table-header",
+    "impact": "minor",
+    "n": 1,
+    "help": "Table header text should not be empty",
+    "ex": [
+     "th:nth-child(3) | Element does not have text that is visible to screen readers"
+    ]
+   }
+  ],
+  "JURIDICO-clients": [],
+  "JURIDICO-leads": [],
+  "JURIDICO-support": [],
+  "FINANCEIRO-home": [
+   {
+    "id": "empty-table-header",
+    "impact": "minor",
+    "n": 1,
+    "help": "Table header text should not be empty",
+    "ex": [
+     "th:nth-child(5) | Element does not have text that is visible to screen readers"
+    ]
+   }
+  ],
+  "FINANCEIRO-hours": [
+   {
+    "id": "empty-table-header",
+    "impact": "minor",
+    "n": 2,
+    "help": "Table header text should not be empty",
+    "ex": [
+     "section:nth-child(4) > .table-wrap > table > thead > tr > th:nth-child(4) | Element does not have text that is visible to screen readers",
+     "th:nth-child(7) | Element does not have text that is visible to screen readers"
+    ]
+   }
+  ],
+  "FINANCEIRO-clients": [
+   {
+    "id": "empty-table-header",
+    "impact": "minor",
+    "n": 1,
+    "help": "Table header text should not be empty",
+    "ex": [
+     "th:nth-child(4) | Element does not have text that is visible to screen readers"
+    ]
+   }
+  ],
+  "FINANCEIRO-finance": [
+   {
+    "id": "empty-table-header",
+    "impact": "minor",
+    "n": 2,
+    "help": "Table header text should not be empty",
+    "ex": [
+     "th:nth-child(6) | Element does not have text that is visible to screen readers",
+     "section:nth-child(4) > .table-wrap > table > thead > tr > th:nth-child(5) | Element does not have text that is visible to screen readers"
+    ]
+   }
+  ],
+  "FINANCEIRO-contracts": [
+   {
+    "id": "empty-table-header",
+    "impact": "minor",
+    "n": 1,
+    "help": "Table header text should not be empty",
+    "ex": [
+     "th:nth-child(5) | Element does not have text that is visible to screen readers"
+    ]
+   }
+  ],
+  "EDITOR-editorial": [
+   {
+    "id": "empty-table-header",
+    "impact": "minor",
+    "n": 1,
+    "help": "Table header text should not be empty",
+    "ex": [
+     "th:nth-child(4) | Element does not have text that is visible to screen readers"
+    ]
+   }
+  ],
+  "login-CLIENTE": [],
+  "CLIENTE-portal": []
+ },
+ "views": {
+  "ADMIN": [
+   "home",
+   "cases",
+   "agenda",
+   "hours",
+   "notices",
+   "templates",
+   "clients",
+   "finance",
+   "contracts",
+   "leads",
+   "support",
+   "team"
+  ],
+  "JURIDICO": [
+   "home",
+   "cases",
+   "agenda",
+   "hours",
+   "notices",
+   "templates",
+   "clients",
+   "leads",
+   "support"
+  ],
+  "FINANCEIRO": [
+   "home",
+   "hours",
+   "clients",
+   "finance",
+   "contracts"
+  ]
+ },
+ "a11y": {
+  "ADMIN-home": {
+   "unlabeled": [],
+   "noname": []
+  },
+  "ADMIN-cases": {
+   "unlabeled": [],
+   "noname": []
+  },
+  "ADMIN-agenda": {
+   "unlabeled": [],
+   "noname": []
+  },
+  "ADMIN-hours": {
+   "unlabeled": [],
+   "noname": []
+  },
+  "ADMIN-notices": {
+   "unlabeled": [],
+   "noname": []
+  },
+  "ADMIN-templates": {
+   "unlabeled": [],
+   "noname": []
+  },
+  "ADMIN-clients": {
+   "unlabeled": [],
+   "noname": []
+  },
+  "ADMIN-finance": {
+   "unlabeled": [],
+   "noname": []
+  },
+  "ADMIN-contracts": {
+   "unlabeled": [],
+   "noname": []
+  },
+  "ADMIN-leads": {
+   "unlabeled": [],
+   "noname": []
+  },
+  "ADMIN-support": {
+   "unlabeled": [],
+   "noname": []
+  },
+  "ADMIN-team": {
+   "unlabeled": [],
+   "noname": []
+  },
+  "ADMIN-case": {
+   "unlabeled": [],
+   "noname": []
+  },
+  "JURIDICO-home": {
+   "unlabeled": [],
+   "noname": []
+  },
+  "JURIDICO-cases": {
+   "unlabeled": [],
+   "noname": []
+  },
+  "JURIDICO-agenda": {
+   "unlabeled": [],
+   "noname": []
+  },
+  "JURIDICO-hours": {
+   "unlabeled": [],
+   "noname": []
+  },
+  "JURIDICO-notices": {
+   "unlabeled": [],
+   "noname": []
+  },
+  "JURIDICO-templates": {
+   "unlabeled": [],
+   "noname": []
+  },
+  "JURIDICO-clients": {
+   "unlabeled": [],
+   "noname": []
+  },
+  "JURIDICO-leads": {
+   "unlabeled": [],
+   "noname": []
+  },
+  "JURIDICO-support": {
+   "unlabeled": [],
+   "noname": []
+  },
+  "FINANCEIRO-home": {
+   "unlabeled": [],
+   "noname": []
+  },
+  "FINANCEIRO-hours": {
+   "unlabeled": [],
+   "noname": []
+  },
+  "FINANCEIRO-clients": {
+   "unlabeled": [],
+   "noname": []
+  },
+  "FINANCEIRO-finance": {
+   "unlabeled": [],
+   "noname": []
+  },
+  "FINANCEIRO-contracts": {
+   "unlabeled": [],
+   "noname": []
+  },
+  "EDITOR-editorial": {
+   "unlabeled": [],
+   "noname": []
+  },
+  "CLIENTE-portal": {
+   "unlabeled": [],
+   "noname": []
+  }
+ },
+ "actions": {
+  "admin-home": {
+   "search": "Buscar no ERP",
+   "case-new": "Novo processo",
+   "task-open": "Prazo no passado",
+   "complete": "Concluir"
+  },
+  "admin-cases": {
+   "search": "Buscar no ERP",
+   "case-new": "Novo processo"
+  },
+  "admin-agenda": {
+   "search": "Buscar no ERP",
+   "agenda-mode": "Ver em lista",
+   "task": "Novo compromisso",
+   "agenda-month": "‹ Anterior",
+   "task-open": "VOL-Tarefa"
+  },
+  "admin-hours": {
+   "search": "Buscar no ERP",
+   "timer-start": "Iniciar cronômetro",
+   "hours-new": "Lançar horas",
+   "hours-period": "Filtrar período",
+   "hours-bill": "Faturar",
+   "hours-edit": "Editar",
+   "hours-remove": "Remover"
+  },
+  "admin-notices": {
+   "search": "Buscar no ERP",
+   "notices-sync": "Buscar agora",
+   "monitor-new": "Monitorar OAB",
+   "notice": "Analisar",
+   "monitor-toggle": "Pausar",
+   "holiday-new": "Novo feriado"
+  },
+  "admin-templates": {
+   "search": "Buscar no ERP",
+   "template-edit": "Novo modelo",
+   "template-remove": "Remover",
+   "office-edit": "Editar dados"
+  },
+  "admin-clients": {
+   "search": "Buscar no ERP",
+   "conflict": "Verificar conflito",
+   "client": "Novo cliente",
+   "client-profile": "Camila Duarte",
+   "invite": "Gerar convite",
+   "revoke": "Revogar"
+  },
+  "admin-finance": {
+   "search": "Buscar no ERP",
+   "expense": "Nova despesa",
+   "contract": "Novo contrato",
+   "invoice": "Abrir parcela",
+   "expense-pay": "Registrar pagamento"
+  },
+  "admin-contracts": {
+   "search": "Buscar no ERP",
+   "contract": "Novo contrato",
+   "contract-detail": "Abrir contrato"
+  },
+  "admin-leads": {
+   "search": "Buscar no ERP",
+   "lead-new": "Nova oportunidade",
+   "open-lead": "\"><img src=x onerror=\"(window.__xss=wind"
+  },
+  "admin-support": {
+   "search": "Buscar no ERP",
+   "support": "Abrir solicitação"
+  },
+  "admin-team": {
+   "search": "Buscar no ERP",
+   "team": "Novo usuário",
+   "team-rate": "Valor da hora",
+   "team-toggle": "Suspender",
+   "team-unlock": "Desbloquear"
+  },
+  "admin-case": {
+   "search": "Buscar no ERP",
+   "timer-start": "Cronômetro",
+   "hours-case": "Lançar horas",
+   "template-case": "Gerar documento",
+   "case-edit": "Editar processo",
+   "update": "Registrar andamento",
+   "task": "Novo compromisso",
+   "task-open": "\"><img src=x onerror=\"(window.__xss=wind",
+   "complete": "Concluir",
+   "party-new": "Adicionar parte",
+   "upload": "Anexar documento"
+  },
+  "juridico-home": {
+   "search": "Buscar no ERP",
+   "case-new": "Novo processo"
+  },
+  "juridico-cases": {
+   "search": "Buscar no ERP",
+   "case-new": "Novo processo"
+  },
+  "juridico-agenda": {
+   "search": "Buscar no ERP",
+   "agenda-mode": "Ver em lista",
+   "task": "Novo compromisso",
+   "agenda-month": "‹ Anterior"
+  },
+  "juridico-hours": {
+   "search": "Buscar no ERP",
+   "timer-start": "Iniciar cronômetro",
+   "hours-new": "Lançar horas",
+   "hours-period": "Filtrar período"
+  },
+  "juridico-notices": {
+   "search": "Buscar no ERP",
+   "notices-sync": "Buscar agora"
+  },
+  "juridico-templates": {
+   "search": "Buscar no ERP"
+  },
+  "juridico-clients": {
+   "search": "Buscar no ERP",
+   "conflict": "Verificar conflito",
+   "client": "Novo cliente"
+  },
+  "juridico-leads": {
+   "search": "Buscar no ERP",
+   "lead-new": "Nova oportunidade"
+  },
+  "juridico-support": {
+   "search": "Buscar no ERP"
+  },
+  "financeiro-home": {
+   "search": "Buscar no ERP",
+   "contract": "Novo contrato",
+   "expense-pay": "Registrar pagamento"
+  },
+  "financeiro-hours": {
+   "search": "Buscar no ERP",
+   "hours-period": "Filtrar período",
+   "hours-bill": "Faturar"
+  },
+  "financeiro-clients": {
+   "search": "Buscar no ERP",
+   "client": "Novo cliente",
+   "client-profile": "Camila Duarte"
+  },
+  "financeiro-finance": {
+   "search": "Buscar no ERP",
+   "expense": "Nova despesa",
+   "contract": "Novo contrato",
+   "invoice": "Abrir parcela",
+   "expense-pay": "Registrar pagamento"
+  },
+  "financeiro-contracts": {
+   "search": "Buscar no ERP",
+   "contract": "Novo contrato",
+   "contract-detail": "Abrir contrato"
+  },
+  "editor-editorial": {
+   "site-content": "Editar conteúdo institucional",
+   "article": "Novo artigo"
+  },
+  "cliente-portal": {
+   "account": "Minha conta",
+   "portal-request": "Solicitar atendimento"
+  }
+ },
+ "modal_a11y": {
+  "admin-home-search": {
+   "title": "Buscar no ERP",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-home-case-new": {
+   "title": "Novo processo",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-home-task-open": {
+   "title": "Prazo no passado",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-cases-search": {
+   "title": "Buscar no ERP",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-cases-case-new": {
+   "title": "Novo processo",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-agenda-search": {
+   "title": "Buscar no ERP",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-agenda-task": {
+   "title": "Novo compromisso",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-agenda-task-open": {
+   "title": "Prazo no passado",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-hours-search": {
+   "title": "Buscar no ERP",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-hours-timer-start": {
+   "title": "Iniciar cronômetro",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-hours-hours-new": {
+   "title": "Lançar horas",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-hours-hours-bill": {
+   "title": "Faturar horas",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-hours-hours-edit": {
+   "title": "Editar lançamento",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-hours-hours-remove": {
+   "title": "Remover lançamento",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-notices-search": {
+   "title": "Buscar no ERP",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-notices-monitor-new": {
+   "title": "Monitorar OAB no DJEN",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-notices-notice": {
+   "title": "VOL-9",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-notices-monitor-toggle": {
+   "title": "Pausar monitoramento",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-notices-holiday-new": {
+   "title": "Novo feriado ou suspensão",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-templates-search": {
+   "title": "Buscar no ERP",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-templates-template-edit": {
+   "title": "Novo modelo",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-templates-template-remove": {
+   "title": "Remover modelo",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-templates-office-edit": {
+   "title": "Dados do escritório",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-clients-search": {
+   "title": "Buscar no ERP",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-clients-conflict": {
+   "title": "Verificar conflito de interesses",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-clients-client": {
+   "title": "Novo cliente",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-clients-client-profile": {
+   "title": "Camila Duarte",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-clients-revoke": {
+   "title": "Revogar acesso ao portal",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-finance-search": {
+   "title": "Buscar no ERP",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-finance-expense": {
+   "title": "Nova despesa",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-finance-contract": {
+   "title": "Novo contrato de honorários",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-finance-invoice": {
+   "title": "Honorários pela revisão de contrato",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-finance-expense-pay": {
+   "title": "Registrar pagamento da despesa",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-contracts-search": {
+   "title": "Buscar no ERP",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-contracts-contract": {
+   "title": "Novo contrato de honorários",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-contracts-contract-detail": {
+   "title": "\"><img src=x onerror=\"(window.__xss=window.__xss||[]).push('contract')\">",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-leads-search": {
+   "title": "Buscar no ERP",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-leads-lead-new": {
+   "title": "Nova oportunidade",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-leads-open-lead": {
+   "title": "\"><img src=x onerror=\"(window.__xss=window.__xss||[]).push('lead.name')\">",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-support-search": {
+   "title": "Buscar no ERP",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-support-support": {
+   "title": "Atender solicitação",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-team-search": {
+   "title": "Buscar no ERP",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-team-team": {
+   "title": "Novo usuário da equipe",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-team-team-rate": {
+   "title": "Valor da hora",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-team-team-toggle": {
+   "title": "Suspender acesso",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-team-team-unlock": {
+   "title": "Desbloquear acesso",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-case-search": {
+   "title": "Buscar no ERP",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-case-timer-start": {
+   "title": "Iniciar cronômetro",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-case-hours-case": {
+   "title": "Lançar horas",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-case-template-case": {
+   "title": "Gerar documento",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-case-case-edit": {
+   "title": "Editar processo",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-case-update": {
+   "title": "Registrar andamento",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-case-task": {
+   "title": "Novo compromisso",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-case-task-open": {
+   "title": "\"><img src=x onerror=\"(window.__xss=window.__xss||[]).push('task.title')\">",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-case-party-new": {
+   "title": "Adicionar parte ao processo",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "admin-case-upload": {
+   "title": "Anexar documento",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "juridico-home-search": {
+   "title": "Buscar no ERP",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "juridico-home-case-new": {
+   "title": "Novo processo",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "juridico-cases-search": {
+   "title": "Buscar no ERP",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "juridico-cases-case-new": {
+   "title": "Novo processo",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "juridico-agenda-search": {
+   "title": "Buscar no ERP",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "juridico-agenda-task": {
+   "title": "Novo compromisso",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "juridico-hours-search": {
+   "title": "Buscar no ERP",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "juridico-hours-timer-start": {
+   "title": "Iniciar cronômetro",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "juridico-hours-hours-new": {
+   "title": "Lançar horas",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "juridico-notices-search": {
+   "title": "Buscar no ERP",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "juridico-templates-search": {
+   "title": "Buscar no ERP",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "juridico-clients-search": {
+   "title": "Buscar no ERP",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "juridico-clients-conflict": {
+   "title": "Verificar conflito de interesses",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "juridico-clients-client": {
+   "title": "Novo cliente",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "juridico-leads-search": {
+   "title": "Buscar no ERP",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "juridico-leads-lead-new": {
+   "title": "Nova oportunidade",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "juridico-support-search": {
+   "title": "Buscar no ERP",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "financeiro-home-search": {
+   "title": "Buscar no ERP",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "financeiro-home-contract": {
+   "title": "Novo contrato de honorários",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "financeiro-home-expense-pay": {
+   "title": "Registrar pagamento da despesa",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "financeiro-hours-search": {
+   "title": "Buscar no ERP",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "financeiro-hours-hours-bill": {
+   "title": "Faturar horas",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "financeiro-clients-search": {
+   "title": "Buscar no ERP",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "financeiro-clients-client": {
+   "title": "Novo cliente",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "financeiro-clients-client-profile": {
+   "title": "Camila Duarte",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "financeiro-finance-search": {
+   "title": "Buscar no ERP",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "financeiro-finance-expense": {
+   "title": "Nova despesa",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "financeiro-finance-contract": {
+   "title": "Novo contrato de honorários",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "financeiro-finance-invoice": {
+   "title": "Honorários pela revisão de contrato",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "financeiro-finance-expense-pay": {
+   "title": "Registrar pagamento da despesa",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "financeiro-contracts-search": {
+   "title": "Buscar no ERP",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "financeiro-contracts-contract": {
+   "title": "Novo contrato de honorários",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "financeiro-contracts-contract-detail": {
+   "title": "\"><img src=x onerror=\"(window.__xss=window.__xss||[]).push('contract')\">",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "editor-editorial-site-content": {
+   "title": "Conteúdo institucional",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "editor-editorial-article": {
+   "title": "Novo artigo",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "cliente-portal-account": {
+   "title": "Minha conta",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  },
+  "cliente-portal-portal-request": {
+   "title": "Solicitar atendimento",
+   "unlabeled": [],
+   "focus": "<button type=\"button\" id=\"close-dialog\" class=\"icon-button\" aria-label=\"Fechar\">"
+  }
+ },
+ "errs": [
+  "admin-agenda-agenda-month: Page.evaluate: TypeError: Cannot read properties of null (reading 'click')\n    at eval (eval at evaluate (:302:30), <anonymous>:1:55)\n    at UtilityScript.evaluate (<anonymo",
+  "juridico-agenda-agenda-month: Page.evaluate: TypeError: Cannot read properties of null (reading 'click')\n    at eval (eval at evaluate (:302:30), <anonymous>:1:55)\n    at UtilityScript.evaluate (<anon"
+ ],
+ "keyboard": [
+  "BUTTON Visão geral | outline=solid 3px rgb(173, 121, 56) | shadow=none",
+  "BUTTON Processos | outline=solid 3px rgb(173, 121, 56) | shadow=none",
+  "BUTTON Prazos e agenda | outline=solid 3px rgb(173, 121, 56) | shadow=none",
+  "BUTTON Controle de horas | outline=solid 3px rgb(173, 121, 56) | shadow=none",
+  "BUTTON Intimações | outline=solid 3px rgb(173, 121, 56) | shadow=none",
+  "BUTTON Modelos | outline=solid 3px rgb(173, 121, 56) | shadow=none",
+  "BUTTON Clientes | outline=solid 3px rgb(173, 121, 56) | shadow=none",
+  "BUTTON Financeiro | outline=solid 3px rgb(173, 121, 56) | shadow=none",
+  "BUTTON Contratos | outline=solid 3px rgb(173, 121, 56) | shadow=none",
+  "BUTTON Interessados | outline=solid 3px rgb(173, 121, 56) | shadow=none",
+  "BUTTON Atendimentos do portal | outline=solid 3px rgb(173, 121, 56) | shadow=none",
+  "BUTTON Equipe e acessos | outline=solid 3px rgb(173, 121, 56) | shadow=none",
+  "A Painel editorial | outline=solid 3px rgb(173, 121, 56) | shadow=none",
+  "BUTTON Minha conta | outline=solid 3px rgb(173, 121, 56) | shadow=none",
+  "BUTTON Instalar ERP | outline=solid 3px rgb(173, 121, 56) | shadow=none",
+  "BUTTON Sair | outline=solid 3px rgb(173, 121, 56) | shadow=none",
+  "BUTTON Buscar no ERP | outline=solid 3px rgb(173, 121, 56) | shadow=none",
+  "BUTTON Novo processo | outline=solid 3px rgb(173, 121, 56) | shadow=none",
+  "BUTTON Ver intimações | outline=solid 3px rgb(173, 121, 56) | shadow=none",
+  "BUTTON Ver agenda | outline=solid 3px rgb(173, 121, 56) | shadow=none",
+  "BUTTON Prazo no passado | outline=solid 3px rgb(173, 121, 56) | shadow=none",
+  "BUTTON Concluir | outline=solid 3px rgb(173, 121, 56) | shadow=none",
+  "BUTTON VOL-Tarefa | outline=solid 3px rgb(173, 121, 56) | shadow=none",
+  "BUTTON Concluir | outline=solid 3px rgb(173, 121, 56) | shadow=none",
+  "BUTTON VOL-Tarefa | outline=solid 3px rgb(173, 121, 56) | shadow=none",
+  "BUTTON Concluir | outline=solid 3px rgb(173, 121, 56) | shadow=none",
+  "BUTTON VOL-Tarefa | outline=solid 3px rgb(173, 121, 56) | shadow=none",
+  "BUTTON Concluir | outline=solid 3px rgb(173, 121, 56) | shadow=none",
+  "BUTTON VOL-Tarefa | outline=solid 3px rgb(173, 121, 56) | shadow=none",
+  "BUTTON Concluir | outline=solid 3px rgb(173, 121, 56) | shadow=none"
+ ],
+ "console": {
+  "ADMIN": [
+   "Failed to load resource: net::ERR_FAILED",
+   "Access to fetch at 'https://comunicaapi.pje.jus.br/api/v1/comunicacao?numeroOab=999001&ufOab=SP&dataDisponibilizacaoInicio=2026-12-09&dataDisponibiliz",
+   "Failed to load resource: net::ERR_FAILED",
+   "Failed to load resource: net::ERR_FAILED",
+   "Access to fetch at 'https://comunicaapi.pje.jus.br/api/v1/comunicacao?numeroOab=777001&ufOab=SP&dataDisponibilizacaoInicio=2026-12-09&dataDisponibiliz",
+   "Failed to load resource: net::ERR_FAILED",
+   "Failed to load resource: net::ERR_FAILED",
+   "Failed to load resource: net::ERR_FAILED",
+   "Failed to load resource: net::ERR_FAILED"
+  ],
+  "JURIDICO": [],
+  "FINANCEIRO": [],
+  "EDITOR": [],
+  "CLIENTE": []
+ },
+ "agenda_actions": [
+  "search:Buscar no ERP",
+  "agenda-mode:Ver em lista",
+  "task:Novo compromisso",
+  "agenda-month:‹ Anterior",
+  "agenda-month:Hoje",
+  "agenda-month:Próximo ›",
+  "task-open:VOL-Tarefa",
+  "task-open:VOL-Tarefa",
+  "task-open:VOL-Tarefa",
+  "task-open:VOL-Tarefa",
+  "task-open:VOL-Tarefa",
+  "task-open:VOL-Tarefa",
+  "task-open:VOL-Tarefa",
+  "task-open:VOL-Tarefa",
+  "task-open:VOL-Tarefa"
+ ]
+}

@@ -1,0 +1,32 @@
+BEGIN
+CREATE INDEX
+                                                                         QUERY PLAN                                                                         
+------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=100962.44..100992.45 rows=12005 width=305) (actual time=22.012..22.291 rows=12005 loops=1)
+   Sort Key: i.due_on, i.id
+   Sort Method: quicksort  Memory: 1541kB
+   ->  Hash Join  (cost=73.11..100149.02 rows=12005 width=305) (actual time=7.339..18.039 rows=12005 loops=1)
+         Hash Cond: (c.client_id = p.id)
+         ->  Hash Join  (cost=35.55..288.24 rows=12005 width=258) (actual time=0.176..2.484 rows=12005 loops=1)
+               Hash Cond: (i.contract_id = c.id)
+               ->  Seq Scan on invoices i  (cost=0.00..221.05 rows=12005 width=229) (actual time=0.013..0.536 rows=12005 loops=1)
+               ->  Hash  (cost=23.02..23.02 rows=1002 width=37) (actual time=0.156..0.157 rows=1002 loops=1)
+                     Buckets: 1024  Batches: 1  Memory Usage: 71kB
+                     ->  Seq Scan on contracts c  (cost=0.00..23.02 rows=1002 width=37) (actual time=0.008..0.100 rows=1002 loops=1)
+         ->  Hash  (cost=25.03..25.03 rows=1003 width=23) (actual time=7.103..7.103 rows=1004 loops=1)
+               Buckets: 1024  Batches: 1  Memory Usage: 63kB
+               ->  Seq Scan on clients p  (cost=0.00..25.03 rows=1003 width=23) (actual time=6.958..7.043 rows=1004 loops=1)
+         SubPlan 1
+           ->  Aggregate  (cost=8.30..8.31 rows=1 width=32) (actual time=0.000..0.000 rows=1 loops=12005)
+                 ->  Index Scan using receipts_invoice_id_idx on receipts r  (cost=0.28..8.30 rows=1 width=5) (actual time=0.000..0.000 rows=0 loops=12005)
+                       Index Cond: (invoice_id = i.id)
+                       Filter: (reversed_at IS NULL)
+ Planning Time: 0.767 ms
+ JIT:
+   Functions: 28
+   Options: Inlining false, Optimization false, Expressions true, Deforming true
+   Timing: Generation 0.523 ms (Deform 0.276 ms), Inlining 0.000 ms, Optimization 0.332 ms, Emission 6.630 ms, Total 7.485 ms
+ Execution Time: 31.008 ms
+(25 rows)
+
+ROLLBACK

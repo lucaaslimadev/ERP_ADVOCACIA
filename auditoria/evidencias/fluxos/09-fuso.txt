@@ -1,0 +1,7 @@
+== simulacao 23:30 BRT (02:30 UTC do dia seguinte): datas derivadas em cada fuso de sessao
+SET
+UTC|2026-12-15|2026-12-14
+SET
+America/Sao_Paulo|2026-12-14|2026-12-14
+== Java: LocalDate.now() sem zona na JVM UTC as 23:30 BRT
+2026-12-15 vs BRT 2026-12-14

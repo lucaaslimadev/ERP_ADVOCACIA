@@ -1,0 +1,12 @@
+== processo: CNJ com DV errado (00), CNJ valido 1000123-64.2026.8.26.0100, duplicado, 19 digitos
+{"id":2008} [HTTP 200]
+{"id":2009} [HTTP 200]
+{"message":"O registro já existe ou a referência informada não está disponível."} [HTTP 409]
+{"message":"Informe os 20 dígitos do número CNJ ou deixe em branco."} [HTTP 400]
+== duplo envio simultaneo de processo sem CNJ
+{"id":2011}{"id":2012} [HTTP 200]
+ [HTTP 200]
+2008|Proc DV errado|1000999-00.2026.8.26.0100|10
+2009|Proc QA 1|1000123-64.2026.8.26.0100|10
+2011|Proc duplo envio||10
+2012|Proc duplo envio||10

@@ -1,0 +1,63 @@
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] --------------------< br.com.carreira:erp-juridico >--------------------
+[INFO] Building erp-juridico 0.1.0
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ erp-juridico ---
+[INFO] Copying 1 resource from src/main/resources to target/classes
+[INFO] Copying 22 resources from src/main/resources to target/classes
+[INFO] 
+[INFO] --- compiler:3.14.1:compile (default-compile) @ erp-juridico ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 28 source files with javac [debug parameters release 21] to target/classes
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ erp-juridico ---
+[INFO] skip non existing resourceDirectory /tmp/w/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.14.1:testCompile (default-testCompile) @ erp-juridico ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 3 source files with javac [debug parameters release 21] to target/test-classes
+[INFO] 
+[INFO] --- surefire:3.5.6:test (default-test) @ erp-juridico ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running br.com.carreira.erp.SegurancaTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.043 s -- in br.com.carreira.erp.SegurancaTest
+[INFO] Running br.com.carreira.erp.MailTest
+12:12:36.049 [smtp:127.0.0.1:3025<-/127.0.0.1:55166] INFO com.icegreen.greenmail.user.UserManager -- Created user login advogado@teste.local for address advogado@teste.local with password advogado@teste.local because it didn't exist before.
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.278 s -- in br.com.carreira.erp.MailTest
+[INFO] Running br.com.carreira.erp.IntegracoesTest
+Standard Commons Logging discovery in action with spring-jcl: please remove commons-logging.jar from classpath in order to avoid potential conflicts
+12:12:36.240 [main] INFO org.apache.pdfbox.pdmodel.font.FileSystemFontProvider -- 8 new font files found, font cache will be re-built
+12:12:36.240 [main] INFO org.apache.pdfbox.pdmodel.font.FileSystemFontProvider -- Building on-disk font cache, this may take a while
+12:12:36.246 [main] INFO org.apache.pdfbox.pdmodel.font.FileSystemFontProvider -- Finished building on-disk font cache, found 8 fonts
+12:12:36.247 [main] WARN org.apache.pdfbox.pdmodel.font.PDType1Font -- Using fallback font LiberationSans for base font Times-Roman
+12:12:36.249 [main] WARN org.apache.pdfbox.pdmodel.font.PDType1Font -- Using fallback font LiberationSans for base font Times-Bold
+12:12:36.345 [main] WARN org.apache.pdfbox.pdmodel.font.PDType1Font -- Using fallback font LiberationSans for base font Times-Roman
+12:12:36.345 [main] WARN org.apache.pdfbox.pdmodel.font.PDType1Font -- Using fallback font LiberationSans for base font Times-Bold
+12:12:36.372 [main] WARN org.apache.pdfbox.pdmodel.font.PDType1Font -- Using fallback font LiberationSans for Times-Bold
+12:12:36.374 [main] WARN org.apache.pdfbox.pdmodel.font.PDType1Font -- Using fallback font LiberationSans for Times-Roman
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.349 s -- in br.com.carreira.erp.IntegracoesTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] 
+[INFO] --- jar:3.4.2:jar (default-jar) @ erp-juridico ---
+[INFO] Building jar: /tmp/w/target/erp-juridico-0.1.0.jar
+[INFO] 
+[INFO] --- spring-boot:3.5.16:repackage (repackage) @ erp-juridico ---
+[INFO] Replacing main artifact /tmp/w/target/erp-juridico-0.1.0.jar with repackaged archive, adding nested dependencies in BOOT-INF/.
+[INFO] The original artifact has been renamed to /tmp/w/target/erp-juridico-0.1.0.jar.original
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  3.766 s
+[INFO] Finished at: 2026-12-12T12:12:37Z
+[INFO] ------------------------------------------------------------------------

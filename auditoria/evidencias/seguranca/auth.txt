@@ -1,0 +1,28 @@
+== cabecalhos /
+200 {'X-Content-Type-Options': 'nosniff', 'X-XSS-Protection': '0', 'Cache-Control': 'no-cache, no-store, max-age=0, must-revalidate', 'Pragma': 'no-cache', 'Expires': '0', 'X-Frame-Options': 'DENY', 'Content-Type': 'text/html;charset=UTF-8', 'Content-Length': '831', 'Date': 'Sat, 12 Dec 2026 12:20:10 GMT', 'Connection': 'close'}
+== cabecalhos download doc HTML (cliente A)
+200 application/octet-stream attachment; filename="=?UTF-8?Q?<img_src=3Dx_onerror=3Dalert(1)>.html?="; filename*=UTF-8''%3Cimg%20src%3Dx%20onerror%3Dalert%281%29%3E.html nosniff
+== CORS
+200 None
+== CSRF sem token
+403
+== logout invalida sessao
+apos logout 401
+== enumeracao login
+naoexist [0.004, 0.004, 0.004]
+seg.jurb [0.064, 0.063, 0.063]
+== bloqueio (conta jurb, 5 erros)
+6a tentativa: 401 b'{"message":"Acesso bloqueado por 15 minutos ap\xc3\xb3s v\xc3\xa1rias tentativas erradas. Aguarde ou pe\xc3\xa7a o desbloqueio \xc3\xa0 administra\xc3\xa7\xc3\xa3o.","twoFactor":false}'
+senha certa com bloqueio: (401, b'{"message":"Acesso bloqueado por 15 minutos ap\xc3\xb3s v\xc3\xa1rias tentativas erradas. Aguarde ou pe\xc3\xa7a o desbloqueio \xc3\xa0 administra\xc3\xa7\xc3\xa3o.","twoFactor":false}')
+inexistente apos 6: b'{"message":"Confira o usu\xc3\xa1rio e a senha.","twoFactor":false}'
+admin login 204
+desbloqueio (200, None)
+== convite reutilizado
+(404, {'message': 'Registro não encontrado.'})
+== esqueci senha (mail nao configurado)
+(503, {'message': 'A recuperação por e-mail não está configurada. Fale com a administração do escritório.'})
+== senha antiga apos troca: session_version
+(200, None)
+outra sessao apos troca: 401  mesma: 401
+== 2FA inicio sem senha
+sessao propria invalidada

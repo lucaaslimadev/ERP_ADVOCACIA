@@ -1,0 +1,18 @@
+Pascoa 2026=2026-04-05 2027=2027-03-28 2028=2028-04-16
+OK   Sexta antes do recesso, 15 uteis                        disp=2026-12-11 pub=2026-12-14(esp 2026-12-14) inicio=2026-12-15(esp 2026-12-15) fim=2027-02-04(esp 2027-02-04)
+OK   Inicio cai no recesso + Carnaval no meio                disp=2026-12-17 pub=2026-12-18(esp 2026-12-18) inicio=2027-01-21(esp 2027-01-21) fim=2027-02-12(esp 2027-02-12)
+OK   Disponibilizada durante o recesso, 5 uteis              disp=2027-01-05 pub=2027-01-21(esp 2027-01-21) inicio=2027-01-22(esp 2027-01-22) fim=2027-01-28(esp 2027-01-28)
+OK   Vespera Sexta Santa + Tiradentes, 15 uteis              disp=2026-04-01 pub=2026-04-02(esp 2026-04-02) inicio=2026-04-06(esp 2026-04-06) fim=2026-04-27(esp 2026-04-27)
+OK   Vespera Consciencia Negra 20/11, 5 uteis                disp=2026-11-18 pub=2026-11-19(esp 2026-11-19) inicio=2026-11-23(esp 2026-11-23) fim=2026-11-27(esp 2026-11-27)
+OK   Vespera Corpus Christi, 5 uteis                         disp=2026-06-02 pub=2026-06-03(esp 2026-06-03) inicio=2026-06-05(esp 2026-06-05) fim=2026-06-11(esp 2026-06-11)
+OK   Sexta antes do Carnaval, 5 uteis                        disp=2026-02-13 pub=2026-02-18(esp 2026-02-18) inicio=2026-02-19(esp 2026-02-19) fim=2026-02-25(esp 2026-02-25)
+OK   Virada de ano 2027->2028 (recesso)                      disp=2027-12-17 pub=2028-01-21(esp 2028-01-21) inicio=2028-01-24(esp 2028-01-24) fim=2028-01-28(esp 2028-01-28)
+OK   Finados segunda 02/11/2026, 5 uteis                     disp=2026-10-30 pub=2026-11-03(esp 2026-11-03) inicio=2026-11-04(esp 2026-11-04) fim=2026-11-10(esp 2026-11-10)
+OK   Sabado disponibilizacao, 1 util                         disp=2026-03-07 pub=2026-03-09(esp 2026-03-09) inicio=2026-03-10(esp 2026-03-10) fim=2026-03-10(esp 2026-03-10)
+OK   Corridos 30 dias                                        disp=2026-10-29 pub=2026-10-30(esp 2026-10-30) inicio=2026-11-03(esp 2026-11-03) fim=2026-12-02(esp 2026-12-02)
+OK   Corridos que terminam no recesso                        disp=2026-12-09 pub=2026-12-10(esp 2026-12-10) inicio=2026-12-11(esp 2026-12-11) fim=2027-01-21(esp 2027-01-21)
+DIF  Termina na Quarta de Cinzas 10/02/2027 (CPC 224 §1)     disp=2027-02-02 pub=2027-02-03(esp 2027-02-03) inicio=2027-02-04(esp 2027-02-04) fim=2027-02-10(esp 2027-02-11)
+DIF  Justica Federal: 8/12 (Lei 5.010/66 art.62)             disp=2026-12-04 pub=2026-12-07(esp 2026-12-07) inicio=2026-12-08(esp 2026-12-09) fim=2026-12-10(esp 2026-12-11)
+DIF  Justica Federal: quarta/quinta santa 2027               disp=2027-03-22 pub=2027-03-23(esp 2027-03-23) inicio=2027-03-24(esp 2027-03-29) fim=2027-03-29(esp 2027-03-31)
+OK   Feriado local cadastrado (25/01 SP) - dom 2026, sem efeito disp=2026-01-22 pub=2026-01-23(esp 2026-01-23) inicio=2026-01-26(esp 2026-01-26) fim=2026-01-27(esp 2026-01-27)
+divergencias=3

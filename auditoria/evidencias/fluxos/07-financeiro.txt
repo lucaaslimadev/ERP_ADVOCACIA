@@ -1,0 +1,29 @@
+== contrato 1000/3, 0 parcelas, 0.02/3, total negativo
+{"id":1005} [HTTP 200]
+{"message":"Informe o primeiro vencimento e de 1 a 60 parcelas."} [HTTP 400]
+{"message":"O valor deve permitir parcelas de pelo menos um centavo."} [HTTP 400]
+{"message":"Informe um valor positivo com até duas casas decimais."} [HTTP 400]
+{"message":"Registre a assinatura externa antes da ativação."} [HTTP 400]
+ [HTTP 200]
+ [HTTP 200]
+ [HTTP 200]
+ [HTTP 200]
+1|333.33|2027-01-31
+2|333.33|2027-02-28
+3|333.34|2027-03-31
+== recebimentos: excede, zero, sem data, 2 simultaneos de 200 (saldo 333.33)
+{"message":"O recebimento excede o saldo desta parcela."} [HTTP 400]
+{"message":"Informe um valor positivo com até duas casas decimais."} [HTTP 400]
+{"message":"Informe a data do recebimento."} [HTTP 400]
+ [HTTP 200]
+{"message":"O recebimento excede o saldo desta parcela."} [HTTP 400]
+ [HTTP 200]
+333.33|210.00
+== estorno sem motivo, com motivo 2x simultaneo
+{"message":"Preencha os campos obrigatórios."} [HTTP 400]
+ [HTTP 200]
+{"message":"Esse recebimento já foi estornado."} [HTTP 400]
+333.33|10.00
+== despesa: negativa, ok, pagar 2x
+{"message":"Informe um valor positivo com até duas casas decimais."} [HTTP 400]
+{"message":"Informe um valor positivo com até duas casas decimais."} [HTTP 400]

@@ -1,0 +1,761 @@
+[
+[
+"GET /api/work",
+[
+200,
+"{\"invoices\":[],\"cases\":[{\"id\":2006,\"client_id\":1009,\"owner_id\":6,\"title\":\"SEG Processo sigiloso A\",\"cnj\":\"\",\"area\":\"Cív"
+],
+[
+200,
+"{\"invoices\":[{\"id\":1,\"contract_id\":1,\"installment\":1,\"amount\":1200.00,\"due_on\":\"2026-11-14\",\"payment_url\":null,\"charge_i"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+401,
+""
+]
+],
+[
+"GET /api/cases/{B}",
+[
+404,
+"{\"message\":\"Registro não encontrado.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+401,
+""
+]
+],
+[
+"PUT /api/cases/{B}",
+[
+404,
+"{\"message\":\"Registro não encontrado.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+404,
+"{\"message\":\"Registro não encontrado.\"}"
+],
+[
+401,
+""
+]
+],
+[
+"POST /api/cases/{B}/updates",
+[
+404,
+"{\"message\":\"Registro não encontrado.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+401,
+""
+]
+],
+[
+"POST /api/tasks caseB",
+[
+404,
+"{\"message\":\"Registro não encontrado.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+401,
+""
+]
+],
+[
+"PUT /api/tasks/{B}/complete",
+[
+404,
+"{\"message\":\"Registro não encontrado.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+401,
+""
+]
+],
+[
+"GET /api/documents/{B interno}/download",
+[
+404,
+"{\"message\":\"Registro não encontrado.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+404,
+"{\"message\":\"Registro não encontrado.\"}"
+],
+[
+401,
+""
+]
+],
+[
+"GET /api/documents/{B publico}/download",
+[
+404,
+"{\"message\":\"Registro não encontrado.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+404,
+"{\"message\":\"Registro não encontrado.\"}"
+],
+[
+401,
+""
+]
+],
+[
+"PUT /api/documents/{B}/sharing",
+[
+404,
+"{\"message\":\"Registro não encontrado.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+401,
+""
+]
+],
+[
+"GET /api/clients/{B}",
+[
+404,
+"{\"message\":\"Registro não encontrado.\"}"
+],
+[
+200,
+"{\"invoices\":[{\"id\":12008,\"description\":\"SEG contrato B\",\"installment\":1,\"amount\":500.00,\"paid\":100.00,\"due_on\":\"2027-01-"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+401,
+""
+]
+],
+[
+"PUT /api/clients/{B}/whatsapp",
+[
+404,
+"{\"message\":\"Registro não encontrado.\"}"
+],
+[
+200,
+""
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+401,
+""
+]
+],
+[
+"POST /api/clients/{B}/interactions",
+[
+404,
+"{\"message\":\"Registro não encontrado.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+401,
+""
+]
+],
+[
+"GET /api/leads/{B}",
+[
+404,
+"{\"message\":\"Registro não encontrado.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+401,
+""
+]
+],
+[
+"PUT /api/support/{B}",
+[
+404,
+"{\"message\":\"Registro não encontrado.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+401,
+""
+]
+],
+[
+"GET /api/invoices/{B}/receipts",
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+200,
+"[{\"id\":4002,\"invoice_id\":12008,\"amount\":100.00,\"method\":\"Pix\",\"paid_on\":\"2026-12-05\",\"reversed_at\":null,\"reversal_reason"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+401,
+""
+]
+],
+[
+"PUT /api/invoices/{B}/link",
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+200,
+""
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+401,
+""
+]
+],
+[
+"GET /api/invoices/{B}/cobranca",
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+200,
+"{\"id\":12008,\"charge_id\":null,\"charge_status\":null,\"payment_url\":null,\"boleto_url\":null,\"pix_payload\":null,\"pix_image\":nu"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+401,
+""
+]
+],
+[
+"POST /api/expenses",
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+200,
+""
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+401,
+""
+]
+],
+[
+"PUT /api/contracts/{B}/send",
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+400,
+"{\"message\":\"Somente rascunhos podem aguardar assinatura.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+401,
+""
+]
+],
+[
+"GET /api/horas",
+[
+200,
+"{\"from\":\"2026-12-01\",\"until\":\"2026-12-12\",\"entries\":[],\"unbilled\":[],\"running\":null,\"rate\":null}"
+],
+[
+200,
+"{\"from\":\"2026-12-01\",\"until\":\"2026-12-12\",\"entries\":[{\"id\":1,\"account_id\":7,\"client_id\":1010,\"case_id\":2007,\"work_date\":"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+401,
+""
+]
+],
+[
+"PUT /api/horas/{B entry}",
+[
+400,
+"{\"message\":\"Só é possível alterar os próprios lançamentos.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+401,
+""
+]
+],
+[
+"GET /api/intimacoes",
+[
+200,
+"{\"monitors\":[],\"notices\":[],\"holidays\":[{\"day\":\"2026-12-08\",\"description\":\"Dia da Justiça\"},{\"day\":\"2027-07-09\",\"descri"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+401,
+""
+]
+],
+[
+"GET /api/modelos",
+[
+200,
+"{\"office\":{\"id\":1,\"name\":\"Danilo Carreira Advogados\",\"document\":\"\",\"address\":\"\",\"city\":\"Botucatu\",\"state\":\"SP\",\"email\":\""
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+401,
+""
+]
+],
+[
+"POST /api/modelos/{1}/gerar clientB",
+[
+404,
+"{\"message\":\"Registro não encontrado.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+401,
+""
+]
+],
+[
+"POST /api/modelos/{1}/gerar caseB",
+[
+404,
+"{\"message\":\"Registro não encontrado.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+401,
+""
+]
+],
+[
+"GET /api/search?q=SEG",
+[
+200,
+"{\"hasNext\":false,\"items\":[{\"category\":\"Agenda\",\"id\":2006,\"label\":\"Prazo SEG A\",\"description\":\"Prazo\",\"action\":\"open-case"
+],
+[
+200,
+"{\"hasNext\":false,\"items\":[{\"category\":\"Clientes\",\"id\":1009,\"label\":\"SEG Cliente A\",\"description\":\"seg.clientea@auditoria"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+401,
+""
+]
+],
+[
+"GET /api/conflitos?termo=SEG",
+[
+200,
+"{\"matches\":[{\"relation\":\"Cliente do escritório\",\"client_id\":1009,\"case_id\":null,\"name\":\"SEG Cliente A\",\"document\":\"\",\"c"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+401,
+""
+]
+],
+[
+"GET /api/assinaturas?caseId=B",
+[
+404,
+"{\"message\":\"Registro não encontrado.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+401,
+""
+]
+],
+[
+"GET /api/integracoes",
+[
+200,
+"{\"zapsign\":{\"sandbox\":true,\"configured\":false},\"email\":{\"configured\":false},\"whatsapp\":{\"inbound\":false,\"templates\":[\"le"
+],
+[
+200,
+"{\"zapsign\":{\"sandbox\":true,\"configured\":false},\"email\":{\"configured\":false},\"whatsapp\":{\"inbound\":false,\"templates\":[\"le"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+401,
+""
+]
+],
+[
+"GET /api/portal",
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+200,
+"{\"receipts\":[],\"updates\":[{\"id\":20004,\"case_id\":2006,\"description\":\"andamento publico A\",\"created_at\":\"2026-12-12T12:16:"
+],
+[
+401,
+""
+]
+],
+[
+"GET /api/editorial/articles",
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+200,
+"[{\"id\":1,\"title\":\"O que separar antes de revisar um contrato de locação\",\"slug\":\"documentos-para-revisar-contrato\",\"su"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+401,
+""
+]
+],
+[
+"GET /api/whatsapp/mensagens",
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+401,
+""
+]
+],
+[
+"POST /api/team",
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+403,
+"{\"message\":\"Acesso restrito.\"}"
+],
+[
+401,
+""
+]
+]
+]

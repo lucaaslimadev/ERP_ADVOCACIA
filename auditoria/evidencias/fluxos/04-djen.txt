@@ -1,0 +1,18 @@
+== monitor OAB para QA Juridico A (id 10)
+{"id":1} [HTTP 200]
+== importacao (endpoint do navegador) com 2 itens: um casa com 1000123-64.2026.8.26.0100, outro 1000456-16.2026.8.26.0100 sem processo; disponibilizacao sexta 11/12
+{"linked":1,"imported":2,"received":2} [HTTP 200]
+5001|1000123-64.2026.8.26.0100|2026-12-11|2026-12-14|2026-12-15|2009|20009|Pendente
+5002|1000456-16.2026.8.26.0100|2026-12-11|2026-12-14|2026-12-15|||Pendente
+== cadastrar depois o processo 1000456-16.2026.8.26.0100: a intimacao e vinculada automaticamente?
+{"id":2013} [HTTP 200]
+5002|||Pendente
+== reimportar item 1 cancelado: tarefa de analise e mantida?
+{"linked":0,"imported":0,"received":1} [HTTP 200]
+t|Pendente|t
+== tratamento: previa 15 uteis, dias invalidos, lancar prazo, lancar de novo (duplo)
+{"deadline":"2027-02-04"} [HTTP 200]
+{"message":"Informe o prazo em dias (1 a 365)."} [HTTP 400]
+{"deadline":"2027-02-04"} [HTTP 200]
+{"message":"Essa intimação já foi tratada."} [HTTP 400]
+20010|Prazo: Intimação · 1000123-64.2026.8.26.0100|2027-02-04|Prazo

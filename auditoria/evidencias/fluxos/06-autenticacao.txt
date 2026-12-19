@@ -1,0 +1,19 @@
+== esqueci a senha sem SMTP
+{"message":"A recuperação por e-mail não está configurada. Fale com a administração do escritório."} [HTTP 503]
+{"message":"A recuperação por e-mail não está configurada. Fale com a administração do escritório."} [HTTP 503]
+0
+0
+== redefinir com token invalido
+{"message":"Link inválido ou expirado. Peça um novo na tela de entrada."} [HTTP 400]
+== senha errada repetida (bloqueio)
+login 401 
+login 401 
+login 401 
+login 401 
+login 401 
+login 401 
+login 401 
+0|t
+== logout e reuso do cookie
+ [HTTP 204]
+ [HTTP 401]

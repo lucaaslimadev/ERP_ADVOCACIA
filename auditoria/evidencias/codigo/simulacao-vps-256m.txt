@@ -1,0 +1,44 @@
+Container temporário com -m 256m e JAVA_TOOL_OPTIONS da VPS
+CONTAINER ID   NAME                   CPU %     MEM USAGE / LIMIT   MEM %     NET I/O           BLOCK I/O   PIDS
+79d03bbce28c   erp-auditoria-vpssim   0.11%     234.8MiB / 256MiB   91.72%    19.5kB / 19.9kB   0B / 0B     34
+/api/work 200 9052530B 1.479005s
+/api/work 200 9052530B 1.308037s
+/api/work 200 9052530B 1.174365s
+dl2 200 9 0.089340s
+dl7 200 9 0.086448s
+dl10 200 9 0.084274s
+dl1 200 9 0.091534s
+dl6 200 9 0.087748s
+dl3 200 9 0.092011s
+dl4 200 9 0.089753s
+dl5 200 9 0.087941s
+dl9 200 9 0.088027s
+dl8 200 9 0.087448s
+concorrente work 3 500 2.390036s
+concorrente work 2 500 2.390538s
+concorrente work 5 500 3.389727s
+concorrente work 1 500 3.394083s
+concorrente work 4 200 3.534529s
+CONTAINER ID   NAME                   CPU %     MEM USAGE / LIMIT   MEM %     NET I/O           BLOCK I/O       PIDS
+79d03bbce28c   erp-auditoria-vpssim   30.68%    255.8MiB / 256MiB   99.94%    29.5MB / 36.9MB   331MB / 203MB   35
+   1 2026-12-12T12:16:48.351Z ERROR 1 --- [nio-8080-exec-5] o.a.c.c.C.[.[.[/].[dispatcherServlet]    : Servlet.service() for servlet [dispatcherServlet] in context with path [] threw exception [Handler dispatch failed: java.lang.OutOfMemoryError: Java heap space] with root cause
+   1 2026-12-12T12:16:48.351Z ERROR 1 --- [nio-8080-exec-9] o.a.c.c.C.[.[.[/].[dispatcherServlet]    : Servlet.service() for servlet [dispatcherServlet] in context with path [] threw exception [Handler dispatch failed: java.lang.OutOfMemoryError: Java heap space] with root cause
+   1 2026-12-12T12:16:49.893Z ERROR 1 --- [nio-8080-exec-4] o.a.c.c.C.[.[.[/].[dispatcherServlet]    : Servlet.service() for servlet [dispatcherServlet] in context with path [] threw exception [Handler dispatch failed: java.lang.OutOfMemoryError: Java heap space] with root cause
+   1 2026-12-12T12:16:49.896Z ERROR 1 --- [nio-8080-exec-3] o.a.c.c.C.[.[.[/].[dispatcherServlet]    : Servlet.service() for servlet [dispatcherServlet] in context with path [] threw exception [Handler dispatch failed: java.lang.OutOfMemoryError: Java heap space] with root cause
+   4 java.lang.OutOfMemoryError: Java heap space
+OOMKilled=false Status=running
+--- downloads concorrentes do documento de 10 MB (id 2)
+dl9 500 125 1.149267s
+dl4 500 125 1.161970s
+dl10 500 125 1.149428s
+dl1 500 125 1.169602s
+dl3 500 125 1.217585s
+dl8 500 125 1.205010s
+dl5 500 125 1.213810s
+dl7 500 125 1.211766s
+dl6 200 10000000 1.277145s
+dl2 200 10000000 1.291737s
+CONTAINER ID   NAME                   CPU %     MEM USAGE / LIMIT   MEM %     NET I/O          BLOCK I/O       PIDS
+79d03bbce28c   erp-auditoria-vpssim   36.15%    244MiB / 256MiB     95.30%    221MB / 58.8MB   341MB / 215MB   35
+20
+session apos 200

@@ -1,0 +1,3 @@
+admin login 204
+A (JURIDICO) registra antes o id DJEN com dados falsos: (200, {'linked': 0, 'imported': 0, 'received': 1})
+chegada da intimação real (simulada via monitor do admin): (200, {'linked': 0, 'imported': 0, 'received': 1})

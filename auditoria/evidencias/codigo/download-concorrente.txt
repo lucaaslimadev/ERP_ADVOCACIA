@@ -1,0 +1,10 @@
+
+CONTAINER ID   NAME                  CPU %     MEM USAGE / LIMIT     MEM %     NET I/O         BLOCK I/O     PIDS
+9b1cfbbfea45   erp-auditoria-app-1   0.48%     825.2MiB / 7.748GiB   10.40%    254MB / 167MB   13.7MB / 0B   50
+CONTAINER ID   NAME                  CPU %     MEM USAGE / LIMIT     MEM %     NET I/O         BLOCK I/O     PIDS
+9b1cfbbfea45   erp-auditoria-app-1   0.47%     825.2MiB / 7.748GiB   10.40%    254MB / 167MB   13.7MB / 0B   48
+    dv    |  db   
+----------+-------
+ 10216 kB | 29 MB
+(1 row)
+

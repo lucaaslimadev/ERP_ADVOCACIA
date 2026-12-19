@@ -1,0 +1,34 @@
+(200, {'id': 1})
+GET /api/work jura:200 | fin:200 | edi:403 | clia:403 | anon:401
+GET /api/cases/{B} jura:404 | fin:403 | edi:403 | clia:403 | anon:401
+PUT /api/cases/{B} jura:404 | fin:403 | edi:403 | clia:404 | anon:401
+POST /api/cases/{B}/updates jura:404 | fin:403 | edi:403 | clia:403 | anon:401
+POST /api/tasks caseB jura:404 | fin:403 | edi:403 | clia:403 | anon:401
+PUT /api/tasks/{B}/complete jura:404 | fin:403 | edi:403 | clia:403 | anon:401
+GET /api/documents/{B interno}/download jura:404 | fin:403 | edi:403 | clia:404 | anon:401
+GET /api/documents/{B publico}/download jura:404 | fin:403 | edi:403 | clia:404 | anon:401
+PUT /api/documents/{B}/sharing jura:404 | fin:403 | edi:403 | clia:403 | anon:401
+GET /api/clients/{B} jura:404 | fin:200 | edi:403 | clia:403 | anon:401
+PUT /api/clients/{B}/whatsapp jura:404 | fin:200 | edi:403 | clia:403 | anon:401
+POST /api/clients/{B}/interactions jura:404 | fin:403 | edi:403 | clia:403 | anon:401
+GET /api/leads/{B} jura:404 | fin:403 | edi:403 | clia:403 | anon:401
+PUT /api/support/{B} jura:404 | fin:403 | edi:403 | clia:403 | anon:401
+GET /api/invoices/{B}/receipts jura:403 | fin:200 | edi:403 | clia:403 | anon:401
+PUT /api/invoices/{B}/link jura:403 | fin:200 | edi:403 | clia:403 | anon:401
+GET /api/invoices/{B}/cobranca jura:403 | fin:200 | edi:403 | clia:403 | anon:401
+POST /api/expenses jura:403 | fin:200 | edi:403 | clia:403 | anon:401
+PUT /api/contracts/{B}/send jura:403 | fin:400 | edi:403 | clia:403 | anon:401
+GET /api/horas jura:200 | fin:200 | edi:403 | clia:403 | anon:401
+PUT /api/horas/{B entry} jura:400 | fin:403 | edi:403 | clia:403 | anon:401
+GET /api/intimacoes jura:200 | fin:403 | edi:403 | clia:403 | anon:401
+GET /api/modelos jura:200 | fin:403 | edi:403 | clia:403 | anon:401
+POST /api/modelos/{1}/gerar clientB jura:404 | fin:403 | edi:403 | clia:403 | anon:401
+POST /api/modelos/{1}/gerar caseB jura:404 | fin:403 | edi:403 | clia:403 | anon:401
+GET /api/search?q=SEG jura:200 | fin:200 | edi:403 | clia:403 | anon:401
+GET /api/conflitos?termo=SEG jura:200 | fin:403 | edi:403 | clia:403 | anon:401
+GET /api/assinaturas?caseId=B jura:404 | fin:403 | edi:403 | clia:403 | anon:401
+GET /api/integracoes jura:200 | fin:200 | edi:403 | clia:403 | anon:401
+GET /api/portal jura:403 | fin:403 | edi:403 | clia:200 | anon:401
+GET /api/editorial/articles jura:403 | fin:403 | edi:200 | clia:403 | anon:401
+GET /api/whatsapp/mensagens jura:403 | fin:403 | edi:403 | clia:403 | anon:401
+POST /api/team jura:403 | fin:403 | edi:403 | clia:403 | anon:401

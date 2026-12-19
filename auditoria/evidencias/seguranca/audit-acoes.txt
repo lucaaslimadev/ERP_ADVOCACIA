@@ -1,0 +1,39 @@
+Usuário interno cadastrado|9
+Processo cadastrado|8
+Documento anexado|7
+Compromisso registrado|6
+Cliente cadastrado|6
+Andamento registrado|5
+Rascunho de contrato criado|4
+Despesa registrada|3
+Recebimento registrado|3
+Contrato ativado e parcelas geradas|3
+Intimação vinculada ao processo|3
+Assinatura externa registrada|3
+Contrato marcado para assinatura externa|3
+Convite gerado|3
+Convite ativado|3
+Horas lançadas|3
+Processo atualizado|3
+Parte cadastrada no processo|2
+Solicitação criada pelo portal|2
+Contrato publicado no portal|2
+Oportunidade cadastrada|2
+OAB monitorada no DJEN|2
+Prazo lançado a partir de intimação|1
+Usuário desativado|1
+Senha alterada pelo próprio usuário|1
+Valor da hora alterado|1
+Intimação descartada|1
+Compromisso concluído|1
+Nova versão anexada|1
+Artigo publicado|1
+Atendimento registrado|1
+Link de cobrança atualizado|1
+Compromisso alterado|1
+Acesso desbloqueado|1
+Recebimento estornado|1
+Horas faturadas|1
+Documento compartilhado|1
+Intimação tratada|1
+Avisos pelo WhatsApp desativados|1

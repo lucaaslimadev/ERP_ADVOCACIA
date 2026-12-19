@@ -1,0 +1,12 @@
+== criar usuario JURIDICO de teste
+ [HTTP 200]
+login 204 
+{"role":"JURIDICO","name":"QA Juridico A","csrf":"e8e0fa0a-25f0-457f-be19-853c54c6bc3a","id":10} [HTTP 200]
+== cliente: CPF invalido / CPF valido / duplicado / vazio
+{"message":"CPF inválido. Confira os números."} [HTTP 400]
+{"message":"CPF inválido. Confira os números."} [HTTP 400]
+{"id":1007} [HTTP 200]
+{"message":"Já existe um cliente com este CPF."} [HTTP 400]
+{"message":"CNPJ inválido. Confira os números."} [HTTP 400]
+{"id":1008} [HTTP 200]
+{"message":"Preencha os campos obrigatórios."} [HTTP 400]

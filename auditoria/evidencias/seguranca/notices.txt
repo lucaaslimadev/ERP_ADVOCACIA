@@ -1,0 +1,10 @@
+admin login 204
+A importa intimacao forjada p/ CNJ de B (200, {'linked': 1, 'imported': 1, 'received': 1})
+A ve: [(5005, 2007, 'SEG Processo sigiloso B')]
+caso B updates: ['Intimação no DJEN (TJSP · Vara forjada). Disponibilizada em ', 'andamento publico B'] tasks: [('Analisar intimação do DJEN · TJSP · Vara forjada', None), ('Prazo SEG B', None)]
+A descarta (200, {})
+tasks B depois: [('Analisar intimação do DJEN · TJSP · Vara forjada', '2026-12-12T12:17:21.918+00:00'), ('Prazo SEG B', None)]
+alvo [(5002, 990000002, False)]
+A marca cancelada (200, {'linked': 0, 'imported': 0, 'received': 1})
+depois: [(5002, True)]
+{"matches": [{"relation": "Parte contrária", "client_id": 1010, "case_id": 2007, "name": "SEG Parte Contraria X", "document": "", "case_title": "SEG Processo sigiloso B", "detail": "Cliente do processo: SEG Cliente B"}], "alert": "Atenção: a pessoa aparece como parte contrária em processo do escritório."}

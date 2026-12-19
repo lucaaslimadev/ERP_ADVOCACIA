@@ -1,0 +1,20 @@
+== horas: valor-hora admin, lancamentos validos/invalidos, faturar 2x simultaneo
+ [HTTP 200]
+{"id":2} [HTTP 200]
+{"message":"Informe a duração entre 1 minuto e 24 horas."} [HTTP 400]
+{"message":"A data do trabalho não pode ser futura."} [HTTP 400]
+{"message":"Informe a duração entre 1 minuto e 24 horas."} [HTTP 400]
+{"total":116.67,"contractId":1006,"invoiceId":12013}{"message":"Não há horas a faturar para este cliente até a data informada."} [HTTP 200]
+ [HTTP 400]
+{"message":"Não há horas a faturar para este cliente até a data informada."} [HTTP 400]
+== documentos: upload, nova versao, download, compartilhar, vazio, exe
+ [HTTP 200]
+{"message":"Envie um arquivo entre 1 byte e 10 MB."} [HTTP 400]
+ [HTTP 200]
+ [HTTP 200]
+conteudo v2 [HTTP 200]
+MZ [HTTP 200]
+{"message":"Registro não encontrado."} [HTTP 404]
+ [HTTP 200]
+7|peticao.txt
+8|a.exe

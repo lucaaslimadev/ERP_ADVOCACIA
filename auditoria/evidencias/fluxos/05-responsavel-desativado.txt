@@ -1,0 +1,20 @@
+== segundo advogado JURIDICO B
+ [HTTP 200]
+login 204 
+== desativar A (dono dos processos 2008-2013)
+ [HTTP 200]
+{"csrf":"e8e0fa0a-25f0-457f-be19-853c54c6bc3a"} [HTTP 200]
+== B ve os prazos de A?
+tasks B: 0 cases B: 0
+== admin tenta transferir processo 2009 para B (ownerId no PUT)
+ [HTTP 200]
+2009|10
+== resumo diario (consulta do Mail.digest para cada destinatario elegivel)
+1|ADMIN|t|t
+5|JURIDICO|t|t
+6|JURIDICO|t|t
+7|JURIDICO|t|t
+10|JURIDICO|f|t
+13|JURIDICO|t|t
+== /work agrega via join accounts: processos aparecem para o admin?
+[2013, 2012, 2011, 2009, 2008]

@@ -1,0 +1,20 @@
+== tarefas: sem data, sem titulo, tipo invalido, data passada, valida
+{"message":"Informe a data."} [HTTP 400]
+{"message":"Preencha os campos obrigatórios."} [HTTP 400]
+{"message":"Selecione uma opção válida."} [HTTP 400]
+ [HTTP 200]
+ [HTTP 200]
+ [HTTP 200]
+task=20007
+== concluir 2x simultaneo e tentar reabrir/excluir
+ [HTTP 200]
+ [HTTP 200]
+{"timestamp":"2026-12-12T12:16:22.849+00:00","status":405,"error":"Method Not Allowed","path":"/api/tasks/20007"} [HTTP 405]
+ [HTTP 200]
+20007|Contestação QA|2026-12-16|t
+ERROR:  relation "audit_log" does not exist
+LINE 1: select action,count(*) from audit_log where entity_id=20007 ...
+                                    ^
+== encerrar processo com prazo pendente: tarefa continua?
+ [HTTP 200]
+[('Prazo no passado', '1999-01-01', None), ('Audiência QA', '2026-12-14', None), ('Contestação QA', '2026-12-16', '2026-12-12T12:16:22.835+00:00')]

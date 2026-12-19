@@ -1,0 +1,76 @@
+ Image erp-auditoria-app Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 710B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 330B done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/maven:3.9-eclipse-temurin-21
+#3 DONE 0.9s
+
+#4 [internal] load metadata for docker.io/library/eclipse-temurin:21-jre
+#4 DONE 0.9s
+
+#5 [internal] load .dockerignore
+#5 transferring context: 74B done
+#5 DONE 0.0s
+
+#6 [stage-1 1/3] FROM docker.io/library/eclipse-temurin:21-jre@sha256:29a28010cbba870b62ada5c495c258393aef8476c9ba886059de4901024bbd6b
+#6 resolve docker.io/library/eclipse-temurin:21-jre@sha256:29a28010cbba870b62ada5c495c258393aef8476c9ba886059de4901024bbd6b done
+#6 DONE 0.0s
+
+#7 [build 1/5] FROM docker.io/library/maven:3.9-eclipse-temurin-21@sha256:99e61abcff91a9b1333463bd8451fb18495d6eba9250ac66a338b518f8278320
+#7 resolve docker.io/library/maven:3.9-eclipse-temurin-21@sha256:99e61abcff91a9b1333463bd8451fb18495d6eba9250ac66a338b518f8278320 done
+#7 DONE 0.0s
+
+#8 [internal] load build context
+#8 transferring context: 4.34kB done
+#8 DONE 0.0s
+
+#9 [build 3/5] COPY pom.xml .
+#9 CACHED
+
+#10 [build 5/5] RUN mvn -B package -DskipTests
+#10 CACHED
+
+#11 [build 2/5] WORKDIR /build
+#11 CACHED
+
+#12 [build 4/5] COPY src src
+#12 CACHED
+
+#13 [stage-1 2/3] WORKDIR /app
+#13 CACHED
+
+#14 [stage-1 3/3] COPY --from=build /build/target/erp-juridico-0.1.0.jar /app/erp.jar
+#14 CACHED
+
+#15 exporting to image
+#15 exporting layers done
+#15 exporting manifest sha256:8751df9afcf8990256c8c614ae923cbc5db6e490f6d4836e84eaaf78809c9aeb done
+#15 exporting config sha256:120a468b840b7f79176e6d8255c87c4aa1b571d4e7d1c596e0040cd930d02e3e done
+#15 exporting attestation manifest sha256:f956f62b84934f5d0f708fc0c423cdc7d4687a0f4f6879e26a5e13faee60e99d done
+#15 exporting manifest list sha256:d93e7db7223052ee3c8bbc9e07730615474a6a99a2f900dcf8c205c40d03ccd5 done
+#15 naming to docker.io/library/erp-auditoria-app:latest done
+#15 unpacking to docker.io/library/erp-auditoria-app:latest done
+#15 DONE 0.0s
+
+#16 resolving provenance for metadata file
+#16 DONE 0.0s
+ Image erp-auditoria-app Built 
+ Network erp-auditoria_default Creating 
+ Volume erp-auditoria_auditoria-data Creating 
+ Volume erp-auditoria_auditoria-data Created 
+ Network erp-auditoria_default Created 
+ Container erp-auditoria-db-1 Creating 
+ Container erp-auditoria-db-1 Created 
+ Container erp-auditoria-app-1 Creating 
+ Container erp-auditoria-app-1 Created 
+ Container erp-auditoria-db-1 Starting 
+ Container erp-auditoria-db-1 Started 
+ Container erp-auditoria-db-1 Waiting 
+ Container erp-auditoria-db-1 Healthy 
+ Container erp-auditoria-app-1 Starting 
+ Container erp-auditoria-app-1 Started 
